@@ -1729,6 +1729,7 @@ async function prefetchDetails(){
       await new Promise(z=>setTimeout(z,n?1500:4000));
       if(document.visibilityState!=='visible'||!sample||readOnly||!(window.__features||{}).ai)break;
       const w=weeks.find(x=>x.id===curId);if(!w)break;
+      if(fragmented(w)&&!rsTried[w.id]&&canWrite&&!readOnly){await resplitWeek(w);continue}
       if(missing0(w)){if(!autoTried[w.id])await autoEnrich(w);break}
       if(needFix(w)&&!fixTried[w.id]&&canWrite){await fixWeek(w);continue}
       if(!w.koChk&&!koTried[w.id]&&canWrite){await koCheck(w);continue}
@@ -2059,8 +2060,15 @@ async function fixWeek(w){fixTried[w.id]=1;const cur=weeks.find(y=>y.id===w.id)|
   if(w.id===curId)full()}
 function splitText(raw,title){
   /* PART 줄은 빼고, 그 다음 줄부터 새 문단(PART가 있으면 PART 기준으로만 문단을 나눔) */
-  const L=[];let mark=false;
-  raw.replace(/\r/g,'').split('\n').map(x=>unSup(x)).filter(Boolean).forEach(l=>{if(PART_RE.test(l)){mark=true;return}L.push({l,p:mark});mark=false});
+  const L0=[];let mark=false,blank=false;
+  raw.replace(/\r/g,'').split('\n').map(x=>unSup(x)).forEach(l=>{if(!l){blank=true;return}if(PART_RE.test(l)){mark=true;return}L0.push({l,p:mark,b:blank});mark=false;blank=false});
+  /* PDF·잡지에서 복사해 줄 끝마다 줄바꿈이 들어간 글: 문장이 안 끝난 줄은 다음 줄과 이어 붙임.
+     문단은 빈 줄·PART, 또는 문장이 끝난 짧은 줄(문단 마지막 줄) 뒤에서만 나눔 */
+  const END=/[.!?]["”’)]?$/,wrapped=L0.length>=4&&L0.filter(x=>!END.test(x.l)).length>=L0.length*0.3;
+  const med=(()=>{const s=L0.map(x=>x.l.length).sort((p,q)=>p-q);return s[Math.floor(s.length/2)]||0})();
+  const L=[];L0.forEach((x,i)=>{const prev=L[L.length-1],pl=L0[i-1];
+    if(wrapped&&prev&&!x.p&&!x.b&&(!END.test(prev.l)||pl.l.length>=med*0.75)){prev.l+=' '+x.l;return}
+    L.push({l:x.l,p:x.p||(wrapped&&x.b)})});
   const hasPart=/\n\s*(part|파트)\s*0*\d+|\n\s*제?\s*\d+\s*부\s*\n/i.test('\n'+raw.replace(/\r/g,''));
   let t=title.trim(), out=[];
   if(L.length>1&&!L[0].p&&((!/[.!?"”]$/.test(L[0].l)&&L[0].l.split(' ').length<=10)||titleLike(L[0].l))){if(!t)t=L[0].l.replace(/\.$/,'');L.shift()}
@@ -2116,6 +2124,23 @@ $('fSave').onclick=async()=>{
   }catch(e){st.textContent=e.code==='quota_exceeded'?'저장 공간이 가득 찼습니다. 오래된 주차를 삭제해 주세요.':'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';st.className='status err'}
   finally{btn.disabled=false}
 };
+
+/* 줄바꿈이 많은 글로 등록돼 문장이 중간에서 잘린 주차: 한 번 자동으로 문장을 다시 이어 나누고 해석·단어를 다시 정리해 저장 */
+const rsTried={};const SEND=/[.!?]["”’)]?$/;
+function fragmented(w){const b=w.sentences.filter(x=>!x.isTitle&&x.en);const f=b.filter(x=>!SEND.test(x.en.trim()));return f.length>=3&&f.length>=b.length*0.25}
+async function resplitWeek(w){rsTried[w.id]=1;
+  const ttl=w.sentences.filter(x=>x.isTitle),b=w.sentences.filter(x=>!x.isTitle&&x.en);
+  const med=(()=>{const s=b.map(x=>x.en.length).sort((p,q)=>p-q);return s[Math.floor(s.length/2)]||0})();
+  const out=[];let buf='',para=false,prevShortEnd=true;
+  const flush=()=>{if(!buf)return;buf.split(/(?<=[.!?]["”’)]?)\s+(?=[A-Z"“‘(])/).map(y=>y.trim()).filter(Boolean).forEach((en,k)=>out.push(k===0&&para&&out.length?{en,ko:'',vocab:[],pStart:true}:{en,ko:'',vocab:[]}));buf='';para=false};
+  b.forEach(x=>{const t=x.en.trim();if(!buf)para=prevShortEnd;buf=(buf?buf+' ':'')+t;prevShortEnd=SEND.test(t)&&t.length<med*0.75;if(SEND.test(t))flush()});flush();
+  if(out.length<2||out.length>=b.length)return;
+  let s;try{s=await enrich([...ttl.map(x=>({en:x.en,isTitle:true})),...out],()=>{})}catch(_){return}
+  const clean=s.map((x,i)=>{const o={en:x.en,ko:x.ko,vocab:x.vocab};if(x.isTitle){o.isTitle=true;const t0=ttl[0];if(t0&&t0.audio)o.audio=t0.audio;if(t0&&t0.alt)o.alt=t0.alt}if(out[i-ttl.length]&&out[i-ttl.length].pStart)o.pStart=true;return o});
+  if(!clean.some(x=>x.ko&&!x.isTitle))return;
+  try{await db.doc('weeks/'+w.id).update({sentences:clean,longAudio:'',chunked:false,koChk:false,updated:Date.now()});
+    if(prog.done)delete prog.done[w.id];if(prog.weak)delete prog.weak[w.id];saveProg();
+    toast('줄바꿈 때문에 잘렸던 문장을 다시 이어서 정리했어요');try{requestAudio(w,$('wStatus'))}catch(_){}}catch(_){}}
 async function regenCore(w,onStatus){
     const s=await enrich(w.sentences.map(x=>({en:x.en,isTitle:!!x.isTitle})),onStatus);
     const known={};w.sentences.forEach(x=>(x.vocab||[]).forEach(v=>{if(v.audio)known[cleanTerm(v.t).toLowerCase()]=v.audio}));
