@@ -115,5 +115,7 @@ def save_mp3(audio, path, kbps=48):
     wav = path + '.wav'
     with wave.open(wav, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm.tobytes())
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', 'apad=pad_dur=0.25', '-b:a', f'{kbps}k', '-ac', '1', path], check=True)
+    # 휴대폰 스피커에서 '찢어지는' 소리가 나지 않게: 낮은 웅웅거림 제거 · 치찰음(ㅅ·ㅊ 소리) 누르기 · 9kHz 위 거친 잡음 자르기 · 순간 튀는 소리 제한
+    af = 'highpass=f=70,deesser=i=0.6:m=0.6:f=0.5,lowpass=f=8500,alimiter=limit=0.89:level=false,apad=pad_dur=0.25'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', af, '-b:a', f'{kbps}k', '-ac', '1', path], check=True)
     os.remove(wav)
