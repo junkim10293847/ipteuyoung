@@ -904,7 +904,8 @@ function holdAnchor(el,ms){if(!el)return;const y0=el.getBoundingClientRect().top
   const vv=window.visualViewport,on=()=>fix();if(vv){vv.addEventListener('resize',on);vv.addEventListener('scroll',on)}window.addEventListener('resize',on);
   const loop=()=>{fix();if(Date.now()<end)requestAnimationFrame(loop);else{if(vv){vv.removeEventListener('resize',on);vv.removeEventListener('scroll',on)}window.removeEventListener('resize',on)}};requestAnimationFrame(loop);return fix}
 function stay(i,fn,after){const id=typeof i==='string'?i:'c'+i;const c=$(id);const top=c?c.getBoundingClientRect().top:null;const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();fn();const fix=()=>{const n=$(id);if(n&&top!=null){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d)}};fix();requestAnimationFrame(fix);setTimeout(()=>{fix();if(after)after()},350);setTimeout(fix,700)}
-function full(){if(curProg==='gtv'&&!canGtv())ensureProg();renderBrand();renderWeeks();render();if(typeof prefetchDetails==='function')prefetchDetails()}
+function full(){if(curProg==='gtv'&&!canGtv())ensureProg();renderBrand();renderWeeks();render();if(typeof prefetchDetails==='function')prefetchDetails();
+  try{const w=weeks.find(x=>x.id===curId);if(w&&db&&!readOnly&&canWrite&&!rsTried[w.id]&&fragmented(w)){rsTried[w.id]=1;setTimeout(()=>resplitWeek(w),300)}}catch(_){}}
 const missing0=w=>w.sentences.some(x=>!x.ko);
 /* 단어·숙어 '자세히': Claude가 핵심 의미·쓰임·예문·비슷한 표현·팁을 만들고 주차 데이터에 저장 */
 const openVoc=new Set(), openDet=new Set(), detBusy={}, detErr={};
@@ -2135,12 +2136,12 @@ async function resplitWeek(w){rsTried[w.id]=1;
   const flush=()=>{if(!buf)return;buf.split(/(?<=[.!?]["”’)]?)\s+(?=[A-Z"“‘(])/).map(y=>y.trim()).filter(Boolean).forEach((en,k)=>out.push(k===0&&para&&out.length?{en,ko:'',vocab:[],pStart:true}:{en,ko:'',vocab:[]}));buf='';para=false};
   b.forEach(x=>{const t=x.en.trim();if(!buf)para=prevShortEnd;buf=(buf?buf+' ':'')+t;prevShortEnd=SEND.test(t)&&t.length<med*0.75;if(SEND.test(t))flush()});flush();
   if(out.length<2||out.length>=b.length)return;
-  let s;try{s=await enrich([...ttl.map(x=>({en:x.en,isTitle:true})),...out],()=>{})}catch(_){return}
-  const clean=s.map((x,i)=>{const o={en:x.en,ko:x.ko,vocab:x.vocab};if(x.isTitle){o.isTitle=true;const t0=ttl[0];if(t0&&t0.audio)o.audio=t0.audio;if(t0&&t0.alt)o.alt=t0.alt}if(out[i-ttl.length]&&out[i-ttl.length].pStart)o.pStart=true;return o});
-  if(!clean.some(x=>x.ko&&!x.isTitle))return;
+  /* AI 없이 바로 이어 붙여 저장 → 해석·단어는 비어 있으니 자동 정리(autoEnrich)가 이어서 채움 */
+  const clean=[...ttl.map(t=>{const o={en:t.en,ko:t.ko||'',vocab:t.vocab||[],isTitle:true};if(t.audio)o.audio=t.audio;if(t.alt)o.alt=t.alt;return o}),...out];
   try{await db.doc('weeks/'+w.id).update({sentences:clean,longAudio:'',chunked:false,koChk:false,updated:Date.now()});
-    if(prog.done)delete prog.done[w.id];if(prog.weak)delete prog.weak[w.id];saveProg();
-    toast('줄바꿈 때문에 잘렸던 문장을 다시 이어서 정리했어요');try{requestAudio(w,$('wStatus'))}catch(_){}}catch(_){}}
+    const cw=weeks.find(x=>x.id===w.id)||w;cw.sentences=clean;cw.longAudio='';cw.chunked=false;cw.koChk=false;
+    if(prog.done)delete prog.done[w.id];if(prog.weak)delete prog.weak[w.id];saveProg();autoTried[w.id]=0;
+    if(curId===w.id)keepScroll(full);toast('줄바꿈 때문에 잘렸던 문장을 다시 이어 붙였어요 · 해석·단어는 곧 자동으로 채워져요')}catch(_){rsTried[w.id]=0}}
 async function regenCore(w,onStatus){
     const s=await enrich(w.sentences.map(x=>({en:x.en,isTitle:!!x.isTitle})),onStatus);
     const known={};w.sentences.forEach(x=>(x.vocab||[]).forEach(v=>{if(v.audio)known[cleanTerm(v.t).toLowerCase()]=v.audio}));
