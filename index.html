@@ -814,6 +814,56 @@ body.typing .stop-fab{display:none}
 #chatIn{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--fg);margin-top:8px;resize:vertical}
 .chat-sum{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--done-soft);display:grid;gap:4px;font-size:.9rem}.chat-sum p{margin:0}
 #longBtn.pressing,#psAll.pressing{transform:scale(.96);box-shadow:0 0 0 3px var(--accent-soft)}
+/* ===== 8. 단어 스피드 게임 ===== */
+.gm{--gk:var(--accent);--gr:var(--warn);display:flex;flex-direction:column;gap:12px;padding:4px 0 2px}
+.gm.xm{--gk:#1f5a43;--gr:#9b2c35}
+.gm-rule{margin:0;font-size:.92rem;line-height:1.65;color:var(--muted)}.gm-rule b{color:var(--fg)}
+.gm-scope small{font-weight:500;opacity:.75;margin-left:2px}.gm-scope{grid-template-columns:1fr 1fr}
+.gm-bestline{text-align:center;font-size:.86rem;color:var(--muted)}.gm-bestline b{font-family:var(--display);font-size:1.2rem;color:var(--fg);margin-left:4px}
+.gm .seq-act{display:flex;justify-content:center}.gm .seq-act .primary{min-width:56%;padding:13px 0;font-size:1.02rem;border-radius:14px}
+.gm-hud{display:flex;align-items:center;justify-content:space-between}
+.gm-hearts i{font-style:normal;font-size:1.15rem;color:var(--line);margin-right:2px;transition:color .3s,transform .3s}.gm-hearts i.on{color:var(--gr)}
+.gm-score{font-family:var(--display);font-size:1.7rem;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.gm-time{font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}.gm-time span{font-family:var(--display);font-size:1.25rem;font-weight:700;color:var(--fg);margin-right:1px}
+.gm-track{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:-4px}
+.gm-track i{display:block;height:100%;background:var(--gk);border-radius:5px;transition:width .2s linear,background .3s}.gm-track i.hot{background:var(--gr)}
+.gm-lv{height:4px;border-radius:4px;background:var(--accent-soft);overflow:hidden}.gm-lv i{display:block;height:100%;background:var(--done);transition:width .3s}
+.gm-stage{position:relative;display:flex;justify-content:center;align-items:flex-end;padding:8px 0 4px;border-radius:16px;
+  background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--gold,#c9a24a) 16%,transparent),transparent 70%)}
+.gm-tree{width:138px;height:150px;overflow:visible}
+.gm-tree .orn{transform-box:fill-box;transform-origin:center;animation:gmPop .42s cubic-bezier(.3,1.6,.5,1) both}
+.gm-tree .star{fill:#8a8a8a;opacity:.45;transition:fill .3s,opacity .3s}
+.gm-tree.lit .star{fill:#f5c84c;opacity:1;filter:drop-shadow(0 0 6px #ffd76a) drop-shadow(0 0 14px #ffcf4d);animation:gmGlow .9s ease-in-out infinite alternate}
+.gm-tree.lit{animation:gmShake .5s ease}
+.gm-tc{position:absolute;right:8px;bottom:8px;text-align:right;font-weight:700;font-size:.9rem;line-height:1.3}.gm-tc small{display:block;font-weight:500;font-size:.74rem;color:var(--muted)}
+.gm-q{position:relative;text-align:center;padding:14px 10px 12px;border-radius:16px;background:var(--accent-soft)}
+.gm-q span{display:block;font-size:.74rem;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+.gm-q b{display:block;font-size:1.28rem;line-height:1.45;word-break:keep-all}
+.gm-combo{position:absolute;top:-10px;right:10px;font-style:normal;font-family:var(--display);font-weight:800;font-size:.8rem;letter-spacing:.04em;color:#fff;background:var(--done);padding:3px 9px;border-radius:20px;box-shadow:0 3px 10px rgba(0,0,0,.15);animation:gmPop .35s cubic-bezier(.3,1.6,.5,1)}
+.gm-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gm-o{min-height:62px;padding:10px 8px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font:inherit;font-weight:600;font-size:1rem;line-height:1.3;cursor:pointer;
+  transition:transform .12s,background .2s,border-color .2s,opacity .2s;-webkit-tap-highlight-color:transparent;word-break:break-word}
+.gm-o:active{transform:scale(.96)}
+.gm-o.ok{background:var(--gk);border-color:var(--gk);color:#fff;animation:gmPop .3s ease}
+.gm-o.no{background:var(--gr);border-color:var(--gr);color:#fff;animation:gmNo .35s ease}
+.gm-o.dim{opacity:.4}
+.gm-foot{display:flex;justify-content:center}.gm-foot .ghost{font-size:.82rem;padding:6px 14px}
+.gm-big{text-align:center;padding:10px 0 2px}.gm-big small{display:block;color:var(--muted);font-size:.84rem}
+.gm-big b{display:block;font-family:var(--display);font-size:3.2rem;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.gm-big span{font-size:.9rem;font-weight:600;color:var(--done)}
+.gm-stats{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.gm-stats div{text-align:center;padding:10px 4px;border-radius:12px;background:var(--accent-soft)}
+.gm-stats b{display:block;font-family:var(--display);font-size:1.25rem}.gm-stats small{font-size:.74rem;color:var(--muted)}
+.gm-miss{border:1px solid var(--line);border-radius:14px;padding:6px 12px}
+.gm-miss p{margin:4px 0 2px;font-size:.8rem;font-weight:700;color:var(--gr)}
+.gm-miss div{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:.92rem}.gm-miss p+div{border-top:0}
+.gm-miss b{white-space:nowrap}.gm-miss span{color:var(--muted);font-size:.86rem;margin-left:auto;text-align:right}
+.gm-perfect{text-align:center;margin:0;font-weight:600;color:var(--gk)}
+@keyframes gmPop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes gmNo{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes gmGlow{from{opacity:.85}to{opacity:1}}
+@keyframes gmShake{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}60%{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.gm *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -831,7 +881,7 @@ body.typing .stop-fab{display:none}
   </form>
 </div>
 <div class="wrap">
-  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v238</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
+  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v239</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
   <header class="brand"><span class="progsw" id="progSw"><button type="button" class="brand-mark" data-prog="ipt" aria-pressed="true" title="입트영">입</button><button type="button" class="brand-mark" data-prog="gtv" aria-pressed="false" title="귀트영">귀</button></span><div><div class="brand-t" id="brandT">입트영 스터디</div><div class="brand-s" id="brandS">EBS 입이 트이는 영어 · 듣고 쓰고 외우기</div></div><button type="button" class="xmas-btn" id="xmasBtn" title="크리스마스 테마 켜기/끄기 (베타 · 나만 보임)" aria-label="크리스마스 테마" hidden>🎄</button><button type="button" class="pal-btn" id="palBtn" aria-label="색 고르기" title="색 고르기">🎨</button></header>
   <div class="pal-pop" id="palPop" hidden></div>
   <div class="install-slot"></div>
@@ -860,7 +910,7 @@ body.typing .stop-fab{display:none}
     try{history.scrollRestoration='manual'}catch(_){}window.scrollTo(0,x.y||0);window.__snap=true}catch(_){}})();</script>
   <p class="adminfoot"><button type="button" id="adminBtn">🔐 관리자</button> <button type="button" id="membersBtn" hidden>👥 회원 현황</button></p>
   <section class="panel members" id="membersPanel" hidden></section>
-  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v238</button></p>
+  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v239</button></p>
 </div>
 
 <div class="mkbar" id="mkbar" hidden role="toolbar" aria-label="표시하기">
@@ -879,7 +929,7 @@ body.typing .stop-fab{display:none}
 </div>
 
 
-<script src="app.js?v=238"></script>
+<script src="app.js?v=239"></script>
 
 
 </body>
