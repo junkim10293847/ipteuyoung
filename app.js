@@ -886,7 +886,7 @@ ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은
    <details class="tool" id="sumBox"${toolOpen.sumBox?' open':''}><summary><span class="t-title"><i class="tn">5</i>🗣 듣고 요약해 말하기</span><span class="t-sub">지문을 듣고 영어 3문장으로 요약 · 놓친 내용과 표현 첨삭</span></summary><div id="sumBody">${sumHtml(w)}</div></details>
    <details class="tool" id="dlgBox"${toolOpen.dlgBox?' open':''}><summary><span class="t-title"><i class="tn">6</i>🎭 그림 속 대화</span><span class="t-sub">명화 인물의 대화 듣고 역할 맡아 말하기</span></summary><div id="dlgBody">${toolOpen.dlgBox?dlgHtml(w):''}</div></details>
    <details class="tool" id="vbBox"${toolOpen.vbBox?' open':''}><summary><span class="t-title"><i class="tn">7</i>🔎 빈칸 채워 쓰기</span><span class="t-sub">한글 보고 가린 영어를 직접 써서 채우기</span></summary><div id="vbBody">${toolOpen.vbBox?vbHtml(w):''}</div></details>
-   <details class="tool" id="gmBox"${toolOpen.gmBox?' open':''}><summary><span class="t-title"><i class="tn">8</i>${XM()?'🎄':'⚡'} 단어 스피드 게임</span><span class="t-sub">60초 동안 뜻 보고 영어 고르기 · 콤보 · 하트 3개</span></summary><div id="gmBody">${toolOpen.gmBox?gmHtml(w):''}</div></details>
+   <details class="tool" id="gmBox"${toolOpen.gmBox?' open':''}><summary><span class="t-title"><i class="tn">8</i>${XM()?'🎄':'⚡'} 단어 스피드 게임</span><span class="t-sub">60초 · 4가지 문제 · 콤보·피버 · 틀리면 정답 알려 줌</span></summary><div id="gmBody">${toolOpen.gmBox?gmHtml(w):''}</div></details>
    <div class="howto"><b>✏️ 형광펜 사용법</b><span>문장 카드나 전체 지문에서 외울 단어·숙어를 <b>길게 눌러 선택</b>하면 아래에 <b>[형광펜]</b> 버튼이 나옵니다. 표시한 표현은 <b>전체 지문</b>에서 노랑으로 보이고, 지우려면 다시 선택해 [지우기]를 누르세요. 표시는 나만 볼 수 있습니다.</span></div>
    <p class="note">외움 표시와 써보기 기록은 <b>${esc(nick||'나')} 님만 보는 개인 기록</b>입니다. 지문·해석·단어 설명은 모임 전체가 함께 봅니다.</p>
    <p class="note">${(()=>{const vm=w.sentences.reduce((n,x)=>n+(x.vocab||[]).filter(v=>!v.audio).length,0),sOk=!!w.longAudio&&w.sentences.every(x=>x.audio&&x.alt);return sOk&&vm?`문장 음성은 준비돼 있습니다. 새로 정리된 단어·숙어 ${vm}개의 원어민 음성은 15~20분 안에 자동으로 만들어지고, 그동안은 기기 음성으로 재생됩니다.`:''})()||(hasAudio(w)?'원어민 스타일 음성 파일로 재생됩니다. 소리가 작으면 미디어 볼륨을 올려 주세요.':w.audioRequested?'원어민 음성을 자동으로 만드는 중입니다(저장 후 15~20분). 그동안은 기기 음성으로 재생됩니다.':'원어민 음성을 자동으로 만드는 중입니다(저장 후 15~20분). 그동안은 기기 음성으로 재생됩니다. 다 만들어지면 새로고침 시 자동으로 바뀝니다.')}</p>
@@ -1434,33 +1434,54 @@ function vbHtml(w){const L=vbList(w);
     <div class="vbq-tool">${fin?'':micBtn('vbSay')}<button class="ghost" id="vbHear">🔊 듣기</button></div>
     <div class="vbq-act">${fin?`<button class="ghost" id="vbRetry">다시 쓰기</button><button class="primary" id="vbNext">다음 문제 ▶</button>`:`<button class="ghost" id="vbShow">정답 보기</button><button class="primary" id="vbChk">✓ 확인</button>`}</div></div>`}
 
-/* ===== 8. 단어 스피드 게임: 60초 · 뜻 보고 영어 4지선다 · 콤보 · 하트 3개 · (크리스마스) 맞힐 때마다 트리 장식 ===== */
-const GM_SEC=60,GM_ORN=10;
+/* ===== 8. 단어 스피드 게임: 60초 · 문제 유형 4가지(뜻→영어 / 영어→뜻 / 듣고 뜻 / 문장 빈칸) · 콤보·피버·빠른 정답 보너스
+   · 틀리면 시간을 멈추고 정답과 발음을 보여 준 뒤, 그 단어는 몇 문제 뒤 다시 나옴 · (크리스마스) 맞힐 때마다 트리 장식 ===== */
+const GM_SEC=60,GM_ORN=10,GM_FEVER=5;
 let gm={st:'idle'},gmTick=null,gmLock=0,gmScope='w';try{gmScope=localStorage.getItem('gmScope')==='a'?'a':'w'}catch(_){}
-function gmPool(scope){const out=[],seen=new Set();(scope==='a'?weeks:weeks.filter(x=>x.id===curId)).forEach(w=>(w.sentences||[]).forEach(s=>(s.vocab||[]).forEach(v=>{
-  const t=cleanTerm(String(v.t||'')),m=String(v.m||'').trim(),k=t.toLowerCase();if(!t||!m||seen.has(k))return;seen.add(k);out.push({t,m,a:v.audio||''})})));return out}
+function gmPool(scope){const out=[],seen=new Set();(scope==='a'?weeks:weeks.filter(x=>x.id===curId)).forEach(w=>(w.sentences||[]).forEach(s=>{
+  const sp=s.en?vocabSpans(s.en,s):[],ws=s.en?s.en.split(' '):[];
+  (s.vocab||[]).forEach((v,k)=>{const t=cleanTerm(String(v.t||'')),m=String(v.m||'').trim(),key=t.toLowerCase();if(!t||!m||seen.has(key))return;seen.add(key);
+    const g=sp.find(o=>o.k===k);let bl=null;
+    if(g){const mm=ws.slice(g.a,g.b+1).join(' ').match(/^(["“‘(]*)(.*?)([.,!?;:"”’)]*)$/);if(mm&&mm[2])bl={pre:ws.slice(0,g.a).join(' ')+(g.a?' ':'')+mm[1],ans:mm[2],post:mm[3]+(g.b<ws.length-1?' ':'')+ws.slice(g.b+1).join(' '),ko:s.ko||''}}
+    out.push({t,m,a:v.audio||'',bl})})}));return out}
 const gmBest=s=>((prog.gm||{})[s]|0);
 function gmShuf(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
-function gmNext(){const P=gm.pool;if(!gm.bag||!gm.bag.length)gm.bag=gmShuf(P.map((_,k)=>k));
-  let qi=gm.bag.pop();if(gm.q&&P.length>1&&qi===gm.q.i&&gm.bag.length)qi=gm.bag.pop();
-  const v=P[qi],ds=gmShuf(P.map((_,k)=>k).filter(k=>k!==qi&&P[k].m!==v.m&&P[k].t.toLowerCase()!==v.t.toLowerCase())).slice(0,3);
-  gm.q={i:qi,v,o:gmShuf([qi,...ds]),pick:-1}}
+const GM_TY={ko:'이 뜻의 영어는?',en:'이 영어의 뜻은?',ear:'듣고 뜻을 고르세요',bl:'빈칸에 들어갈 표현은?'};
+function gmNext(){const P=gm.pool;
+  let qi;const due=gm.redo.findIndex(r=>r.at<=gm.n);if(due>=0){qi=gm.redo[due].i;gm.redo.splice(due,1)}
+  else{if(!gm.bag||!gm.bag.length)gm.bag=gmShuf(P.map((_,k)=>k));qi=gm.bag.pop();if(gm.q&&P.length>1&&qi===gm.q.i&&gm.bag.length)qi=gm.bag.pop()}
+  const v=P[qi];
+  /* 처음 3문제는 쉬운 '뜻→영어', 그다음부터 네 유형을 섞음 (빈칸은 문장에서 찾은 표현만) */
+  const tys=gm.n<3?['ko']:['ko','en','ear',...(v.bl?['bl','bl']:[])];const ty=tys[Math.floor(Math.random()*tys.length)];
+  const lab=ty==='en'||ty==='ear'?(x=>x.m):ty==='bl'?(x=>x.bl?x.bl.ans:x.t):(x=>x.t);
+  const ds=gmShuf(P.map((_,k)=>k).filter(k=>k!==qi&&P[k].m!==v.m&&lab(P[k]).toLowerCase()!==lab(v).toLowerCase()&&(ty!=='bl'||P[k].bl))).slice(0,3);
+  if(ds.length<3)ds.push(...gmShuf(P.map((_,k)=>k).filter(k=>k!==qi&&!ds.includes(k)&&lab(P[k])!==lab(v))).slice(0,3-ds.length));
+  gm.q={i:qi,v,ty,o:gmShuf([qi,...ds]).map(k=>({k,txt:lab(P[k])})),pick:-1,t0:Date.now()};
+  if(ty==='ear'||ty==='en')setTimeout(()=>gmSay(v),180)}
+function gmSay(v){try{stop();speak(v.t,1,v.a||'')}catch(_){}}
 function gmSfx(ok){try{bellAC=bellAC||new (window.AudioContext||window.webkitAudioContext)();const ac=bellAC;if(ac.state==='suspended')ac.resume();const t=ac.currentTime+.01;
   (ok?[[988,0],[1480,.07]]:[[196,0],[147,.09]]).forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ok?'sine':'triangle';o.frequency.value=f;
     g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(ok?.16:.12,t+d+.012);g.gain.exponentialRampToValueAtTime(.0008,t+d+(ok?.32:.22));o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.36)})}catch(_){}}
 function gmStart(){const pool=gmPool(gmScope);if(pool.length<4){toast('단어가 4개 이상 있어야 게임을 할 수 있어요');return}
-  gm={st:'play',pool,score:0,combo:0,maxCombo:0,hearts:3,ok:0,n:0,orn:0,trees:0,miss:[],end:Date.now()+GM_SEC*1000,q:null,bag:null};gmNext();gmPatch();
+  gm={st:'play',pool,score:0,combo:0,maxCombo:0,hearts:3,ok:0,n:0,orn:0,trees:0,miss:[],redo:[],fast:0,end:Date.now()+GM_SEC*1000,q:null,bag:null,pop:''};gmNext();gmPatch();
   clearInterval(gmTick);gmTick=setInterval(gmTime,200)}
-function gmTime(){if(gm.st!=='play'){clearInterval(gmTick);return}const left=Math.max(0,gm.end-Date.now()),T=$('gmT'),B=$('gmBar');
-  if(T)T.textContent=Math.ceil(left/1000);if(B){B.style.width=(left/(GM_SEC*10))+'%';B.classList.toggle('hot',left<10000)}if(left<=0&&!gmLock)gmOver()}
+function gmLeft(){return gm.paused!=null?gm.paused:Math.max(0,gm.end-Date.now())}
+function gmTime(){if(gm.st!=='play'){clearInterval(gmTick);return}const left=gmLeft(),T=$('gmT'),B=$('gmBar');
+  if(T)T.textContent=Math.ceil(left/1000);if(B){B.style.width=Math.min(100,left/(GM_SEC*10))+'%';B.classList.toggle('hot',left<10000)}if(left<=0&&!gmLock&&gm.paused==null)gmOver()}
 function gmOver(){clearInterval(gmTick);gm.st='over';prog.gm=prog.gm||{};const b=gmBest(gmScope);gm.rec=gm.score>b&&gm.score>0;if(gm.rec){prog.gm[gmScope]=gm.score;saveProg()}gmPatch();
   if(gm.rec){const s=document.querySelector('#gmBody .gm-end');if(s)celebrateBox(s)}}
-function gmPick(k){const q=gm.q;if(gm.st!=='play'||!q||q.pick>=0||gmLock)return;q.pick=k;const ok=q.o[k]===q.i;gm.n++;
-  if(ok){gm.ok++;gm.combo++;gm.maxCombo=Math.max(gm.maxCombo,gm.combo);gm.score+=10+Math.min(gm.combo-1,5)*2;gm.orn++;
-    if(gm.orn>=GM_ORN){gm.trees++;gm.lit=1;try{jingle()}catch(_){}}}
-  else{gm.combo=0;gm.hearts--;if(!gm.miss.some(x=>x.t===q.v.t))gm.miss.push(q.v);try{if(navigator.vibrate)navigator.vibrate(60)}catch(_){}}
-  gmSfx(ok);gmPatch();gmLock=1;
-  setTimeout(()=>{gmLock=0;if(gm.st!=='play')return;if(gm.lit){gm.lit=0;gm.orn=0}if(gm.hearts<=0||Date.now()>=gm.end){gmOver();return}gmNext();gmPatch()},ok?(gm.lit?1100:380):950)}
+function gmPick(k){const q=gm.q;if(gm.st!=='play'||!q||q.pick>=0||gmLock)return;q.pick=k;const ok=q.o[k].k===q.i;gm.n++;
+  if(ok){gm.ok++;gm.combo++;gm.maxCombo=Math.max(gm.maxCombo,gm.combo);
+    const fast=Date.now()-q.t0<2500,fever=gm.combo>GM_FEVER;let pts=10+Math.min(gm.combo-1,5)*2+(fast?5:0);if(fever)pts*=2;gm.score+=pts;if(fast)gm.fast++;
+    const pop=[`+${pts}`];if(fast)pop.push('⚡ 빠름');if(gm.combo%5===0){gm.end+=3000;pop.push('⏱ +3초')}if(gm.combo===GM_FEVER+1)pop.push('🔥 피버 ×2');gm.pop=pop.join(' · ');
+    gm.orn++;if(gm.orn>=GM_ORN){gm.trees++;gm.lit=1;try{jingle()}catch(_){}}
+    gmSfx(true);gmPatch();gmLock=1;
+    setTimeout(()=>{gmLock=0;gm.pop='';if(gm.st!=='play')return;if(gm.lit){gm.lit=0;gm.orn=0}if(Date.now()>=gm.end){gmOver();return}gmNext();gmPatch()},gm.lit?1100:420);return}
+  /* 틀림: 시간을 멈추고 정답·발음을 보여 줌. 이 단어는 3문제 뒤에 다시 나옴 */
+  gm.combo=0;gm.hearts--;if(!gm.miss.some(x=>x.t===q.v.t))gm.miss.push(q.v);gm.redo.push({i:q.i,at:gm.n+3});
+  try{if(navigator.vibrate)navigator.vibrate(60)}catch(_){}
+  gm.paused=Math.max(0,gm.end-Date.now());gmSfx(false);gmPatch();setTimeout(()=>{if(gm.st==='play'&&gm.q===q)gmSay(q.v)},350)}
+function gmCont(){if(gm.st!=='play'||gm.paused==null)return;gm.end=Date.now()+gm.paused;gm.paused=null;if(gm.hearts<=0||gm.end<=Date.now()){gmOver();return}gmNext();gmPatch()}
 function gmTree(){const n=gm.orn||0,lit=gm.lit;
   const P=[[60,44],[48,60],[73,63],[40,80],[60,77],[82,84],[33,101],[52,98],[71,103],[88,101]],C=['#c8323c','#e3b860','#3f7fbf','#c8323c','#e3b860','#d9d9d9','#3f7fbf','#c8323c','#e3b860','#3f7fbf'];
   return `<svg class="gm-tree${lit?' lit':''}" viewBox="0 0 120 130" aria-hidden="true">
@@ -1468,28 +1489,39 @@ function gmTree(){const n=gm.orn||0,lit=gm.lit;
   <rect x="53" y="120" width="14" height="9" rx="2" fill="#7a5230"/>
   ${P.map(([x,y],k)=>k<n?`<circle class="orn" cx="${x}" cy="${y}" r="6.6" fill="${C[k]}"/><circle cx="${x-2}" cy="${y-2.2}" r="1.9" fill="#fff" opacity=".7"/>`:`<circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="#fff" stroke-opacity=".3" stroke-dasharray="2 2"/>`).join('')}
   <path class="star" d="M60 2 l3.5 7.2 7.9 1.1 -5.7 5.6 1.4 7.8 -7.1 -3.7 -7.1 3.7 1.4 -7.8 -5.7 -5.6 7.9 -1.1z"/></svg>`}
+function gmQ(q){const v=q.v;
+  if(q.ty==='en')return `<b class="en">${esc(v.t)}</b><button type="button" class="gm-say" data-gmsay="1" aria-label="발음 듣기">🔊</button>`;
+  if(q.ty==='ear')return `<button type="button" class="gm-ear" data-gmsay="1" aria-label="다시 듣기">🔊<small>다시 듣기</small></button>`;
+  if(q.ty==='bl'){const b=v.bl;return `<p class="gm-bl">${esc(b.pre)}<i class="${q.pick>=0?'on':''}">${q.pick>=0?esc(b.ans):''}</i>${esc(b.post)}</p>${b.ko?`<small class="gm-blko">${esc(b.ko)}</small>`:''}`}
+  return `<b>${esc(v.m)}</b>`}
 function gmHtml(w){const xm=XM(),cw=gmPool('w').length,ca=gmPool('a').length;
   const scope=`<div class="dlg-steps gm-scope"><button class="${gmScope==='w'?'on':''}" data-gms="w">이번 주 <small>${cw}개</small></button><button class="${gmScope==='a'?'on':''}" data-gms="a">전체 주차 <small>${ca}개</small></button></div>`;
-  if(gm.st==='play'){const q=gm.q,left=Math.max(0,gm.end-Date.now());
-    return `<div class="gm gm-play${xm?' xm':''}"><div class="gm-hud"><span class="gm-hearts">${[0,1,2].map(k=>`<i class="${k<gm.hearts?'on':''}">♥</i>`).join('')}</span><b class="gm-score">${gm.score}</b><span class="gm-time"><span id="gmT">${Math.ceil(left/1000)}</span>초</span></div>
-    <div class="gm-track"><i id="gmBar" class="${left<10000?'hot':''}" style="width:${left/(GM_SEC*10)}%"></i></div>
-    ${xm?`<div class="gm-stage">${gmTree()}<div class="gm-tc">${gm.trees?`🎄 × ${gm.trees}`:''}<small>${gm.orn}/${GM_ORN} 장식</small></div></div>`:`<div class="gm-lv"><i style="width:${gm.orn/GM_ORN*100}%"></i></div>`}
-    <div class="gm-q"><span>이 뜻의 영어는?</span><b>${esc(q.v.m)}</b>${gm.combo>=2?`<em class="gm-combo" key="${gm.combo}">${gm.combo} COMBO</em>`:''}</div>
-    <div class="gm-opts">${q.o.map((pi,k)=>{const cls=q.pick<0?'':pi===q.i?' ok':k===q.pick?' no':' dim';return `<button type="button" class="gm-o${cls}" data-gmo="${k}">${esc(gm.pool[pi].t)}</button>`}).join('')}</div>
-    <div class="gm-foot"><button type="button" class="ghost" id="gmQuit">그만하기</button></div></div>`}
+  if(gm.st==='play'){const q=gm.q,left=gmLeft(),fever=gm.combo>=GM_FEVER,wrong=gm.paused!=null;
+    return `<div class="gm gm-play${xm?' xm':''}${fever?' fever':''}"><div class="gm-hud"><span class="gm-hearts">${[0,1,2].map(k=>`<i class="${k<gm.hearts?'on':''}">♥</i>`).join('')}</span><b class="gm-score">${gm.score}</b><span class="gm-time${wrong?' pz':''}"><span id="gmT">${Math.ceil(left/1000)}</span>초${wrong?' ⏸':''}</span></div>
+    <div class="gm-track"><i id="gmBar" class="${left<10000?'hot':''}" style="width:${Math.min(100,left/(GM_SEC*10))}%"></i></div>
+    ${xm?`<div class="gm-stage">${gmTree()}<div class="gm-tc">${gm.trees?`🎄 × ${gm.trees}`:''}<small>${gm.orn}/${GM_ORN} 장식</small></div>${gm.pop?`<div class="gm-pop">${esc(gm.pop)}</div>`:''}</div>`:`<div class="gm-lv"><i style="width:${gm.orn/GM_ORN*100}%"></i></div>${gm.pop?`<div class="gm-pop flat">${esc(gm.pop)}</div>`:''}`}
+    <div class="gm-q ty-${q.ty}"><span>${GM_TY[q.ty]}</span>${gmQ(q)}${gm.combo>=2?`<em class="gm-combo">${fever?'🔥 ':''}${gm.combo} COMBO</em>`:''}</div>
+    ${wrong?`<div class="gm-ans"><span>정답</span><div><button type="button" class="vplay" data-t="${esc(q.v.t)}" data-a="${esc(q.v.a)}" aria-label="듣기">🔊</button><b>${esc(q.v.t)}</b></div><p>${esc(q.v.m)}</p>${q.ty==='bl'?`<small>문장 속에서는 <b>${esc(q.v.bl.ans)}</b></small>`:''}<em>이 단어는 조금 뒤에 다시 나와요</em></div>`:''}
+    <div class="gm-opts${q.ty==='en'||q.ty==='ear'?' ko':''}">${q.o.map((o,k)=>{const cls=q.pick<0?'':o.k===q.i?' ok':k===q.pick?' no':' dim';return `<button type="button" class="gm-o${cls}" data-gmo="${k}">${esc(o.txt)}</button>`}).join('')}</div>
+    <div class="gm-foot">${wrong?`<button type="button" class="primary" id="gmCont">${gm.hearts<=0?'결과 보기':'계속 ▶'}</button>`:`<button type="button" class="ghost" id="gmQuit">그만하기</button>`}</div></div>`}
   if(gm.st==='over'){const acc=gm.n?Math.round(gm.ok/gm.n*100):0;
     return `<div class="gm gm-end${xm?' xm':''}"><div class="gm-big"><small>${gm.hearts<=0?'하트를 모두 썼어요':'시간 끝!'}</small><b>${gm.score}</b><span>${gm.rec?'🏆 새 최고 기록!':`최고 기록 ${gmBest(gmScope)}`}</span></div>
-    <div class="gm-stats"><div><b>${gm.ok}</b><small>맞힘</small></div><div><b>${acc}%</b><small>정확도</small></div><div><b>${gm.maxCombo}</b><small>최대 콤보</small></div>${xm?`<div><b>${gm.trees}</b><small>완성한 트리</small></div>`:''}</div>
+    <div class="gm-stats"><div><b>${gm.ok}</b><small>맞힘</small></div><div><b>${acc}%</b><small>정확도</small></div><div><b>${gm.maxCombo}</b><small>최대 콤보</small></div>${xm?`<div><b>${gm.trees}</b><small>완성한 트리</small></div>`:`<div><b>${gm.fast}</b><small>빠른 정답</small></div>`}</div>
     ${gm.miss.length?`<div class="gm-miss"><p>틀린 단어 ${gm.miss.length}개</p>${gm.miss.map(v=>`<div><button class="vplay" data-t="${esc(v.t)}" data-a="${esc(v.a)}" aria-label="듣기">🔊</button><b>${esc(v.t)}</b><span>${esc(v.m)}</span></div>`).join('')}</div>`:gm.n?`<p class="gm-perfect">하나도 안 틀렸어요 ✨</p>`:''}
     ${scope}<div class="seq-act"><button class="primary" id="gmGo">다시 하기</button></div></div>`}
   return `<div class="gm gm-idle${xm?' xm':''}">${xm?`<div class="gm-stage">${gmTree()}</div>`:''}
-    <p class="gm-rule"><b>${GM_SEC}초</b> 동안 뜻을 보고 맞는 영어를 골라요. 연속으로 맞히면 <b>콤보 점수</b>가 붙고, 틀리면 하트가 하나씩 줄어요.${xm?` 맞힐 때마다 트리에 장식이 달리고, ${GM_ORN}개를 다 달면 별이 켜져요.`:''}</p>
+    <div class="gm-rules"><div><i>🎯</i><span><b>4가지 문제</b>뜻·영어·듣기·빈칸</span></div>
+    <div><i>🔥</i><span><b>콤보·피버</b>${GM_FEVER}연속부터 점수 2배</span></div>
+    <div><i>⚡</i><span><b>빠른 정답</b>2.5초 안에 +5점</span></div>
+    <div><i>♥</i><span><b>하트 3개</b>틀리면 정답 알려 줌</span></div></div>
     ${scope}<div class="gm-bestline">최고 기록 <b>${gmBest(gmScope)}</b></div>
     <div class="seq-act"><button class="primary" id="gmGo">시작</button></div></div>`}
 function gmPatch(){const b=$('gmBody'),w=weeks.find(x=>x.id===curId);if(!b||!w)return;b.innerHTML=gmHtml(w)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#gmBody button');if(!t||t.classList.contains('vplay'))return;e.preventDefault();
   if(t.dataset.gms){gmScope=t.dataset.gms;try{localStorage.setItem('gmScope',gmScope)}catch(_){}gmPatch();return}
   if(t.id==='gmGo'){gmStart();return}
+  if(t.id==='gmCont'){gmCont();return}
+  if(t.dataset.gmsay&&gm.q){gmSay(gm.q.v);return}
   if(t.id==='gmQuit'){clearInterval(gmTick);gm={st:'idle'};gmPatch();return}
   if(t.dataset.gmo!=null)gmPick(+t.dataset.gmo)});
 /* ===== 8. 그림 속 인물과 대화: 6번 명화 인물이 대화 상대 · 내 수준(입문~상급)에 맞춰 이번 주 주제로 자유 대화 · 내가 말할 때마다 첨삭 ===== */
