@@ -505,12 +505,12 @@ function gradeText(ansT,usrT){
     if(hk.size)for(let n=2;n<=4&&i+n<=usr0.length&&!hit;n++){const seg=usr0.slice(i,i+n);if(seg.some(o=>o.k===','))break;
       const tk=tokenize(seg.map(o=>o.t.replace(/[.,!?;:]+$/,'')).join('-'));if(tk.length===1&&hk.has(tk[0].k))hit={t:seg.map(o=>o.t).join(' '),k:tk[0].k,n}}
     if(hit){usr.push({t:hit.t,k:hit.k});i+=hit.n-1}else usr.push(usr0[i])}
-  const d=alignWords(ans,usr), isC=o=>o[4]===',';
+  const d=alignWords(ans,usr), isC=o=>o[4]===',';optCommas(d);
   const total=ans.length;
   const sub=d.filter(x=>x[0]==='sub'&&!x[3]).length, spell=d.filter(x=>x[0]==='sub'&&x[3]).length;
   const miss=d.filter(x=>x[0]==='miss'&&!isC(x)).length, bad=d.filter(x=>x[0]==='bad'&&!isC(x)).length;
   const cmiss=d.filter(x=>x[0]==='miss'&&isC(x)).length, cbad=d.filter(x=>x[0]==='bad'&&isC(x)).length;
-  const okAll=d.filter(x=>x[0]==='ok').length;
+  const okAll=d.filter(x=>x[0]==='ok'||(x[0]==='opt'&&x[5]==='m')).length;   /* 넣어도 빼도 되는 쉼표는 맞은 것으로 */
   const perfect0=okAll===total&&!sub&&!spell&&!miss&&!bad&&!cmiss&&!cbad;
   const score=perfect0?100:Math.min(99,total?Math.round(okAll/(total+bad+cbad)*100):0), perfect=okAll===total&&!sub&&!spell&&!miss&&!bad&&!cmiss&&!cbad;
   /* 단어는 다 맞고 쉼표만 틀림 → '거의 완벽' (외움 체크는 아직) */
@@ -527,11 +527,26 @@ function hyDiff(x,y){if(!/-/.test(x)||!/-/.test(y))return '';
   return xs.map((p,i)=>key(p)===key(ys[i])?`<span class="ok">${esc(p)}</span>`:`<span class="sub"><s>${esc(p)}</s>→<b>${esc(ys[i])}</b></span>`).join('<span class="ok">-</span>')+(tail?`<span class="ok">${esc(tail)}</span>`:'')}
 /* 쉼표는 앞 단어에 붙여서 표시, 빠진 쉼표는 눈에 띄게 */
 /* 쉼표를 틀렸을 때, 그 자리에 맞는 쉼표 규칙을 짧게 알려 줌 */
+/* 넣어도 빼도 맞는 쉼표: 문장 맨 앞 부사·연결어 뒤(Especially, / However, / Of course,), 짧은 When/If… 절 뒤 — 틀림으로 세지 않음 */
+const INTROW=/^(however|so|then|also|still|anyway|besides|meanwhile|finally|first|second|third|luckily|fortunately|unfortunately|actually|honestly|plus|now|well|yes|no|oh|instead|later|today|yesterday|recently|especially|usually|sometimes|personally|basically|originally|surprisingly|interestingly|naturally|obviously|generally|eventually|suddenly|thankfully|sadly|hopefully|clearly|frankly|lastly|additionally|moreover|furthermore|therefore|nowadays|lately|initially|currently|again)$/;
+const INTRO2=/^(of course|in fact|after that|these days|for example|for instance|in addition|at first|in the end|at last|by the way|as a result|on the other hand|in short|to be honest|in my case|for me|back then|right now|last year|this year|last week|this week)$/;
+function optCommas(d){const W=e=>String(e[0]==='bad'?e[1]:(e[0]==='sub'?e[2]:e[1])||'').toLowerCase().replace(/[^a-z']/g,'');
+  const aw=[];d.forEach((e,n)=>{if(e[4]!==','&&e[0]!=='bad')aw.push({n,w:W(e)})});const first=aw.length?aw[0].w:'';
+  let seenC=false;
+  d.forEach((e,n)=>{if(e[4]!==','){return}
+    if(e[0]==='ok'){seenC=true;return}if(e[0]!=='bad'&&e[0]!=='miss')return;
+    const pre=aw.filter(o=>o.n<n),b=pre.length,pv=b?pre[b-1].w:'',pv2=b>1?pre[b-2].w+' '+pv:'',pv3=b>2?pre[b-3].w+' '+pv2:'';
+    let opt=false;
+    if(b===1&&INTROW.test(pv))opt=true;
+    else if((b===2&&INTRO2.test(pv2))||(b===3&&INTRO2.test(pv3)))opt=true;
+    else if(!seenC&&SUBW.test(first)&&b>=3&&b<=9&&!SUBW.test(pv))opt=true;   /* 짧은 When/If… 절 끝 */
+    if(opt){e[5]=e[0]==='bad'?'b':'m';e[0]='opt'}
+    seenC=true})}
 const SUBW=/^(when|because|if|before|after|until|while|since|although|though|unless|as|once|whenever|where)$/;
 const LINKW=/^(however|so|then|also|still|anyway|besides|meanwhile|finally|first|second|luckily|fortunately|unfortunately|actually|honestly|plus|now|well|yes|no|oh|instead|later|today|yesterday|recently)$/;
 function commaTips(r){if(!r||!r.d)return '';const D=r.d,W=e=>String(e[0]==='bad'?e[1]:(e[1]||e[2])||'').toLowerCase().replace(/[^a-z']/g,'');
   const words=D.filter(e=>e[4]!==','&&e[0]!=='bad').map(W),first=words[0]||'',out=new Set();
-  D.forEach((e,n)=>{if(e[4]!==','||e[0]==='ok')return;
+  D.forEach((e,n)=>{if(e[4]!==','||e[0]==='ok'||e[0]==='opt')return;
     let nx='',pv='',before=0;for(let j=n+1;j<D.length;j++)if(D[j][4]!==','){nx=W(D[j]);break}
     for(let j=n-1;j>=0;j--)if(D[j][4]!==','){if(!pv)pv=W(D[j]);if(D[j][0]!=='bad')before++}
     if(e[0]==='bad'){
@@ -589,6 +604,7 @@ function grammarTips(r){if(!r||!r.d)return [];const L=x=>String(x||'').toLowerCa
 function fixTips(r){const g=grammarTips(r),c=commaTips(r),all=[...g,...c].slice(0,4);
   return all.length?`<div class="cm-tip"><b class="cm-h">💡 고쳐 쓰기 팁</b><ul>${all.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
 const diffHtml=r=>`<div class="wr-diff">${r.d.map(([t,x,y,s,k],n)=>{const sp=n&&k!==','?' ':'';
+  if(t==='opt')return r.d[n][5]==='b'?`<span class="ok pun" title="넣어도 빼도 되는 쉼표">,</span>`:'';
   if(k===','&&t!=='ok')return t==='bad'?`<s class="bad pun" title="쉼표 더 씀 — 지우세요">,</s>`:`<span class="${t} pun" title="쉼표 빠짐">,</span>`;
   return sp+(t==='sub'?(hyDiff(x,y)||`<span class="sub"><s>${esc(x)}</s>→<b>${esc(y)}</b></span>`):`<span class="${t}">${esc(x)}</span>`)}).join('')}</div>${fixTips(r)}`;
 const errCount=r=>[r.spell?`철자 ${r.spell}`:'',r.sub?`다른 단어 ${r.sub}`:'',r.miss?`빠짐 ${r.miss}`:'',r.bad?`더 씀 ${r.bad}`:'',r.cmiss?`쉼표 빠짐 ${r.cmiss}`:'',r.cbad?`쉼표 더 씀 ${r.cbad}`:''].filter(Boolean).join(' · ');
