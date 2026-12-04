@@ -189,6 +189,10 @@ function xmasApply(){const r=document.documentElement,on=xmasOk()&&ls.get('xmas'
   if(on){r.dataset.xmas='1';if(b&&!b.dataset.ph){const i=(ls.get('xmasI',-1)+1)%XMAS_PH.length;ls.set('xmasI',i);b.dataset.ph=XMAS_PH[i];b.style.setProperty('--xbg',`url(img/xmas/${XMAS_PH[i]}.webp)`)}
     if(mt){mt.dataset.o=mt.dataset.o||mt.content;mt.content='#1d2a24'}snowStart(b);try{actsDeco()}catch(_){}}
   else{const was=r.dataset.xmas==='1';delete r.dataset.xmas;snowStop();try{actsDeco()}catch(_){}if(mt&&mt.dataset.o)mt.content=mt.dataset.o}}
+/* 🇺🇸 영어 메뉴 (테스트 · 관리자만): 켜 두면 en.js 를 불러 메뉴·버튼 글자만 영어로 바꿈. 끌 때는 새로 고침 */
+function enApply(){const b=$('enBtn'),on=isOwner&&ls.get('uiEn',false)===true;if(b){b.hidden=!isOwner;b.setAttribute('aria-pressed',on);b.textContent=on?'한':'EN';b.title=on?'한국어 메뉴로':'English menus (test · only you)'}
+  if(on&&!window.__enL){window.__enL=1;const sc=document.createElement('script'),v=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';sc.src='en.js?v='+(v.split('v=')[1]||Date.now());document.head.appendChild(sc)}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#enBtn');if(!t)return;e.preventDefault();const on=ls.get('uiEn',false)===true;ls.set('uiEn',!on);if(on)location.reload();else{enApply();toast('English menus on (test)')}});
 function snowStart(b){if(xSnow||!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const c=document.createElement('canvas');c.className='snow';c.setAttribute('aria-hidden','true');b.prepend(c);const g=c.getContext('2d');let W=0,H=0,vis=true,raf=0;
   const fit=()=>{const d=Math.min(2,devicePixelRatio||1);W=b.clientWidth;H=b.clientHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0)};fit();
@@ -206,12 +210,12 @@ function actsDeco(){const mn=$('main');if(!mn)return;mn.querySelectorAll('.card 
   const pl=b.closest('.card.playing'),i=pl?+pl.id.slice(1):-1,on=k=>pl&&playKind&&playKind.i===i&&playKind.k===k;
   if(c.contains('play')){lb=c.contains('looping')?'반복 중':on('play')?'■ 정지':'듣기'}
   else if(c.contains('slow')){lb=on('slow')?'■ 정지':'천천히'}
-  else if(c.contains('hideen')){{const nb=b.clientWidth&&b.clientWidth<44?'':' ';lb=/보기/.test(t)?'영어'+nb+'보기':'영어'+nb+'숨김'}}
-  else if(c.contains('write')){const op=p||/접기|닫기/.test(t);lb=op?'닫기':(/받아쓰기/.test(t)?'받아쓰기':'써보기')}
+  else if(c.contains('hideen')){{const nb=b.clientWidth&&b.clientWidth<44?'':' ';lb=/보기|Show/.test(t)?'영어'+nb+'보기':'영어'+nb+'숨김'}}
+  else if(c.contains('write')){const op=p||/접기|닫기|Close/.test(t);lb=op?'닫기':(/받아쓰기|Dictation/.test(t)?'받아쓰기':'써보기')}
   else if(c.contains('wr-check')){lb='채점'}
   else if(c.contains('wr-clear')){lb='지우기'}
   else return;
-  if(t!==lb)b.textContent=lb})}
+  if(window.__enT)lb=window.__enT(lb);if(t!==lb)b.textContent=lb})}
 (()=>{const mn=$('main');if(!mn)return;let q=0;new MutationObserver(()=>{if(q)return;q=1;queueMicrotask(()=>{q=0;actsDeco()})}).observe(mn,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-pressed','class']})})();
 function snowStop(){if(xSnow){xSnow.stop();xSnow=null}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#xmasBtn');if(!t)return;e.preventDefault();ls.set('xmas',ls.get('xmas',true)===false);xmasApply();toast(ls.get('xmas',true)!==false?'🎄 크리스마스 테마를 켰어요':'크리스마스 테마를 껐어요')});
@@ -2951,8 +2955,8 @@ async function loadPublic(final){if(final&&!liveDb){loaded=true;dbFailed=true;fu
   if(userApi){
     try{me=await userApi.id()}catch(e){}
     /* 관리자 확인은 서버에 물어봐야 해서 느림 → 기다리지 않고 지난번 결과로 바로 시작, 확인되면 조용히 반영 */
-    isOwner=ls.get('isOwner',false)===true;xmasApply();
-    userApi.isOwner().then(v=>{v=!!v;ls.set('isOwner',v);if(v!==isOwner){isOwner=v;xmasApply();if(loaded)keepScroll(full)}}).catch(()=>{});
+    isOwner=ls.get('isOwner',false)===true;xmasApply();enApply();
+    userApi.isOwner().then(v=>{v=!!v;ls.set('isOwner',v);if(v!==isOwner){isOwner=v;xmasApply();enApply();if(loaded)keepScroll(full)}}).catch(()=>{});
   }
   attachProgRef();
   db.collection('weeks').orderBy('monday','desc').onSnapshot(snap=>{
