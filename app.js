@@ -976,7 +976,7 @@ function qzHtml(x,key,i){const q=qzText(x.a);if(!q)return '';if(!x.qzA)setTimeou
     ${z&&z.err?`<p class="load">${esc(z.err)}</p>`:''}
     ${z&&z.ans?(()=>{const r=gradeText(z.ans,z.u),ok=r.perfect||z.ok;
       return `<div class="seq-r ${ok?'ok':''}"><b>${r.perfect?'✅ 완벽해요':z.ok?'✅ 뜻은 맞아요 — 정답 예와 비교해 보세요':'✏️ 정답과 비교해 보세요'}</b>${diffHtml(r)}${z.better&&z.better!==z.ans?`<em>더 자연스럽게: ${esc(z.better)}</em>`:''}${z.tip?`<em>${esc(z.tip)}</em>`:''}${!r.perfect&&!z.tip&&qzBusy[key+'#'+i]?'<em class="qz-wait">AI 조언 받는 중…</em>':''}</div>`})():''}
-    ${z&&!z.ans&&z.fixed?`<div class="seq-r ${z.ok?'ok':''}"><b>${z.ok?'✅ 맞았어요':'✏️ 이렇게 고쳐 보세요'}</b>${z.ok?`<div class="wr-diff">${esc(z.fixed)}</div>`:diffHtml(gradeText(z.fixed,z.u))}${z.better&&z.better!==z.fixed?`<em>더 자연스럽게: ${esc(z.better)}</em>`:''}${z.tip?`<em>${esc(z.tip)}</em>`:''}</div>`:''}
+    ${z&&!z.ans&&z.fixed?`<div class="seq-r ${z.ok?'ok':''}"><b>${z.ok?'✅ 맞았어요':z.pre?'🔎 모범 답과 비교 · AI 첨삭을 기다리는 중':'✏️ 이렇게 고쳐 보세요'}</b>${z.ok?`<div class="wr-diff">${esc(z.fixed)}</div>`:diffHtml(gradeText(z.fixed,z.u))}${z.better&&z.better!==z.fixed?`<em>더 자연스럽게: ${esc(z.better)}</em>`:''}${z.tip?`<em>${esc(z.tip)}</em>`:''}</div>`:''}
   </div>`}
 const qaRe=el=>{const q=el.closest('.qa');if(q)q.outerHTML=qaHtml(q.dataset.k,q.dataset.t||undefined,q.dataset.p||undefined)};
 document.addEventListener('click',async e=>{
@@ -1153,7 +1153,7 @@ function dqHtml(k,pre){const L=dqLoc(k);if(!L||!L.v.detail)return '';const QZ=qu
     <input class="qz-in" id="${id}" data-dk="${esc(k)}" data-lv="${lv}" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="여기에 영어로 써 보세요" value="${esc(z&&z.u||'')}">
     <div class="seq-act">${micBtn(id)}${(()=>{const bb=busyBtn(b,'첨삭 받기');return `<button type="button" class="primary dq-go" data-dk="${esc(k)}" data-lv="${lv}"${bb.dis}${b?` data-busy0="${b}"`:''}>${bb.txt}</button>`})()}${z?`<button type="button" class="ghost dq-re" data-dk="${esc(k)}" data-lv="${lv}">↺ 다시 하기</button>`:''}${z&&z.ok&&lv<QZ.length?`<button type="button" class="ghost dq-lv" data-dk="${esc(k)}" data-lv="${lv+1}">다음 단계 ▶</button>`:''}</div>
     ${z&&z.err?`<p class="load">${esc(z.err)}</p>`:''}
-    ${z&&z.fixed?`<div class="seq-r ${z.ok?'ok':''}"><b>${z.ok?'✅ 맞았어요':'✏️ 이렇게 고쳐 보세요'}</b>${z.ok?`<div class="wr-diff">${esc(z.fixed)}</div>`:diffHtml(gradeText(z.fixed,z.u))}${z.better&&z.better!==z.fixed?`<em>더 자연스럽게: ${esc(z.better)}</em>`:''}${z.tip?`<em>${esc(z.tip)}</em>`:''}</div>`:''}
+    ${z&&z.fixed?`<div class="seq-r ${z.ok?'ok':''}"><b>${z.ok?'✅ 맞았어요':z.pre?'🔎 모범 답과 비교 · AI 첨삭을 기다리는 중':'✏️ 이렇게 고쳐 보세요'}</b>${z.ok?`<div class="wr-diff">${esc(z.fixed)}</div>`:diffHtml(gradeText(z.fixed,z.u))}${z.better&&z.better!==z.fixed?`<em>더 자연스럽게: ${esc(z.better)}</em>`:''}${z.tip?`<em>${esc(z.tip)}</em>`:''}</div>`:''}
     ${z&&!z.ok&&Q.a?`<details class="dq-ans"><summary>모범 답 보기</summary>${esc(Q.a)}</details>`:''}
   </div>`}
 /* 확인 퀴즈 만들기: 단계가 3개가 안 되면 자동으로 (있던 1단계는 그대로 두고 ②·③을 채움) */
@@ -1686,7 +1686,10 @@ document.addEventListener('click',async e=>{
   if(!sample){dqErr[L.key]='AI 기능이 켜져 있어야 해요.';dqRefresh(k);return}
   if(t.classList.contains('dq-make')){makeDq(k,true);return}
   const inp=t.closest('.d-quiz').querySelector('.qz-in'),u=(inp?inp.value:'').trim();if(!u){toast('먼저 써 보거나 🎤로 말해 보세요');return}
-  micStop();const myT=Date.now();dqBusy[L.key]=myT;prog.dq[L.key]={u,q:Q.q};dqRefresh(k);let ok=false;
+  /* 바로 채점: 모범 답과 같으면(쉼표·대소문자 차이 정도) AI를 기다리지 않고 곧바로 정답 */
+  if(Q.a){const r0=gradeText(Q.a,u,true);if(r0.perfect||r0.almost){prog.dq[L.key]={u,q:Q.q,ok:true,fixed:Q.a,better:'',tip:''};delete dqBusy[L.key];saveProg();dqRefresh(k);
+    const el=document.querySelector(`.dq-go[data-dk="${CSS.escape(k)}"][data-lv="${lv}"]`);const box=el&&el.closest('.d-quiz').querySelector('.seq-r');if(box)celebrateBox(box);return}}
+  micStop();const myT=Date.now();dqBusy[L.key]=myT;prog.dq[L.key]=Q.a?{u,q:Q.q,ok:false,fixed:Q.a,pre:1}:{u,q:Q.q};dqRefresh(k);let ok=false;   /* AI를 기다리는 동안 모범 답과 비교한 결과를 먼저 보여 줌 */
   try{const j=await sample.json(`너는 한국인 초보 영어 학습자를 다정하게 가르치는 영어 강사다.
 [외운 표현] ${L.v.t} — ${L.v.m||''}
 [확인 퀴즈] ${Q.q}

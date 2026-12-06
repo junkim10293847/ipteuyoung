@@ -205,13 +205,17 @@ function gemini_(prompt, json) {
   const key = PROPS.getProperty('GEMINI_API_KEY');
   const fixed = String(PROPS.getProperty('GEMINI_MODEL') || '').split(',').map(x => x.trim()).filter(Boolean);
   const known = PROPS.getProperty('GEMINI_OK_MODEL');
-  const list = fixed.concat([known], GEMINI_CANDIDATES).filter((x, i, a) => x && a.indexOf(x) === i);
+  /* 짧은 일(첨삭·질문 답, 프롬프트 3천 자 미만)은 빠른 lite 모델부터 → 보통 2~4초. 긴 일(단어 설명 만들기)은 flash부터 */
+  const shortJob = prompt.length < 3000;
+  const LITE = GEMINI_CANDIDATES.filter(m => /lite/.test(m)), FULL = GEMINI_CANDIDATES.filter(m => !/lite/.test(m));
+  const list = (shortJob ? fixed.concat(LITE, [known], FULL) : fixed.concat([known], FULL, LITE)).filter((x, i, a) => x && a.indexOf(x) === i);
   let lastErr = 'upstream_error';
   for (const model of list) {
     let res, code, body, msg;
     /* 빠르게: 답하기 전 '오래 생각하기' 단계를 끄거나 줄임 (설명 40~70초 → 10~20초). 모델이 이 설정을 모르면 설정 없이 다시 요청 */
     for (const think of [thinkCfg_(model), null]) {
       const gc = json ? { responseMimeType: 'application/json' } : {};
+      if (shortJob) gc.maxOutputTokens = 1200;   // 짧은 답은 길게 늘어지지 않게
       if (think) gc.thinkingConfig = think;
       try {
         res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
@@ -232,7 +236,7 @@ function gemini_(prompt, json) {
     const c = (body.candidates || [])[0];
     const text = c && c.content && (c.content.parts || []).map(p => p.text || '').join('');
     if (!text) { lastErr = 'upstream_error: empty'; continue; }
-    if (!fixed.length && model !== known) PROPS.setProperty('GEMINI_OK_MODEL', model);
+    if (!fixed.length && !shortJob && model !== known) PROPS.setProperty('GEMINI_OK_MODEL', model);
     return text;
   }
   throw new Error(lastErr);
