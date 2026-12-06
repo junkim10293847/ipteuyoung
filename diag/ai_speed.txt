@@ -1,7 +1,7 @@
-   1.0초  features(서버 깨우기)  | {"res":{"ai":true,"tts":true}}
-   0.9초  features(두 번째)  | {"res":{"ai":true,"tts":true}}
-  31.0초  aiText 짧은 질문 1  | {"res":"1. **'at'은 특정 장소나 정확한 시각처럼 콕 집을 수 있는 하나의 '점'에 사용합니다.**\n2. **'in'은 넓은 지역, 공간의 내부, 또는 긴 기간처럼 감싸는 '범위'에 사용합니다.**\n3. **즉, 장소나 시간을 하나의 '점'으로 표현할 때는 at, 그 점
-   8.3초  aiText 짧은 질문 2  | {"res":"**at**은 지도 위의 한 ‘점’처럼 구체적인 장소나 정확한 시각을 콕 짚어 나타낼 때 사용합니다(예: at the station, at 5 PM).\n\n**in**은 경계가 있는 공간의 ‘내부’나 넓은 지역, 그리고 월·연도 같은 비교적 긴 시간 범위를 나타낼 때 사
-   8.0초  aiText 짧은 질문 3  | {"res":"1. **at**은 지도 위의 한 점처럼 '구체적이고 좁은 장소'나 '정확한 시각'을 콕 집어 말할 때 씁니다. (예: at the bus stop, at 3 o'clock)\n2. 반면 **in**은 공간의 내부처럼 '둘러싸인 곳'이나 도시·국가 같은 '넓은 장소', 그
-   6.3초  aiText 첨삭형 1  | {"res":"**첨삭 결과:** \"I'm a **university** student living in Jeju.\"\n\n**팁:**\n1. '대학생'은 'universal(보편적인)'이 아니라 **'university student'** 또는 **'college student'*
-   5.3초  aiText 첨삭형 2  | {"res":"**첨삭:** \"I'm a **university** student living in Jeju.\" (또는 college student)\n\n**팁:**\n1. 'universal'은 '보편적인, 우주의'라는 뜻이므로, '대학생'을 표현할 때는 명사형인 **univer
+   1.2초  features(서버 깨우기)  | {"res":{"ai":true,"tts":true}}
+   1.2초  features(두 번째)  | {"res":{"ai":true,"tts":true}}
+  16.1초  aiText 짧은 질문 1  | {"res":"1. **at**은 정확한 시각이나 지도상의 특정 '지점(점)'을 콕 집어 가리킬 때 씁니다.\n2. **in**은 사방이 막힌 공간의 '내부', 넓은 지역(도시·국가), 그리고 비교적 긴 시간(월·연도·계절)에 씁니다.\n3. 쉽게 말해 **at**은 뾰족한 '점'의 느
+  53.1초  aiText 짧은 질문 2  | {"res":"**at**은 지도 위의 한 점처럼 특정 '지점'이나 목표 장소를 나타낼 때 쓰고, **in**은 경계가 있는 공간의 '내부'나 넓은 지역을 나타낼 때 씁니다. \n\n시간을 나타낼 때도 **at**은 '몇 시 몇 분' 같은 구체적인 시점에 쓰이지만, **in**은 월, 
+  20.0초  aiText 짧은 질문 3  | {"res":"1. **at**은 특정 지점이나 정확한 시각처럼 좁고 구체적인 '한 점'을 콕 집을 때 씁니다.\n2. 반면 **in**은 둘러싸인 공간의 내부나 월, 연도처럼 비교적 '넓은 범위와 영역'을 나타낼 때 씁니다.\n3. 쉽게 말해 버스 정류장이나 3시처럼 특정 지점에는 *
+  23.3초  aiText 첨삭형 1  | {"res":"'대학생'은 '보편적인, 우주의'를 뜻하는 'universal' 대신 **'university student'** 또는 **'college student'**를 써야 합니다. \n\n또한 섬을 나타낼 때는 전치사 on을 활용해 **'on Jeju Island'**로 표현하
+  12.2초  aiText 첨삭형 2  | {"res":"'대학생'은 '보편적인/우주의'라는 뜻을 가진 'universal' 대신 **'university student'** 또는 **'college student'**를 써야 합니다. 또한, 제주는 섬이므로 전치사를 활용해 **'on Jeju Island'**로 표현하고 문장 
