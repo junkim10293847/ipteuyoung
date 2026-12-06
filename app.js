@@ -1467,7 +1467,7 @@ function vbHtml(w){const L=vbList(w);
     if(!g){out.push(esc(ws[k]));continue}
     const id=n++,v=vbVal[id]||'',st=vbDone&&vbDone[id],ch=vbMode==='a'?5:8;   /* 길이 힌트가 되지 않게 칸 크기는 같게 */
     out.push(`<span class="vbw">${esc(g.pre)}${st?(st.ok?`<span class="vb-a ok">${esc(g.ans)}</span>`:`${v.trim()?`<span class="vb-a no">${esc(v)}</span>`:''}<span class="vb-c">${esc(g.ans)}</span>`):
-      `<input class="vb-in" data-vbi="${id}" value="${esc(v)}" style="width:${ch}ch" autocomplete="off" autocapitalize="off" spellcheck="false" >`}${esc(g.tail)}</span>`);k=g.b}
+      `<input class="vb-in" data-vbi="${id}" value="${esc(v)}" style="width:${Math.max(ch,v.length+2)}ch" autocomplete="off" autocapitalize="off" spellcheck="false" >`}${esc(g.tail)}</span>`);k=g.b}
   const fin=!!vbDone,allOk=fin&&Object.values(vbDone).every(z=>z.ok);
   return tabs+`<div class="vbq"><div class="vbq-h"><b>${vbPos+1}/${L.length}</b><span class="bar"><i style="width:${vbPos/L.length*100}%"></i></span></div>
     <div class="vbq-ko">${esc(x.ko||'')}</div>
@@ -1646,7 +1646,7 @@ function vbVoice(){const w=weeks.find(x=>x.id===curId),ta=$('vbSay');if(!w||!ta)
   vbPatch(true)}
 document.addEventListener('keydown',e=>{const t=e.target;if(!t.classList||!t.classList.contains('vb-in')||e.key!=='Enter')return;e.preventDefault();
   const all=[...document.querySelectorAll('#vbBody .vb-in')],k=all.indexOf(t);if(k<all.length-1)all[k+1].focus();else vbCheck()});
-document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('vb-in'))vbVal[+t.dataset.vbi]=t.value;if(t.id==='vbW')vbVal.w=t.value});
+document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('vb-in')){vbVal[+t.dataset.vbi]=t.value;t.style.width=Math.max(vbMode==='a'?5:8,t.value.length+2)+'ch'}   /* 쓰는 만큼 칸이 늘어나 앞글자가 가려지지 않게 */if(t.id==='vbW')vbVal.w=t.value});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#vbNext,#vbHear,#vbAgain,#vbChk,#vbShow,#vbRetry,#vbLenB,[data-vbm]');if(!t)return;e.preventDefault();
   const w=weeks.find(x=>x.id===curId);if(!w)return;const L=vbList(w),it=L[vbPos];
   if(t.dataset.vbm){vbMode=t.dataset.vbm;try{localStorage.setItem('vbMode',vbMode)}catch(_){}vbSeed++;vbPos=0;vbKnow={};vbVal={};vbDone=null;vbPatch();return}
