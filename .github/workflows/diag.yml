@@ -1,7 +1,7 @@
 name: 서버 점검
 on:
   push:
-    paths: [diag/qa_test.py]
+    paths: [diag/qa_test.py, diag/ai_speed.py]
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -15,7 +15,7 @@ jobs:
       - name: 실제 사이트에서 질문 기능 점검
         run: |
           pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
-          python diag/qa_test.py || true
+          python diag/ai_speed.py || true
       - name: 결과 저장
         run: |
           git config user.name "github-actions[bot]"
