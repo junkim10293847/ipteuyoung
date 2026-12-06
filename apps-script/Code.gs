@@ -144,7 +144,7 @@ function members(pw) {
     let d = {}; try { d = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
     const done = {}; Object.keys(d.done || {}).forEach(w => { done[w] = Object.keys(d.done[w] || {}).filter(k => d.done[w][k]).length; });
     let writes = 0; Object.keys(d.weak || {}).forEach(w => Object.keys(d.weak[w] || {}).forEach(i => { writes += (d.weak[w][i] || {}).n || 0; }));
-    out.push({ nick: d.nick || '', updated: d.updated || f.getLastUpdated().getTime(), done: done, writes: writes, tests: Object.keys(d.tests || {}).reduce((a, w) => a + (d.tests[w] || []).length, 0) });
+    out.push({ nick: d.nick || '', updated: d.updated || f.getLastUpdated().getTime(), done: done, writes: writes, tests: Object.keys(d.tests || {}).reduce((a, w) => a + (d.tests[w] || []).length, 0), use: d.use || {} });
   }
   return out.sort((a, b) => b.updated - a.updated);
 }

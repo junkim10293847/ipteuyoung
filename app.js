@@ -125,6 +125,12 @@
     const ok=await run('checkAdmin',pw).catch(()=>false);
     if(ok){try{localStorage.setItem('adminPw',pw)}catch(_){}location.reload()}else alert('비밀번호가 맞지 않습니다.');
   });
+  /* 기능별 사용 요약표: 몇 명이 썼는지 · 모두 합쳐 몇 번 */
+  window.useTable=list=>{const has=list.some(m=>m.use&&Object.keys(m.use).length);
+    if(!has)return `<p class="hint">기능별 사용 횟수는 v249부터 모으기 시작했어요.${list.some(m=>'use' in m)?' 회원들이 앱을 쓰면 여기에 쌓여요.':' 서버(Apps Script)에 새 Code.gs를 붙여 넣고 새 버전으로 배포하면 보여요.'}</p>`;
+    const rows=Object.keys(USE_K).map(k=>{let p=0,n=0;list.forEach(m=>{const v=(m.use||{})[k]|0;if(v){p++;n+=v}});return {k,p,n}}).sort((a,b)=>b.p-a.p||b.n-a.n);
+    const mx=Math.max(1,...rows.map(r=>r.p));
+    return `<h3 class="use-h">기능별 사용 <small>몇 명이 · 모두 몇 번</small></h3><table class="use-t">${rows.map(r=>`<tr class="${r.p?'':'zero'}"><th>${USE_K[r.k]}</th><td><i style="width:${r.p/mx*100}%"></i></td><td>${r.p}명</td><td>${r.n}회</td></tr>`).join('')}</table>`};
   document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('adminBtn');if(b&&adminPw)b.textContent='🔐 관리자 (로그인됨)';
     const mb=document.getElementById('membersBtn'),mp=document.getElementById('membersPanel');if(!mb||!adminPw)return;mb.hidden=false;
     mb.onclick=async()=>{
@@ -136,7 +142,8 @@
         const e=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
         mp.innerHTML=`<h2>👥 회원 현황 <small>${list.length}명</small></h2><ol class="mem">${list.map(m=>{
           const d=Object.keys(m.done||{}).sort().reverse().filter(w=>m.done[w]).slice(0,2).map(w=>`${e(wk[w]||w)} ${m.done[w]}문장`).join(' · ');
-          return `<li><b>${m.nick?e(m.nick):'(이름 미기록)'}</b><span>${ago(m.updated)} · 써보기 ${m.writes||0}회${m.tests?` · 모의 ${m.tests}회`:''}</span>${d?`<em>외움: ${d}</em>`:''}</li>`}).join('')}</ol><p class="hint">'이름 미기록'은 이 기능을 넣기 전에 들어온 회원이에요. 다음에 앱을 열면 이름이 채워져요.</p>`;
+          const u=m.use||{},us=Object.keys(USE_K).filter(k=>u[k]).sort((a,b)=>u[b]-u[a]).map(k=>`${USE_K[k]} ${u[k]}`).join(' · ');
+          return `<li><b>${m.nick?e(m.nick):'(이름 미기록)'}</b><span>${ago(m.updated)} · 써보기 ${m.writes||0}회${m.tests?` · 모의 ${m.tests}회`:''}</span>${d?`<em>외움: ${d}</em>`:''}${us?`<em class="use">사용: ${us}</em>`:''}</li>`}).join('')}</ol>${useTable(list)}<p class="hint">'이름 미기록'은 이 기능을 넣기 전에 들어온 회원이에요. 다음에 앱을 열면 이름이 채워져요.</p>`;
       }catch(err){mp.innerHTML=`<p class="load" style="color:var(--warn)">${/not_admin/.test(err&&err.message||'')?'관리자 로그인이 필요해요.':'서버에 회원 현황 기능이 아직 없어요. Apps Script에 새 Code.gs를 붙여 넣고 새 버전으로 배포해 주세요.'}</p>`}
     }});
 })();
@@ -275,7 +282,7 @@ async function attachProgRef(){
   try{
     const ref=db.collection('data/users/'+me).doc('progress-'+hashNick(nick));
     const snap=await ref.get();
-    if(snap.exists){const d=snap.data();prog={done:{...prog.done,...(d.done||{})},pace:{...prog.pace,...(d.pace||{})},qa:{...(d.qa||{}),...(prog.qa||{})},marks:{...(d.marks||{}),...(prog.marks||{})},weak:{...(d.weak||{}),...(prog.weak||{})},tests:{...(d.tests||{}),...(prog.tests||{})},sig:{...(d.sig||{}),...(prog.sig||{})},wb:mergeWb(d.wb,prog.wb),mine:{...(d.mine||{}),...(prog.mine||{})},cel:{...(d.cel||{}),...(prog.cel||{})},dq:{...(d.dq||{}),...(prog.dq||{})},hl:mergeWb(d.hl,prog.hl),theme:{...(d.theme||{}),...(prog.theme||{})},sum:{...(d.sum||{}),...(prog.sum||{})},gm:(()=>{const a=d.gm||{},b=prog.gm||{},o={...a};for(const k in b)o[k]=Math.max(o[k]|0,b[k]|0);return o})()}}
+    if(snap.exists){const d=snap.data();prog={done:{...prog.done,...(d.done||{})},pace:{...prog.pace,...(d.pace||{})},qa:{...(d.qa||{}),...(prog.qa||{})},marks:{...(d.marks||{}),...(prog.marks||{})},weak:{...(d.weak||{}),...(prog.weak||{})},tests:{...(d.tests||{}),...(prog.tests||{})},sig:{...(d.sig||{}),...(prog.sig||{})},wb:mergeWb(d.wb,prog.wb),mine:{...(d.mine||{}),...(prog.mine||{})},cel:{...(d.cel||{}),...(prog.cel||{})},dq:{...(d.dq||{}),...(prog.dq||{})},hl:mergeWb(d.hl,prog.hl),theme:{...(d.theme||{}),...(prog.theme||{})},sum:{...(d.sum||{}),...(prog.sum||{})},gm:(()=>{const a=d.gm||{},b=prog.gm||{},o={...a};for(const k in b)o[k]=Math.max(o[k]|0,b[k]|0);return o})(),use:(()=>{const a=d.use||{},b=prog.use||{},o={...a};for(const k in b)o[k]=k==='since'?Math.min(o[k]||b[k],b[k]):Math.max(o[k]|0,b[k]|0);return o})()}}
     progRef=ref;reconcileProg();render();
     if(snap.exists||Object.keys(prog.done||{}).length)saveProg();   /* 오프라인·다른 기기에서 쌓인 기록을 합친 결과를 서버에 다시 저장 */
   }catch(e){progRef=null}
@@ -350,7 +357,7 @@ function stampOn(el){
 function saveProg(){checkWeekDone();checkSmallWins();
   try{localStorage.setItem(progKey(),JSON.stringify(prog))}catch(e){}
   if(!progRef)return;clearTimeout(progTimer);
-  progTimer=setTimeout(()=>{progRef.set({done:prog.done,pace:prog.pace,qa:prog.qa||{},marks:prog.marks||{},weak:prog.weak||{},tests:prog.tests||{},sig:prog.sig||{},wb:prog.wb||{},mine:prog.mine||{},cel:prog.cel||{},dq:prog.dq||{},hl:prog.hl||{},sum:prog.sum||{},gm:prog.gm||{},theme:prog.theme||{},nick:nick,updated:Date.now()}).catch(()=>{progRef=null})},600);
+  progTimer=setTimeout(()=>{progRef.set({done:prog.done,pace:prog.pace,qa:prog.qa||{},marks:prog.marks||{},weak:prog.weak||{},tests:prog.tests||{},sig:prog.sig||{},wb:prog.wb||{},mine:prog.mine||{},cel:prog.cel||{},dq:prog.dq||{},hl:prog.hl||{},sum:prog.sum||{},gm:prog.gm||{},use:prog.use||{},theme:prog.theme||{},nick:nick,updated:Date.now()}).catch(()=>{progRef=null})},600);
 }
 const doneOf=id=>prog.done[id]||{};
 /* 공부 가능한 날: 배정 다음 날(일) ~ 테스트 전날(금) = 6일 */
@@ -1954,6 +1961,17 @@ async function playOne(s,i,rate,my,noScroll){
 }
 const cleanTerm=t=>t.replace(/\(.*?\)/g,'').replace(/[가-힣~]+/g,'').replace(/\+.*$/,'').trim();
 
+/* ---------- 기능 사용 횟수 (회원별 숫자만 저장 → 관리자 👥 회원 현황에서 봄) ---------- */
+const USE_K={play:'듣기',slow:'천천히',show:'영어 보기',write:'써보기',say:'말하기',check:'채점',all:'연속 듣기',voc:'단어 듣기',quiz:'1 퀴즈',expl:'2 설명',mine:'3 내 문장',dq:'4 질문',sum:'5 요약',dlg:'6 그림 대화',vb:'7 빈칸',game:'8 게임',ask:'묻기'};
+let useT=null;function useCount(k){if(!k)return;prog.use=prog.use||{};if(!prog.use.since)prog.use.since=Date.now();prog.use[k]=(prog.use[k]|0)+1;prog.use.last=Date.now();clearTimeout(useT);useT=setTimeout(saveProg,4000)}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button,summary');if(!t)return;const c=t.classList;let k=null;
+  if(t.closest('.card .acts')){k=c.contains('play')?'play':c.contains('slow')?'slow':c.contains('hideen')?'show':c.contains('write')&&!writeOpen.has(+t.dataset.i)?'write':c.contains('say')&&micId!==t.dataset.mic?'say':c.contains('wr-check')?'check':null}
+  else if(t.id==='psAll'||t.id==='longBtn')k='all';
+  else if(c.contains('vplay'))k='voc';
+  else if(t.id==='gmGo')k='game';
+  else if(t.tagName==='BUTTON'&&t.closest('.qa-form'))k='ask';
+  else if(t.tagName==='SUMMARY'){const d=t.parentElement;if(d&&!d.open)k={dqaBox:'quiz',gsBox:'expl',mkBox:'mine',qqBox:'dq',sumBox:'sum',dlgBox:'dlg',vbBox:'vb'}[d.id]||null}
+  useCount(k)},true);
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const ps=e.target.closest&&e.target.closest('.ps');

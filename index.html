@@ -960,6 +960,16 @@ html[data-en] .card .acts:has(>button:nth-child(6)) button,html[data-en] .card .
 @media (max-width:699px){
 .wrap>.passage,.wrap details.passage,.wrap .askall,.wrap .tool,.wrap .howto{margin-inline:-8px;border-left:0;border-right:0;border-radius:0;padding-inline:12px}
 }
+
+/* 👥 회원 현황 · 기능별 사용 */
+.mem em.use{display:block;font-style:normal;font-size:.78rem;color:var(--muted);margin-top:2px}
+.use-h{margin:18px 0 6px;font-size:1rem}.use-h small{font-weight:500;color:var(--muted);font-size:.78rem;margin-left:4px}
+.use-t{width:100%;border-collapse:collapse;font-size:.86rem}
+.use-t th{text-align:left;font-weight:600;padding:5px 8px 5px 0;white-space:nowrap;width:1%}
+.use-t td{padding:5px 0 5px 8px;white-space:nowrap;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;width:1%}
+.use-t td:nth-child(2){width:auto;text-align:left}
+.use-t td i{display:block;height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+.use-t tr.zero th{color:var(--muted);font-weight:500}.use-t tr.zero td i{background:var(--line)}
 </style>
 </head>
 <body>
@@ -977,7 +987,7 @@ html[data-en] .card .acts:has(>button:nth-child(6)) button,html[data-en] .card .
   </form>
 </div>
 <div class="wrap">
-  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v248</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
+  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v249</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
   <header class="brand"><span class="progsw" id="progSw"><button type="button" class="brand-mark" data-prog="ipt" aria-pressed="true" title="입트영">입</button><button type="button" class="brand-mark" data-prog="gtv" aria-pressed="false" title="귀트영">귀</button></span><div><div class="brand-t" id="brandT">입트영 스터디</div><div class="brand-s" id="brandS">EBS 입이 트이는 영어 · 듣고 쓰고 외우기</div></div><button type="button" class="xmas-btn en-btn" id="enBtn" title="English menus (test · only you)" aria-label="English menus" hidden>EN</button><button type="button" class="xmas-btn" id="xmasBtn" title="크리스마스 테마 켜기/끄기 (베타 · 나만 보임)" aria-label="크리스마스 테마" hidden>🎄</button><button type="button" class="pal-btn" id="palBtn" aria-label="색 고르기" title="색 고르기">🎨</button></header>
   <div class="pal-pop" id="palPop" hidden></div>
   <div class="install-slot"></div>
@@ -1006,7 +1016,7 @@ html[data-en] .card .acts:has(>button:nth-child(6)) button,html[data-en] .card .
     try{history.scrollRestoration='manual'}catch(_){}window.scrollTo(0,x.y||0);window.__snap=true}catch(_){}})();</script>
   <p class="adminfoot"><button type="button" id="adminBtn">🔐 관리자</button> <button type="button" id="membersBtn" hidden>👥 회원 현황</button></p>
   <section class="panel members" id="membersPanel" hidden></section>
-  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v248</button></p>
+  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v249</button></p>
 </div>
 
 <div class="mkbar" id="mkbar" hidden role="toolbar" aria-label="표시하기">
@@ -1025,7 +1035,7 @@ html[data-en] .card .acts:has(>button:nth-child(6)) button,html[data-en] .card .
 </div>
 
 
-<script src="app.js?v=248"></script>
+<script src="app.js?v=249"></script>
 
 
 </body>
