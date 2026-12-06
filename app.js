@@ -206,6 +206,8 @@ function enApply(){const b=$('enBtn'),on=isOwner&&ls.get('uiEn',false)===true;if
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#enBtn');if(!t)return;e.preventDefault();const on=ls.get('uiEn',false)===true;ls.set('uiEn',!on);if(on)location.reload();else{enApply();toast('English menus on (test)')}});
 /* 화면이 옆으로 밀려 있으면 바로 제자리로 (일부 폰 브라우저가 입력칸으로 스크롤하며 가로로 밀어 버림) */
 (()=>{const fix=()=>{const se=document.scrollingElement||document.documentElement;if(se.scrollLeft)se.scrollLeft=0;if(document.body.scrollLeft)document.body.scrollLeft=0;if(window.scrollX)window.scrollTo(0,window.scrollY)};addEventListener('scroll',fix,{passive:true});addEventListener('resize',fix);document.addEventListener('focusin',()=>setTimeout(fix,50))})();
+/* 쓰기 칸 ✕: 쓰기 닫기 (숨겨 둔 [써보기] 버튼을 대신 누름) */
+document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.wr-x');if(!x)return;e.preventDefault();e.stopPropagation();const c=$('c'+x.dataset.i),wb=c&&c.querySelector('.acts .write');if(wb)wb.click()},true);
 function snowStart(b){if(xSnow||!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const c=document.createElement('canvas');c.className='snow';c.setAttribute('aria-hidden','true');b.prepend(c);const g=c.getContext('2d');let W=0,H=0,vis=true,raf=0;
   const fit=()=>{const d=Math.min(2,devicePixelRatio||1);W=b.clientWidth;H=b.clientHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0)};fit();
@@ -231,7 +233,7 @@ function actsDeco(){const mn=$('main');if(!mn)return;mn.querySelectorAll('.card 
   else if(c.contains('hideen')){{const nb=b.clientWidth&&b.clientWidth<44?'':' ';lb=/보기|Show/.test(t)?'영어'+nb+'보기':'영어'+nb+'숨김'}}
   else if(c.contains('write')){const op=p||/접기|닫기|Close/.test(t);lb=op?'닫기':(/받아쓰기|Dictation/.test(t)?'받아쓰기':'써보기')}
   else if(c.contains('wr-check')){lb='채점'}
-  else if(c.contains('wr-clear')){const ta=$('wr-'+b.dataset.i);lb=ta&&ta.value.trim()?'지우기':'닫기'}   /* 쓴 글이 있으면 지우기, 비어 있으면 닫기 (닫기 버튼을 따로 두지 않음) */
+  else if(c.contains('wr-clear')){lb='지우기'}
   else if(c.contains('say')){lb=sayLabel(b.dataset.mic)}
   else return;
   if(window.__enT)lb=window.__enT(lb);if(t!==lb)b.textContent=lb})}
@@ -729,7 +731,7 @@ function patchWriteRes(w,i){
 }
 function writeHtml(w,i){
   const key=curId+'|'+i, r=writeRes[key];
-  return `<div class="wr">
+  return `<div class="wr"><button type="button" class="wr-x" data-i="${i}" aria-label="쓰기 닫기" title="닫기">✕</button>
     ${isG()&&!r?`<div class="wr-ko dict"><span>🎧</span>▶ 듣기·천천히로 몇 번이든 듣고, <b>들리는 대로</b> 받아쓰세요. 모르는 곳은 비워도 돼요.</div>`:`<div class="wr-ko"><span>한글</span>${(T=>T&&T.ko?`<b class="ttl-k">${esc(T.ko)}</b> · `:'')(ttlOf(w,i))}${esc(w.sentences[i].ko||'(해석 없음)')}</div>`}
     <textarea id="wr-${i}" data-i="${i}" rows="2" placeholder="${isG()?'들리는 대로 영어로 받아쓰기':'뜻을 떠올리며 영어 문장을 써 보세요 (키보드 마이크로 말해도 됩니다)'}" autocapitalize="sentences" spellcheck="false">${esc(writeDraft[key]||'')}</textarea>
     ${r?`<div class="wr-res${r.perfect?' perfect':r.almost?' almost':''}"><div class="wr-score"><b>${r.perfect?'완벽해요! 🎉':r.almost?'거의 완벽! 단어는 모두 맞았어요 👍':`정확도 ${r.score}%`}</b>${r.perfect?'✓ 외움으로 표시했어요':r.almost?`<span class="al-note">쉼표 ${r.cmiss?r.cmiss+'곳 빠짐':''}${r.cmiss&&r.cbad?', ':''}${r.cbad?r.cbad+'곳 더 씀(빨간 줄 쉼표는 빼야 해요)':''} — 표시된 자리만 고치면 완벽이에요</span>`:[r.spell?`철자 틀림 ${r.spell}`:'',r.sub?`다른 단어 ${r.sub}`:'',r.miss?`빠진 단어 ${r.miss}`:'',r.bad?`더 쓴 단어 ${r.bad}`:'',r.cmiss?`쉼표 빠짐 ${r.cmiss}`:'',r.cbad?`쉼표 더 씀 ${r.cbad}`:''].filter(Boolean).map(x=>' · '+x).join('')}</div>
@@ -2064,7 +2066,7 @@ document.addEventListener('click',async e=>{
     if(!patchWriteOpen(w,i))stay(i,render);
     if(isG()&&writeOpen.has(i)){stop();const my=token;playOne(w.sentences[i],i,+$('rate').value,my,true)}
     return}
-  if(t.classList.contains('wr-clear')){const ta0=$('wr-'+i);if(!ta0||!ta0.value.trim()){const wb=$('c'+i)&&$('c'+i).querySelector('.acts .write');if(wb)wb.click();return}   /* 비어 있으면 닫기 */
+  if(t.classList.contains('wr-clear')){
     const key=curId+'|'+i;delete writeDraft[key];delete writeRes[key];
     /* 다시 쓰기: 글과 결과만 그 자리에서 지움 (화면 다시 그리지 않음) */
     const ta=$('wr-'+i),cd=$('c'+i);if(ta&&cd){ta.value='';const rr=cd.querySelector('.wr-res');if(rr)rr.remove();ta.focus({preventScroll:true});try{actsDeco()}catch(_){}return}
