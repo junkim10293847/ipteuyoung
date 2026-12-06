@@ -14,7 +14,7 @@ const D={
 '⭐ 내 단어장':'⭐ My words','전체 지문 보기':'Full passage','↺ 처음':'↺ Restart','▶ 연속 듣기':'▶ Play through','해석 보기':'Show Korean','해석 숨김':'Hide Korean','문장을 누르면 그 문장을 들을 수 있습니다.':'Tap a sentence to hear it.',
 '💬 영어 무엇이든 묻기':'💬 Ask anything about English','질문':'Ask','💡 ▶ 듣기·연속 듣기를':'💡 Hold ▶ Play / Play through for','1초 누르면':'1 second','계속 반복합니다':'to loop it',
 '영어 모두 보기':'Show all English','영어 모두 숨김':'Hide all English','자세히 ▾':'More ▾','접기 ▴':'Less ▴','▲ 접기':'▲ Less','펼치기 ▾':'Open ▾','접기 ▾':'Less ▾',
-'듣기':'Play','천천히':'Slow','영어 보기':'Show','영어 숨김':'Hide','영어보기':'Show','영어숨김':'Hide','써보기':'Write','채점':'Check','지우기':'Clear','반복 중':'Looping','한글':'Korean',
+'듣기':'Play','천천히':'Slow','영어 보기':'Show','영어 숨김':'Hide','영어보기':'Show','영어숨김':'Hide','써보기':'Write','채점':'Check','지우기':'Clear','말하기':'Speak','켜는 중':'Starting','● 듣는 중':'● Listening','반복 중':'Looping','한글':'Korean',
 '📚 외우는 순서':'📚 Study order','단어·숙어 → 표현 → 내 문장 → 대답 → 요약 → 대화 → 빈칸 쓰기':'Words → Phrases → My sentence → Answer → Summary → Dialogue → Fill-in',
 '✏️ 확인 퀴즈 모아 풀기':'✏️ Quick quiz','이번 주 단어·숙어 퀴즈를 한 문제씩 연속으로':"This week's word quiz, one question at a time",
 '🎯 영어로 설명하고 맞히기':'🎯 Explain & guess in English','핵심 표현 10개 · 설명 듣고 맞히기 / 내가 설명하기':'10 key phrases · guess from a definition / explain it yourself',
@@ -45,7 +45,7 @@ const D={
 '인디고':'Indigo','라벤더':'Lavender','남색':'Navy','바다':'Ocean','하늘':'Sky','청록':'Teal','민트':'Mint','숲':'Forest','올리브':'Olive','벚꽃':'Cherry','핑크':'Pink','로즈':'Rose','와인':'Wine','노을':'Sunset','코코아':'Cocoa','먹':'Ink',
 '▶ 듣기·천천히로 몇 번이든 듣고,':'Listen with ▶ Play / Slow as often as you like, and','들리는 대로':'write down exactly what you hear','받아쓰세요. 모르는 곳은 비워도 돼요.':'. Leave gaps where you are unsure.','받아쓰기':'Dictation',
 '설명을 만들지 못했어요. 아래 버튼으로 다시 시도해 주세요.':"Couldn't make the definitions. Try again with the button below.",'설명 만들기':'Make definitions','질문을 만들지 못했습니다. 아래 버튼으로 다시 시도해 주세요.':"Couldn't make the questions. Try again with the button below.",'질문 만들기':'Make questions',
-'💡 고쳐 쓰기 팁':'💡 Fix-up tips','🎉 완벽해요!':'🎉 Perfect!','다시 외울까요?':'Study again?','예':'Yes','아니요':'No','⚙ 관리':'⚙ Manage','영어':'English','✨ 참 잘했어요':'✨ Well done',
+'💡 고쳐 쓰기 팁':'💡 Fix-up tips','🎉 완벽해요!':'🎉 Perfect!','완벽해요! 🎉':'Perfect! 🎉','✓ 외움으로 표시했어요':'✓ Marked as memorized','거의 완벽! 단어는 모두 맞았어요 👍':'Almost perfect! All words right 👍','다시 외울까요?':'Study again?','예':'Yes','아니요':'No','⚙ 관리':'⚙ Manage','영어':'English','✨ 참 잘했어요':'✨ Well done',
 '↺ 다시 외울 문장으로 돌렸어요. 써보기에서 완벽하게 쓰면 다시 외움이 돼요':'↺ Moved back to study. Write it perfectly to mark it memorized again','⭐ 담았어요 · 맨 위 [⭐ 내 단어장]에서 모아 봐요':'⭐ Saved · find it in [⭐ My words] at the top','내 단어장에서 뺐어요':'Removed from My words',
 '단어가 4개 이상 있어야 게임을 할 수 있어요':'You need at least 4 words to play','먼저 써 보거나 🎤로 말해 보세요':'Write or say it with 🎤 first','먼저 영어 문장을 써 보세요':'Write an English sentence first','먼저 영어로 설명을 써 보거나 🎤로 말해 보세요':'Write or say your explanation first',
 '먼저 영어로 써 보거나 🎤로 말해 보세요':'Write or say it in English first','먼저 🎤 말하기를 누르고 영어로 말해 보세요':'Tap 🎤 Speak and say it in English first','재생하지 못했어요. 다시 눌러 주세요':"Couldn't play. Tap again",'질문을 지웠어요':'Question deleted','형광펜을 지웠어요':'Highlight removed',
@@ -63,7 +63,7 @@ const D={
 const R=[
  [/^단어·숙어 (\d+)$/,'Words & phrases $1'],[/^(\d+)문장$/,'$1 sentences'],[/^· (\d+)문장 · (.+) 님이 등록$/,'· $1 sentences · added by $2'],[/^테스트까지 D-(\d+)$/,'D-$1 to the test'],[/^오늘 테스트!?$/,'Test today!'],
  [/^(\d+\/\d+)\(토\) 스터디에서 배정 → (\d+\/\d+)\(토\) 오전 스터디 테스트$/,'Assigned $1 (Sat) → test $2 (Sat) morning'],[/^(\d+) \/ (\d+) · 전체 (\d+)문제$/,'$1 / $2 · $3 questions in all'],[/^· (\d+)번 문장$/,'· sentence $1'],
- [/^(\d+)개$/,'$1'],[/^(\d+)초$/,'$1 s'],[/^(\d+)\/(\d+) 장식$/,'$1/$2 ornaments'],[/^💡 힌트 (\d+)\/(\d+)$/,'💡 Hint $1/$2'],[/^최근 써보기 (\d+)% · (\d+)회(?: · 최고 (\d+)%)?$/,(m,a,b,c)=>`Last ${a}% · ${b}×${c?` · best ${c}%`:''}`],
+ [/^(\d+)개$/,'$1'],[/^정확도 (\d+)%$/,'Accuracy $1%'],[/^(\d+)초$/,'$1 s'],[/^(\d+)\/(\d+) 장식$/,'$1/$2 ornaments'],[/^💡 힌트 (\d+)\/(\d+)$/,'💡 Hint $1/$2'],[/^최근 써보기 (\d+)% · (\d+)회(?: · 최고 (\d+)%)?$/,(m,a,b,c)=>`Last ${a}% · ${b}×${c?` · best ${c}%`:''}`],
  [/^(.+) 님만 보는 개인 기록$/,'private to $1'],[/^틀린 단어 (\d+)개$/,'Missed $1'],[/^👍 (\d+)점$/,'👍 $1 pts'],[/^(\d+)점 · 정답과 비교해 보세요$/,'$1 pts · compare with the answer'],[/^최고 기록 (\d+)$/,'Best $1'],
  [/^(.+) · (\d+\/\d+) 테스트$/,'$1 · test $2'],[/^(\d+) COMBO$/,'$1 COMBO']];
 const HARD='script,style,textarea,[contenteditable]',SKIP='.ko,dd,.gm-q b,.gm-o,.gm-ans p,.gm-miss span,.gm-blko,.vbq-ko';   /* SKIP: 이 칸에 바로 들어 있는 글(해석·뜻)은 학습 내용이라 그대로 둠 */

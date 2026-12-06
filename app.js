@@ -214,6 +214,7 @@ function actsDeco(){const mn=$('main');if(!mn)return;mn.querySelectorAll('.card 
   else if(c.contains('write')){const op=p||/접기|닫기|Close/.test(t);lb=op?'닫기':(/받아쓰기|Dictation/.test(t)?'받아쓰기':'써보기')}
   else if(c.contains('wr-check')){lb='채점'}
   else if(c.contains('wr-clear')){lb='지우기'}
+  else if(c.contains('say')){lb=sayLabel(b.dataset.mic)}
   else return;
   if(window.__enT)lb=window.__enT(lb);if(t!==lb)b.textContent=lb})}
 (()=>{const mn=$('main');if(!mn)return;let q=0;new MutationObserver(()=>{if(q)return;q=1;queueMicrotask(()=>{q=0;actsDeco()})}).observe(mn,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-pressed','class']})})();
@@ -496,7 +497,7 @@ function alignWords(ans,usr){
   }
   return out.reverse();
 }
-function gradeText(ansT,usrT){
+function gradeText(ansT,usrT,speech){
   const ans=tokenize(ansT), usr0=tokenize(usrT);
   if(!usr0.length)return null;
   /* 하이픈 없이 띄어 쓴 경우(14 month old)도 14-month-old 와 같게 */
@@ -506,6 +507,8 @@ function gradeText(ansT,usrT){
       const tk=tokenize(seg.map(o=>o.t.replace(/[.,!?;:]+$/,'')).join('-'));if(tk.length===1&&hk.has(tk[0].k))hit={t:seg.map(o=>o.t).join(' '),k:tk[0].k,n}}
     if(hit){usr.push({t:hit.t,k:hit.k});i+=hit.n-1}else usr.push(usr0[i])}
   const d=alignWords(ans,usr), isC=o=>o[4]===',';optCommas(d);
+  /* 말하기로 채점: 말에는 쉼표가 없으니 쉼표는 보지 않음 */
+  if(speech)d.forEach(e=>{if(e[4]===','&&(e[0]==='bad'||e[0]==='miss')){e[5]=e[0]==='bad'?'b':'m';e[0]='opt'}});
   const total=ans.length;
   const sub=d.filter(x=>x[0]==='sub'&&!x[3]).length, spell=d.filter(x=>x[0]==='sub'&&x[3]).length;
   const miss=d.filter(x=>x[0]==='miss'&&!isC(x)).length, bad=d.filter(x=>x[0]==='bad'&&!isC(x)).length;
@@ -517,7 +520,8 @@ function gradeText(ansT,usrT){
   const almost=!perfect&&!sub&&!spell&&!miss&&!bad&&(cmiss+cbad)>0;
   return {d,score,sub,spell,miss,bad,cmiss,cbad,perfect,almost};
 }
-function grade(w,i){const T=ttlOf(w,i);return gradeText((T?T.en+' ':'')+w.sentences[i].en,writeDraft[curId+'|'+i]||'')}
+let sayNext=null;   /* 방금 [말하기]로 채운 카드 번호 → 이번 채점은 쉼표를 보지 않음 */
+function grade(w,i){const T=ttlOf(w,i),sp=sayNext===i;sayNext=null;return gradeText((T?T.en+' ':'')+w.sentences[i].en,writeDraft[curId+'|'+i]||'',sp)}
 /* 하이픈 낱말(fourteen-month-year ↔ 14-month-old)은 조각별로 비교해 틀린 조각만 표시 (숫자 단어 = 숫자) */
 function hyDiff(x,y){if(!/-/.test(x)||!/-/.test(y))return '';
   const tail=String(x).match(/[^A-Za-z0-9'-]*$/)[0],xs=String(x).slice(0,x.length-tail.length).split('-'),ys=String(y).replace(/[^A-Za-z0-9'-]+$/,'').split('-');
@@ -657,7 +661,7 @@ function patchWriteOpen(w,i){
   wb.setAttribute('aria-pressed',open);wb.textContent=open?'✍ 접기':isG()?'🎧 받아쓰기':'✍ 써보기';
   acts.querySelectorAll('.wr-check,.wr-clear').forEach(x=>x.remove());
   const old=c.querySelector('.wr');if(old)old.remove();
-  if(open){wb.insertAdjacentHTML('afterend',`<button class="primary wr-check" data-i="${i}">채점</button><button class="ghost wr-clear" data-i="${i}">다시 쓰기</button>`);acts.insertAdjacentHTML('afterend',writeHtml(w,i))}
+  if(open){(acts.querySelector('.say')||wb).insertAdjacentHTML('afterend',`<button class="primary wr-check" data-i="${i}">채점</button><button class="ghost wr-clear" data-i="${i}">다시 쓰기</button>`);acts.insertAdjacentHTML('afterend',writeHtml(w,i))}
   return true;
 }
 /* 채점·다시 쓰기 버튼을 눌러도 쓰기 칸의 입력 상태(키보드·펜)가 풀리지 않게 → 키보드가 닫히며 화면이 튀는 것 방지 */
@@ -893,7 +897,7 @@ ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은
          ${s.audio?`<button class="play" data-i="${i}">▶ 듣기</button>`:`<button class="play" data-i="${i}">▶ 듣기</button>`}
          <button class="slow" data-i="${i}">▶ 천천히</button>
          <button class="hideen" data-i="${i}" aria-pressed="${hiddenEn.has(i)}">${hiddenEn.has(i)?"영어 보기":"영어 가리기"}</button>
-         <button class="write" data-i="${i}" aria-pressed="${writeOpen.has(i)}">${writeOpen.has(i)?"✍ 접기":isG()?"🎧 받아쓰기":"✍ 써보기"}</button>${writeOpen.has(i)?`<button class="primary wr-check" data-i="${i}">채점</button><button class="ghost wr-clear" data-i="${i}">다시 쓰기</button>`:''}
+         <button class="write" data-i="${i}" aria-pressed="${writeOpen.has(i)}">${writeOpen.has(i)?"✍ 접기":isG()?"🎧 받아쓰기":"✍ 써보기"}</button>${isG()?'':`<button class="say" data-i="${i}" data-mic="wr-${i}" data-say="${i}">말하기</button>`}${writeOpen.has(i)?`<button class="primary wr-check" data-i="${i}">채점</button><button class="ghost wr-clear" data-i="${i}">다시 쓰기</button>`:''}
        </div>
        ${writeOpen.has(i)?writeHtml(w,i):''}
      </li>`}).join('')}
@@ -2874,7 +2878,8 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let micRec=nul
 const MIC_GUIDE='입력칸을 누른 뒤 키보드의 🎤(마이크) 버튼을 눌러 영어로 말하세요.\n※ 키보드를 영어로 바꾼 뒤(🌐) 마이크를 눌러야 영어로 받아 적어요.';
 function micLabel(id){return micId!==id?'🎤 말하기':micState==='wait'?'⏳ 마이크 켜는 중…':'● 말하세요 · 멈추기'}
 function micBtn(id){return `<button class="ghost mic${micId===id?' on':''}" data-mic="${id}">${micLabel(id)}</button>`}
-function micUI(){document.querySelectorAll('[data-mic]').forEach(b=>{b.classList.toggle('on',b.dataset.mic===micId);b.textContent=micLabel(b.dataset.mic)})}
+const sayLabel=id=>micId!==id?'말하기':micState==='wait'?'켜는 중':'● 듣는 중';
+function micUI(){document.querySelectorAll('[data-mic]').forEach(b=>{b.classList.toggle('on',b.dataset.mic===micId);const L=b.dataset.say!=null?sayLabel(b.dataset.mic):micLabel(b.dataset.mic);b.textContent=window.__enT?window.__enT(L):L})}
 function micStop(){clearTimeout(micDog);const r=micRec;micRec=null;micId=null;micState='';if(r){try{r.abort()}catch(_){}}micUI()}
 function micGiveUp(ta,why){micStop();micFail++;
   if(micFail>=2){alert('이 휴대폰 브라우저에서는 바로 말하기가 잘 안 돼요.\n\n'+MIC_GUIDE);if(ta)ta.focus()}
@@ -2882,16 +2887,19 @@ function micGiveUp(ta,why){micStop();micFail++;
 /* 안드로이드에서도 잘 되도록: 한 번에 한 문장씩 듣고(말을 멈추면 자동 종료), 켜지지 않거나 못 알아들으면 키보드 마이크로 안내 */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mic]');if(!b)return;e.preventDefault();e.stopPropagation();
   const id=b.dataset.mic;if(micId===id){if(micRec){try{micRec.stop()}catch(_){micStop()}}else micStop();return}micStop();
+  /* 카드의 [말하기]: 쓰기 칸이 닫혀 있으면 열고, 새로 말한 문장으로 칸을 채운 뒤 끝나면 바로 채점 */
+  const sayI=b.dataset.say!=null?+b.dataset.say:null;
+  if(sayI!=null&&!$(id)){const w=weeks.find(x=>x.id===curId);if(!w)return;writeOpen.add(sayI);if(!patchWriteOpen(w,sayI))stay(sayI,render)}
   const ta=$(id);if(!ta)return;
   if(!SR){alert('이 브라우저는 바로 말하기를 지원하지 않아요.\n\n'+MIC_GUIDE);ta.focus();return}
-  const base=ta.value.trim();let got=false;const r=new SR();r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  const base=sayI!=null?'':ta.value.trim();let got=false;const r=new SR();r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
   r.onstart=()=>{if(micRec!==r)return;micState='on';micUI();clearTimeout(micDog);micDog=setTimeout(()=>{if(micRec===r&&!got)micGiveUp(ta,'소리가 들리지 않았어요.')},9000)};
   r.onresult=ev=>{if(micRec!==r)return;let txt='';for(let i=0;i<ev.results.length;i++)txt+=ev.results[i][0].transcript+' ';txt=txt.replace(/\s+/g,' ').trim();if(!txt)return;
     got=true;micFail=0;txt=txt.charAt(0).toUpperCase()+txt.slice(1);ta.value=(base?base+' ':'')+txt;ta.dispatchEvent(new Event('input',{bubbles:true}))};
   r.onerror=ev=>{if(micRec!==r)return;const e2=ev.error;
     if(e2==='not-allowed'||e2==='service-not-allowed'){micStop();alert('마이크 사용이 막혀 있어요.\n\n주소창 옆 자물쇠(또는 ⋮ 메뉴) → 권한 → 마이크 허용 후 다시 눌러 주세요.\n\n또는 '+MIC_GUIDE);return}
     if(e2==='aborted')return;micGiveUp(ta,e2==='no-speech'?'소리가 들리지 않았어요.':e2==='network'?'인터넷 연결이 약해요.':'잘 못 알아들었어요.')};
-  r.onend=()=>{if(micRec!==r)return;if(!got){micGiveUp(ta,'잘 못 알아들었어요.');return}micStop();if(id==='dlgIn')setTimeout(dlgCheck,50);if(id==='vbSay')setTimeout(vbVoice,50);if(id==='vbW')setTimeout(()=>vbCheck(),50);if(id==='gsIn')setTimeout(()=>{const b=$('gsCheck');if(b&&!b.disabled)b.click()},50)};
+  r.onend=()=>{if(micRec!==r)return;if(!got){micGiveUp(ta,'잘 못 알아들었어요.');return}micStop();if(id==='dlgIn')setTimeout(dlgCheck,50);if(id==='vbSay')setTimeout(vbVoice,50);if(id==='vbW')setTimeout(()=>vbCheck(),50);if(id==='gsIn')setTimeout(()=>{const b=$('gsCheck');if(b&&!b.disabled)b.click()},50);if(sayI!=null)setTimeout(()=>{sayNext=sayI;const k=document.querySelector('#c'+sayI+' .wr-check');if(k)k.click()},60)};
   micRec=r;micId=id;micState='wait';micUI();
   micDog=setTimeout(()=>{if(micRec===r&&micState==='wait')micGiveUp(ta,'마이크가 켜지지 않았어요.')},4000);
   try{r.start()}catch(_){micGiveUp(ta,'마이크가 켜지지 않았어요.')}
