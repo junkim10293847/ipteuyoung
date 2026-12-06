@@ -11,7 +11,7 @@ const D={
 '저장':'Save','닫기':'Close','주차 목록을 불러오는 중':'Loading weeks','잠시만 기다려 주세요.':'Just a moment, please.','🔐 관리자':'🔐 Admin','👥 회원 현황':'👥 Members',
 '본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.':'Passages, translations and audio are © EBS.','스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.':'For study-group use only. Please do not share the link or content outside.',
 '형광펜':'Highlight','형광펜 지우기':'Erase highlight','▶ 전체 듣기':'▶ Play all','■ 정지':'■ Stop','속도':'Speed','반복':'Repeat','목소리':'Voice','미국 여성':'US female','미국 남성':'US male','영국 여성':'UK female','쉼':'Pause',
-'⭐ 내 단어장':'⭐ My words','전체 지문 보기':'Full passage','↺ 처음':'↺ Restart','▶ 연속 듣기':'▶ Play through','해석 보기':'Show Korean','해석 숨김':'Hide Korean','문장을 누르면 그 문장을 들을 수 있습니다.':'Tap a sentence to hear it.',
+'⭐ 내 단어장':'⭐ My words','전체 지문 보기':'Full passage','↺ 처음':'↺ Restart','▶ 연속 듣기':'▶ Play through','해석 보기':'Show Korean','해석 숨기기':'Hide Korean','해석 숨김':'Hide Korean','문장을 누르면 그 문장을 들을 수 있습니다.':'Tap a sentence to hear it.',
 '💬 영어 무엇이든 묻기':'💬 Ask anything about English','질문':'Ask','💡 ▶ 듣기·연속 듣기를':'💡 Hold ▶ Play / Play through for','1초 누르면':'1 second','계속 반복합니다':'to loop it',
 '영어 모두 보기':'Show all English','영어 모두 숨김':'Hide all English','자세히 ▾':'More ▾','접기 ▴':'Less ▴','▲ 접기':'▲ Less','펼치기 ▾':'Open ▾','접기 ▾':'Less ▾',
 '듣기':'Play','천천히':'Slow','영어 보기':'Show','영어 숨김':'Hide','영어보기':'Show','영어숨김':'Hide','써보기':'Write','채점':'Check','지우기':'Clear','쓰기 닫기':'Close writing','말하기':'Speak','켜는 중':'Starting','● 듣는 중':'● Listening','반복 중':'Looping','한글':'Korean',

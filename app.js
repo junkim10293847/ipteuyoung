@@ -205,7 +205,12 @@ function enApply(){const b=$('enBtn'),on=isOwner&&ls.get('uiEn',false)===true;if
   if(on&&!window.__enL){window.__enL=1;const sc=document.createElement('script'),v=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';sc.src='en.js?v='+(v.split('v=')[1]||Date.now());document.head.appendChild(sc)}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#enBtn');if(!t)return;e.preventDefault();const on=ls.get('uiEn',false)===true;ls.set('uiEn',!on);if(on)location.reload();else{enApply();toast('English menus on (test)')}});
 /* 화면이 옆으로 밀려 있으면 바로 제자리로 (일부 폰 브라우저가 입력칸으로 스크롤하며 가로로 밀어 버림) */
-(()=>{const fix=()=>{const se=document.scrollingElement||document.documentElement;if(se.scrollLeft)se.scrollLeft=0;if(document.body.scrollLeft)document.body.scrollLeft=0;if(window.scrollX)window.scrollTo(0,window.scrollY)};addEventListener('scroll',fix,{passive:true});addEventListener('resize',fix);document.addEventListener('focusin',()=>setTimeout(fix,50))})();
+(()=>{const fix=()=>{const se=document.scrollingElement||document.documentElement;if(se.scrollLeft)se.scrollLeft=0;if(document.body.scrollLeft)document.body.scrollLeft=0;if(window.scrollX)window.scrollTo(0,window.scrollY)};addEventListener('scroll',fix,{passive:true});addEventListener('resize',fix);
+  /* 화면 속 상자(전체 지문 등)가 옆으로 밀린 경우도 제자리로: 가로 스크롤이 없는 상자인데 옆으로 밀렸으면 0으로 */
+  const fixEl=el=>{if(!el||el===document||!el.scrollLeft)return;const ox=getComputedStyle(el).overflowX;if(ox==='auto'||ox==='scroll')return;el.scrollLeft=0};
+  document.addEventListener('scroll',e=>fixEl(e.target),{capture:true,passive:true});
+  const sweep=()=>{fix();document.querySelectorAll('.wrap,.wrap details,.wrap .passage,.wrap .card,.wrap .tool,.wrap .body,#list').forEach(fixEl)};
+  document.addEventListener('focusin',()=>{setTimeout(sweep,60);setTimeout(sweep,400)});document.addEventListener('toggle',()=>setTimeout(sweep,60),true);addEventListener('resize',()=>setTimeout(sweep,60))})();
 /* 쓰기 칸 ✕: 쓰기 닫기 (숨겨 둔 [써보기] 버튼을 대신 누름) */
 document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.wr-x');if(!x)return;e.preventDefault();e.stopPropagation();const c=$('c'+x.dataset.i),wb=c&&c.querySelector('.acts .write');if(wb)wb.click()},true);
 function snowStart(b){if(xSnow||!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
