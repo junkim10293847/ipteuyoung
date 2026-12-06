@@ -31,7 +31,8 @@
   /* 음성 목록(audio/index.json): GitHub Actions가 새 음성을 만들 때마다 갱신 */
   let ix=new Set();window.__ixHas=n=>ix.has(n);
   async function loadIndex(){try{const r=await fetch('audio/index.json?t='+Date.now(),{cache:'no-store'});if(r.ok)ix=new Set(await r.json())}catch(e){}
-    try{const r=await fetch('audio/longmap.json?t='+Date.now(),{cache:'no-store'});if(r.ok)window.LONGMAP=await r.json()}catch(e){}}
+    try{const r=await fetch('audio/longmap.json?t='+Date.now(),{cache:'no-store'});if(r.ok)window.LONGMAP=await r.json()}catch(e){}
+    try{const r=await fetch('audio/lead.json?t='+Date.now(),{cache:'no-store'});if(r.ok)window.__lead=await r.json()}catch(e){}}
   const clean=t=>String(t||'').replace(/\(.*?\)/g,'').replace(/[가-힣~]+/g,'').replace(/\+.*$/,'').trim()||String(t||'');
   const vkey=t=>clean(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'x';
   function attach(all){
@@ -115,7 +116,10 @@
 
   const user={isOwner:async()=>adminPw?!!(await run('checkAdmin',adminPw).catch(()=>false)):false,id:async()=>'m',can:async()=>true,profiles:async()=>({})};
   window.claude={use:async n=>n==='db'?db:n==='user'?user:n==='sample'?sample:null};
-  window.__resolveAudio=async p=>p||'';
+  /* 음성 미리 받아 두기: 주차를 열면 문장 음성을 조용히 받아 메모리에 두고, 듣기를 누르면 바로 재생 */
+  const AB=new Map(),AP=new Map();
+  window.__audPre=u=>{if(!u||AB.has(u)||AP.has(u))return AP.get(u);const p=fetch(u).then(r=>r.ok?r.blob():null).then(b=>{if(b&&b.size>500)AB.set(u,URL.createObjectURL(b))}).catch(()=>{}).finally(()=>AP.delete(u));AP.set(u,p);return p};
+  window.__resolveAudio=async p=>{if(!p)return '';if(AB.has(p))return AB.get(p);const q=AP.get(p);if(q){await Promise.race([q,new Promise(r=>setTimeout(r,1500))]);if(AB.has(p))return AB.get(p)}return p};
 
   /* 관리자 로그인 (주차 삭제·다시 정리용) */
   document.addEventListener('click',async e=>{
@@ -215,6 +219,11 @@ function snowStart(b){if(xSnow||!b||matchMedia('(prefers-reduced-motion: reduce)
 
 /* 카드 버튼 글자를 한 곳에서 정리 — 아이콘 없이 짧은 글자만, 늘 한 줄 (상태가 바뀌어 글자가 다시 써져도 자동으로 맞춤) */
 let playKind=null;   /* 지금 소리 내는 버튼 {i,k} — 같은 버튼을 다시 누르면 정지 */
+let preT=null;function audPreWeek(){clearTimeout(preT);preT=setTimeout(()=>{const w=weeks.find(x=>x.id===curId);if(!w||!window.__audPre)return;const vs=($('voiceSel')||{}).value||'af',L=[];
+  (w.sentences||[]).forEach((s,i)=>{const u=(vs!=='af'&&s.alt&&s.alt[vs])||s.audio;if(u)L.push(u);const T=ttlOf(w,i);if(T){const tu=(vs!=='af'&&T.alt&&T.alt[vs])||T.audio;if(tu)L.push(tu)}});
+  let k=0;const next=()=>{if(k>=L.length)return;const p=window.__audPre(L[k++]);(p&&p.then?p:Promise.resolve()).then(next)};next();next();next()},800)}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='voiceSel')audPreWeek()});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.card .play');if(!b)return;const w=weeks.find(x=>x.id===curId),s=w&&w.sentences[+b.dataset.i];if(!s||!window.__audPre)return;const vs=($('voiceSel')||{}).value||'af';window.__audPre((vs!=='af'&&s.alt&&s.alt[vs])||s.audio)},true);
 function actsDeco(){const mn=$('main');if(!mn)return;mn.querySelectorAll('.card .acts button').forEach(b=>{const c=b.classList,t=b.textContent,p=b.getAttribute('aria-pressed')==='true';let lb;
   const pl=b.closest('.card.playing'),i=pl?+pl.id.slice(1):-1,on=k=>pl&&playKind&&playKind.i===i&&playKind.k===k;
   if(c.contains('play')){lb=c.contains('looping')?'반복 중':on('play')?'■ 정지':'듣기'}
@@ -226,7 +235,7 @@ function actsDeco(){const mn=$('main');if(!mn)return;mn.querySelectorAll('.card 
   else if(c.contains('say')){lb=sayLabel(b.dataset.mic)}
   else return;
   if(window.__enT)lb=window.__enT(lb);if(t!==lb)b.textContent=lb})}
-(()=>{const mn=$('main');if(!mn)return;let q=0;new MutationObserver(()=>{if(q)return;q=1;queueMicrotask(()=>{q=0;actsDeco()})}).observe(mn,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-pressed','class']})})();
+(()=>{const mn=$('main');if(!mn)return;let q=0;new MutationObserver(()=>{if(q)return;q=1;queueMicrotask(()=>{q=0;actsDeco();audPreWeek()})}).observe(mn,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-pressed','class']})})();
 function snowStop(){if(xSnow){xSnow.stop();xSnow=null}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#xmasBtn');if(!t)return;e.preventDefault();ls.set('xmas',ls.get('xmas',true)===false);xmasApply();toast(ls.get('xmas',true)!==false?'🎄 크리스마스 테마를 켰어요':'크리스마스 테마를 껐어요')});
 function palPopRender(){const pp=$('palPop');if(!pp||pp.hidden)return;const rnd=palRaw(curProg)==='random',k=palOf(curProg);
@@ -1912,7 +1921,8 @@ function ttsSpeak(text,rate){return new Promise(res=>{
   if(!('speechSynthesis' in window)){warnNoAudio();return res()}
   try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=rate;u.onend=res;u.onerror=()=>{warnNoAudio();res()};speechSynthesis.speak(u)}catch(e){warnNoAudio();res()}
 })}
-async function playUrl(url,rate){url=await window.__resolveAudio(url);if(!url)return false;return new Promise(res=>{
+async function playUrl(url,rate){const nm=String(url||'').split('/').pop().split('?')[0],off=((window.__lead||{})[nm]|0)/100;url=await window.__resolveAudio(url);if(!url)return false;if(off>0)url+='#t='+off;   /* 녹음 앞쪽 무음은 건너뛰고 바로 시작 */
+return new Promise(res=>{
   let done=false,started=false;const fin=ok=>{if(done)return;done=true;player.onended=player.onerror=player.onpause=player.onplaying=null;res(ok)};
   player.onplaying=()=>{started=true};
   player.onended=()=>fin(true);player.onerror=()=>fin(false);player.onpause=()=>{if(started&&!player.ended)fin(true)};

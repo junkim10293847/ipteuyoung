@@ -283,6 +283,7 @@ def main():
         return
     sys.path.insert(0, os.path.dirname(__file__))
     from tts import synth, save_mp3
+    GEN = set()
     import time
     t0, budget = time.time(), int(os.environ.get('MAX_SEC', '5400'))
     wk = lambda n: (re.search(r'w(\d{8})', n) or re.search(r'(\d+)', '0')).group(1)
@@ -295,11 +296,13 @@ def main():
         print(f'[{k}/{len(jobs)}] {name}: {text[:60]}')
         save_mp3(synth(text, VOICE.get(v, v), sp), os.path.join(AUDIO, name), 64)
         NEWV.add(name)
+        GEN.add(name)
         texts[name] = tkey(text)
         if k % 50 == 0:
             json.dump({'engine': ENGINE, 'files': sorted(NEWV)}, open(ENGINE_F, 'w'))
     json.dump({'engine': ENGINE, 'files': sorted(NEWV)}, open(ENGINE_F, 'w'))
     for ln, src in longs:
+        GEN.add(ln)
         files = [os.path.join(AUDIO, n) for n in src if os.path.exists(os.path.join(AUDIO, n))]
         if len(files) != len(src):
             print('연속 듣기 건너뜀(문장 음성 부족):', ln); continue
@@ -315,6 +318,12 @@ def main():
         print('연속 듣기:', ln)
     json.dump({'engine': ENGINE, 'files': sorted(NEWV)}, open(ENGINE_F, 'w'))
     save_texts(texts)
+    # 새로 만든 파일은 앞 무음을 이미 잘라 두므로, 예전 '앞 무음 건너뛰기' 값(audio/lead.json)에서 뺌
+    lf = os.path.join(AUDIO, 'lead.json')
+    if GEN and os.path.exists(lf):
+        ld = json.load(open(lf)); n0 = len(ld)
+        for n in GEN: ld.pop(n, None)
+        if len(ld) != n0: json.dump(ld, open(lf, 'w'), separators=(',', ':'))
     update_longmap()
     write_index()
 
