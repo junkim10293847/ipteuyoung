@@ -902,7 +902,6 @@ ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은
        ${(()=>{const vl=vocItems(w,i);return vl.length?`<details class="voc" data-i="${i}"${vocOpen||openVoc.has(i)?' open':''}><summary>단어·숙어 ${vl.length}${(e=>e?wbadgeHtml(e,1):'')(weakOf(w.id,i))}</summary><dl>${vl.map(({x,ii,j})=>{const k=ii+'-'+j,op=openDet.has(k);return `<div class="vi"><dt><button class="vplay${x.audio?'':' waiting'}" data-t="${esc(x.t)}" data-a="${esc(x.audio||'')}" aria-label="${esc(x.t)} 듣기">${x.audio?'🔊':'⏳'}</button>${esc(x.t)}<button class="wbstar${wbHas(x.t)?' on':''}" data-wb="${ii}-${j}" aria-pressed="${wbHas(x.t)}" aria-label="내 단어장에 담기">${wbHas(x.t)?'★':'☆'}</button></dt><dd>${esc(x.m)} <button class="vmore" data-k="${k}" aria-expanded="${op}">${op?'접기 ▴':'자세히 ▾'}</button></dd>${op?`<div class="vdet">${detHtml(x.detail,k)}</div>`:''}</div>`}).join('')}</dl></details>`:''})()}
        <div class="acts">
          ${s.audio?`<button class="play" data-i="${i}">▶ 듣기</button>`:`<button class="play" data-i="${i}">▶ 듣기</button>`}
-         <button class="slow" data-i="${i}">▶ 천천히</button>
          <button class="hideen" data-i="${i}" aria-pressed="${hiddenEn.has(i)}">${hiddenEn.has(i)?"영어 보기":"영어 가리기"}</button>
          <button class="write" data-i="${i}" aria-pressed="${writeOpen.has(i)}">${writeOpen.has(i)?"✍ 접기":isG()?"🎧 받아쓰기":"✍ 써보기"}</button>${isG()?'':`<button class="say" data-i="${i}" data-mic="wr-${i}" data-say="${i}">말하기</button>`}${writeOpen.has(i)?`<button class="primary wr-check" data-i="${i}">채점</button><button class="ghost wr-clear" data-i="${i}">다시 쓰기</button>`:''}
        </div>
@@ -1962,7 +1961,7 @@ async function playOne(s,i,rate,my,noScroll){
 const cleanTerm=t=>t.replace(/\(.*?\)/g,'').replace(/[가-힣~]+/g,'').replace(/\+.*$/,'').trim();
 
 /* ---------- 기능 사용 횟수 (회원별 숫자만 저장 → 관리자 👥 회원 현황에서 봄) ---------- */
-const USE_K={play:'듣기',slow:'천천히',show:'영어 보기',write:'써보기',say:'말하기',check:'채점',all:'연속 듣기',voc:'단어 듣기',quiz:'1 퀴즈',expl:'2 설명',mine:'3 내 문장',dq:'4 질문',sum:'5 요약',dlg:'6 그림 대화',vb:'7 빈칸',game:'8 게임',ask:'묻기'};
+const USE_K={play:'듣기',show:'영어 보기',write:'써보기',say:'말하기',check:'채점',all:'연속 듣기',voc:'단어 듣기',quiz:'1 퀴즈',expl:'2 설명',mine:'3 내 문장',dq:'4 질문',sum:'5 요약',dlg:'6 그림 대화',vb:'7 빈칸',game:'8 게임',ask:'묻기'};
 let useT=null;function useCount(k){if(!k)return;prog.use=prog.use||{};if(!prog.use.since)prog.use.since=Date.now();prog.use[k]=(prog.use[k]|0)+1;prog.use.last=Date.now();clearTimeout(useT);useT=setTimeout(saveProg,4000)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button,summary');if(!t)return;const c=t.classList;let k=null;
   if(t.closest('.card .acts')){k=c.contains('play')?'play':c.contains('slow')?'slow':c.contains('hideen')?'show':c.contains('write')&&!writeOpen.has(+t.dataset.i)?'write':c.contains('say')&&micId!==t.dataset.mic?'say':c.contains('wr-check')?'check':null}
