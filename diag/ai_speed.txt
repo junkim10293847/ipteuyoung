@@ -1,0 +1,7 @@
+   1.0초  features(서버 깨우기)  | {"res":{"ai":true,"tts":true}}
+   0.9초  features(두 번째)  | {"res":{"ai":true,"tts":true}}
+  31.0초  aiText 짧은 질문 1  | {"res":"1. **'at'은 특정 장소나 정확한 시각처럼 콕 집을 수 있는 하나의 '점'에 사용합니다.**\n2. **'in'은 넓은 지역, 공간의 내부, 또는 긴 기간처럼 감싸는 '범위'에 사용합니다.**\n3. **즉, 장소나 시간을 하나의 '점'으로 표현할 때는 at, 그 점
+   8.3초  aiText 짧은 질문 2  | {"res":"**at**은 지도 위의 한 ‘점’처럼 구체적인 장소나 정확한 시각을 콕 짚어 나타낼 때 사용합니다(예: at the station, at 5 PM).\n\n**in**은 경계가 있는 공간의 ‘내부’나 넓은 지역, 그리고 월·연도 같은 비교적 긴 시간 범위를 나타낼 때 사
+   8.0초  aiText 짧은 질문 3  | {"res":"1. **at**은 지도 위의 한 점처럼 '구체적이고 좁은 장소'나 '정확한 시각'을 콕 집어 말할 때 씁니다. (예: at the bus stop, at 3 o'clock)\n2. 반면 **in**은 공간의 내부처럼 '둘러싸인 곳'이나 도시·국가 같은 '넓은 장소', 그
+   6.3초  aiText 첨삭형 1  | {"res":"**첨삭 결과:** \"I'm a **university** student living in Jeju.\"\n\n**팁:**\n1. '대학생'은 'universal(보편적인)'이 아니라 **'university student'** 또는 **'college student'*
+   5.3초  aiText 첨삭형 2  | {"res":"**첨삭:** \"I'm a **university** student living in Jeju.\" (또는 college student)\n\n**팁:**\n1. 'universal'은 '보편적인, 우주의'라는 뜻이므로, '대학생'을 표현할 때는 명사형인 **univer
