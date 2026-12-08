@@ -1001,6 +1001,23 @@ li.card .ko{font-size:1.06rem;line-height:1.6}
 .tool>summary{padding-block:14px}
 }
 .ko{font-size:.9rem}
+
+/* 단어 눌러 뜻 보기 */
+.en .w:not(.hid),.ps .pw{cursor:pointer;border-radius:4px;-webkit-tap-highlight-color:transparent}
+.en .w.wtap,.ps .pw.wtap{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent)}
+.wpop{position:fixed;z-index:60;background:var(--surface);color:var(--fg);border-radius:18px;padding:0 0 12px;box-shadow:0 12px 36px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08);border:1px solid var(--line);animation:wpIn .16s ease-out}
+.wp-h{font-size:.74rem;font-weight:600;text-align:center;padding:7px 10px;margin:6px 6px 10px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.wp-row{display:flex;align-items:center;gap:8px;padding:0 16px}
+.wp-w{font-size:1.45rem;font-weight:700;letter-spacing:-.01em;flex:1;min-width:0;overflow-wrap:anywhere}
+.wp-pos{flex:none;font-size:.76rem;font-weight:600;padding:3px 9px;border-radius:8px;background:var(--accent-soft);color:var(--accent)}
+.wp-say{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:1.1rem;cursor:pointer;padding:0}
+.wp-ko{padding:4px 16px 0;font-size:1.05rem;color:var(--fg);line-height:1.5}
+.wp-busy{color:var(--muted);font-size:.92rem}
+.wp-base{padding:2px 16px 0;font-size:.82rem;color:var(--muted)}.wp-base b{color:var(--fg);font-weight:600}
+.wp-play{display:block;width:calc(100% - 32px);margin:12px 16px 0;padding:11px 0;border-radius:12px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font:inherit;font-weight:700;font-size:.95rem;cursor:pointer}
+.wp-arr{position:absolute;bottom:-7px;width:14px;height:14px;margin-left:-7px;background:var(--surface);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.wpop.below .wp-arr{bottom:auto;top:-7px;transform:rotate(225deg)}
+@keyframes wpIn{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -1018,7 +1035,7 @@ li.card .ko{font-size:1.06rem;line-height:1.6}
   </form>
 </div>
 <div class="wrap">
-  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v259</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
+  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v260</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
   <header class="brand"><span class="progsw" id="progSw"><button type="button" class="brand-mark" data-prog="ipt" aria-pressed="true" title="입트영">입</button><button type="button" class="brand-mark" data-prog="gtv" aria-pressed="false" title="귀트영">귀</button></span><div><div class="brand-t" id="brandT">입트영 스터디</div><div class="brand-s" id="brandS">EBS 입이 트이는 영어 · 듣고 쓰고 외우기</div></div><button type="button" class="xmas-btn en-btn" id="enBtn" title="English menus (test · only you)" aria-label="English menus" hidden>EN</button><button type="button" class="xmas-btn" id="xmasBtn" title="크리스마스 테마 켜기/끄기 (베타 · 나만 보임)" aria-label="크리스마스 테마" hidden>🎄</button><button type="button" class="pal-btn" id="palBtn" aria-label="색 고르기" title="색 고르기">🎨</button></header>
   <div class="pal-pop" id="palPop" hidden></div>
   <div class="install-slot"></div>
@@ -1047,7 +1064,7 @@ li.card .ko{font-size:1.06rem;line-height:1.6}
     try{history.scrollRestoration='manual'}catch(_){}window.scrollTo(0,x.y||0);window.__snap=true}catch(_){}})();</script>
   <p class="adminfoot"><button type="button" id="adminBtn">🔐 관리자</button> <button type="button" id="membersBtn" hidden>👥 회원 현황</button></p>
   <section class="panel members" id="membersPanel" hidden></section>
-  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v259</button></p>
+  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v260</button></p>
 </div>
 
 <div class="mkbar" id="mkbar" hidden role="toolbar" aria-label="표시하기">
@@ -1066,7 +1083,7 @@ li.card .ko{font-size:1.06rem;line-height:1.6}
 </div>
 
 
-<script src="app.js?v=259"></script>
+<script src="app.js?v=260"></script>
 
 
 </body>

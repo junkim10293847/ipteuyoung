@@ -14,7 +14,7 @@ const D={
 '⭐ 내 단어장':'⭐ My words','전체 지문 보기':'Full passage','↺ 처음':'↺ Restart','▶ 연속 듣기':'▶ Play through','해석 보기':'Show Korean','해석 숨기기':'Hide Korean','해석 숨김':'Hide Korean','문장을 누르면 그 문장을 들을 수 있습니다.':'Tap a sentence to hear it.',
 '💬 영어 무엇이든 묻기':'💬 Ask anything about English','질문':'Ask','💡 ▶ 듣기·연속 듣기를':'💡 Hold ▶ Play / Play through for','1초 누르면':'1 second','계속 반복합니다':'to loop it',
 '영어 모두 보기':'Show all English','영어 모두 숨김':'Hide all English','자세히 ▾':'More ▾','접기 ▴':'Less ▴','▲ 접기':'▲ Less','펼치기 ▾':'Open ▾','접기 ▾':'Less ▾',
-'듣기':'Play','천천히':'Slow','영어 보기':'Show','영어 숨김':'Hide','영어보기':'Show','영어숨김':'Hide','써보기':'Write','채점':'Check','지우기':'Clear','쓰기 닫기':'Close writing','말하기':'Speak','켜는 중':'Starting','● 듣는 중':'● Listening','반복 중':'Looping','한글':'Korean',
+'듣기':'Play','천천히':'Slow','영어 보기':'Show','영어 숨김':'Hide','영어보기':'Show','영어숨김':'Hide','써보기':'Write','채점':'Check','지우기':'Clear','이 문장에서 쓰인 뜻':'Meaning in this sentence','뜻 찾는 중…':'Looking it up…','▶ 이 문장 듣기':'▶ Play this sentence','뜻을 찾지 못했어요':'No meaning found','쓰기 닫기':'Close writing','말하기':'Speak','켜는 중':'Starting','● 듣는 중':'● Listening','반복 중':'Looping','한글':'Korean',
 '📚 외우는 순서':'📚 Study order','단어·숙어 → 표현 → 내 문장 → 대답 → 요약 → 대화 → 빈칸 쓰기':'Words → Phrases → My sentence → Answer → Summary → Dialogue → Fill-in',
 '✏️ 확인 퀴즈 모아 풀기':'✏️ Quick quiz','이번 주 단어·숙어 퀴즈를 한 문제씩 연속으로':"This week's word quiz, one question at a time",
 '🎯 영어로 설명하고 맞히기':'🎯 Explain & guess in English','핵심 표현 10개 · 설명 듣고 맞히기 / 내가 설명하기':'10 key phrases · guess from a definition / explain it yourself',

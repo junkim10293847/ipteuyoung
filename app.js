@@ -1983,7 +1983,7 @@ async function playOne(s,i,rate,my,noScroll){
 const cleanTerm=t=>t.replace(/\(.*?\)/g,'').replace(/[가-힣~]+/g,'').replace(/\+.*$/,'').trim();
 
 /* ---------- 기능 사용 횟수 (회원별 숫자만 저장 → 관리자 👥 회원 현황에서 봄) ---------- */
-const USE_K={play:'듣기',show:'영어 보기',write:'써보기',say:'말하기',check:'채점',all:'연속 듣기',voc:'단어 듣기',quiz:'1 퀴즈',expl:'2 설명',mine:'3 내 문장',dq:'4 질문',sum:'5 요약',dlg:'6 그림 대화',vb:'7 빈칸',game:'8 게임',ask:'묻기'};
+const USE_K={wtap:'단어 눌러 뜻',play:'듣기',show:'영어 보기',write:'써보기',say:'말하기',check:'채점',all:'연속 듣기',voc:'단어 듣기',quiz:'1 퀴즈',expl:'2 설명',mine:'3 내 문장',dq:'4 질문',sum:'5 요약',dlg:'6 그림 대화',vb:'7 빈칸',game:'8 게임',ask:'묻기'};
 let useT=null;function useCount(k){if(!k)return;prog.use=prog.use||{};if(!prog.use.since)prog.use.since=Date.now();prog.use[k]=(prog.use[k]|0)+1;prog.use.last=Date.now();clearTimeout(useT);useT=setTimeout(saveProg,4000)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button,summary');if(!t)return;const c=t.classList;let k=null;
   if(t.closest('.card .acts')){k=c.contains('play')?'play':c.contains('slow')?'slow':c.contains('hideen')?'show':c.contains('write')&&!writeOpen.has(+t.dataset.i)?'write':c.contains('say')&&micId!==t.dataset.mic?'say':c.contains('wr-check')?'check':null}
@@ -1993,6 +1993,51 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   else if(t.tagName==='BUTTON'&&t.closest('.qa-form'))k='ask';
   else if(t.tagName==='SUMMARY'){const d=t.parentElement;if(d&&!d.open)k={dqaBox:'quiz',gsBox:'expl',mkBox:'mine',qqBox:'dq',sumBox:'sum',dlgBox:'dlg',vbBox:'vb'}[d.id]||null}
   useCount(k)},true);
+/* ---------- 단어 눌러 뜻 보기: 영어 문장(카드·전체 지문)의 단어를 누르면 작은 창에 발음·품사·이 문장에서의 뜻 ---------- */
+const glMem={};   /* 주차|문장 → [[뜻,품사,기본형],...] (미리 만든 s.gl 이 없을 때 AI로 바로 찾은 것) */
+const wpClean=t=>String(t||'').replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g,'');
+function wpSay(t){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;
+  const v=ss.getVoices().find(x=>/^en[-_]US/i.test(x.lang)&&/female|samantha|google us|zira|aria|jenny/i.test(x.name))||ss.getVoices().find(x=>/^en[-_]US/i.test(x.lang));if(v)u.voice=v;ss.speak(u)}catch(_){}}
+function wpLookup(w,i,k){const s=w.sentences[i],g=s.gl||glMem[w.id+'|'+i],word=wpClean(s.en.split(' ')[k]);
+  if(g&&g[k])return {ko:g[k][0]||'',pos:g[k][1]||'',base:g[k][2]||''};
+  const lw=word.toLowerCase(),v=(s.vocab||[]).find(x=>cleanTerm(String(x.t||'')).toLowerCase().split(/\s+/).includes(lw));
+  return v?{ko:v.m||'',pos:'',base:cleanTerm(v.t)}:null}
+async function wpFetch(w,i){const key=w.id+'|'+i;if(glMem[key]||w.sentences[i].gl)return true;if(!sample||!sample.json)return false;
+  const s=w.sentences[i],ws=s.en.split(' ');
+  const p=`한국인 영어 학습자용 사전. 아래 영어 문장의 단어마다 '이 문장에서 쓰인 뜻'을 짧은 한국어로 준다.
+규칙: 단어 수만큼(${ws.length}개) 순서대로. 각 항목 [뜻, 품사, 기본형].
+- 뜻: 12자 이내. 관사·전치사·조동사 같은 기능어는 역할을 짧게(예: "~에서", "부정관사(하나의)"). 고유명사는 "부산(도시 이름)"처럼.
+- 품사: 명사/동사/형용사/부사/전치사/관사/대명사/접속사/조동사/고유명사/감탄사/숫자 중 하나.
+- 기본형: 사전에 나오는 형태(showed→show). 구동사·숙어의 일부면 그 구 전체(예: "show up")와 그 뜻을 쓴다.
+문장: ${s.en}
+해석: ${s.ko||''}
+단어: ${JSON.stringify(ws)}
+JSON만: {"g":[["뜻","품사","기본형"], ...]}`;
+  try{const r=await sample.json(p),g=r&&(r.g||r.items);if(Array.isArray(g)&&g.length===ws.length){glMem[key]=g;return true}}catch(_){}return false}
+let wpEl=null;
+function wpClose(){if(wpEl){wpEl.remove();wpEl=null}document.querySelectorAll('.wtap').forEach(x=>x.classList.remove('wtap'))}
+function wpOpen(span,w,i,k){wpClose();span.classList.add('wtap');const word=wpClean(span.textContent);if(!word)return;
+  const el=document.createElement('div');el.className='wpop';el.setAttribute('role','dialog');wpEl=el;document.body.appendChild(el);
+  const draw=(info,busy)=>{el.innerHTML=`<div class="wp-h">이 문장에서 쓰인 뜻</div>
+    <div class="wp-row"><b class="wp-w">${esc(word)}</b>${info&&info.pos?`<span class="wp-pos">${esc(info.pos)}</span>`:''}<button type="button" class="wp-say" aria-label="발음 듣기">🔊</button></div>
+    <div class="wp-ko">${busy?'<span class="wp-busy">뜻 찾는 중…</span>':info&&info.ko?esc(info.ko):'뜻을 찾지 못했어요'}</div>
+    ${info&&info.base&&info.base.toLowerCase()!==word.toLowerCase()?`<div class="wp-base">기본형 · <b>${esc(info.base)}</b></div>`:''}
+    <button type="button" class="wp-play">▶ 이 문장 듣기</button><i class="wp-arr"></i>`;place()};
+  const place=()=>{const r=span.getBoundingClientRect(),vw=document.documentElement.clientWidth,pw=Math.min(340,vw-16);el.style.width=pw+'px';
+    const h=el.offsetHeight,above=r.top>h+16;let x=r.left+r.width/2-pw/2;x=Math.max(8,Math.min(vw-pw-8,x));
+    el.style.left=x+'px';el.style.top=(above?r.top-h-10:r.bottom+10)+'px';el.classList.toggle('below',!above);
+    const a=el.querySelector('.wp-arr');if(a)a.style.left=Math.max(14,Math.min(pw-14,r.left+r.width/2-x))+'px'};
+  el.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('.wp-say'))wpSay(word);
+    else if(e.target.closest('.wp-play')){wpClose();stop();const my=token;playOne(w.sentences[i],i,+$('rate').value||1,my,true)}});
+  const info=wpLookup(w,i,k);draw(info,!info);wpSay(word);useCount('wtap');
+  if(!info||!(w.sentences[i].gl||glMem[w.id+'|'+i]))wpFetch(w,i).then(ok=>{if(wpEl!==el)return;const n=wpLookup(w,i,k);if(n||!info)draw(n||info,false)})}
+document.addEventListener('click',e=>{
+  if(wpEl&&!e.target.closest('.wpop')&&!e.target.closest('.en .w,.ps .pw')){wpClose()}
+  const sp=e.target.closest&&e.target.closest('.en[data-i] .w[data-w],.ps[data-ps] .pw[data-w]');if(!sp||sp.classList.contains('hid'))return;
+  const sl=window.getSelection();if(sl&&!sl.isCollapsed)return;
+  const w=weeks.find(x=>x.id===curId);if(!w)return;const host=sp.closest('.en[data-i],.ps[data-ps]'),i=+(host.dataset.i!=null?host.dataset.i:host.dataset.ps);
+  if(!w.sentences[i]||!w.sentences[i].en)return;e.preventDefault();e.stopPropagation();wpOpen(sp,w,i,+sp.dataset.w)},true);
+addEventListener('scroll',()=>{if(wpEl)wpClose()},{passive:true});addEventListener('resize',()=>{if(wpEl)wpClose()});
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const ps=e.target.closest&&e.target.closest('.ps');

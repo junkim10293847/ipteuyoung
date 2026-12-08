@@ -269,6 +269,62 @@ def make_quizzes(url, weeks, jobs):
     print(f'확인 퀴즈(3단계) {made}개 표현 저장')
 
 
+GLOSS_PROMPT = """한국인 영어 학습자용 사전. 아래 문장마다, 단어(공백으로 나눈 조각)마다 '이 문장에서 쓰인 뜻'을 짧은 한국어로 준다.
+규칙: 각 문장의 단어 수만큼 순서대로. 각 항목 [뜻, 품사, 기본형].
+- 뜻: 12자 이내. 관사·전치사·조동사 같은 기능어는 역할을 짧게(예: "~에서", "부정관사(하나의)"). 고유명사는 "부산(도시 이름)"처럼.
+- 품사: 명사/동사/형용사/부사/전치사/관사/대명사/접속사/조동사/고유명사/감탄사/숫자 중 하나.
+- 기본형: 사전에 나오는 형태(showed→show). 구동사·숙어의 일부면 그 구 전체(예: "show up")와 그 구의 뜻을 쓴다.
+"""
+
+
+def gloss_todo(weeks):
+    """단어 눌러 뜻 보기용: 단어별 뜻(gl)이 없는 문장 (최근 주차부터)"""
+    out = []
+    for wid, w in sorted(weeks.items(), reverse=True):
+        if not isinstance(w, dict):
+            continue
+        for i, s in enumerate(w.get('sentences') or []):
+            en = (s.get('en') or '').strip()
+            if en and not (isinstance(s.get('gl'), list) and len(s['gl']) == len(en.split(' '))):
+                out.append((wid, i))
+    return out
+
+
+def make_gloss(url, weeks, jobs):
+    made = 0
+    for b in range(0, len(jobs), 4):
+        part = jobs[b:b + 4]
+        items = [{'n': n, 'en': weeks[w]['sentences'][i]['en'], 'ko': weeks[w]['sentences'][i].get('ko', ''),
+                  'words': weeks[w]['sentences'][i]['en'].split(' ')} for n, (w, i) in enumerate(part)]
+        p = GLOSS_PROMPT + json.dumps(items, ensure_ascii=False) + '\nJSON만: {"items":[{"n":번호,"g":[["뜻","품사","기본형"], ...]}]}'
+        try:
+            r = call(url, 'aiJson', p)
+        except Exception as e:
+            print(f'  단어 뜻 실패 {e}')
+            if 'rate_limited' in str(e):
+                break
+            continue
+        got = {}
+        for x in (r if isinstance(r, list) else (r or {}).get('items', [])):
+            if isinstance(x, dict) and isinstance(x.get('g'), list):
+                got[int(x.get('n', -1))] = [[str((e or [''])[0] if isinstance(e, list) else e or '')[:30], str(e[1] if isinstance(e, list) and len(e) > 1 else '')[:10], str(e[2] if isinstance(e, list) and len(e) > 2 else '')[:40]] for e in x['g']]
+        fresh = call(url, 'getWeeks') or {}
+        touched = set()
+        for n, (wid, i) in enumerate(part):
+            g = got.get(n)
+            try:
+                fs = fresh[wid]['sentences'][i]
+            except Exception:
+                continue
+            if not g or fs.get('en') != items[n]['en'] or len(g) != len(items[n]['words']):
+                continue
+            fs['gl'] = g; touched.add(wid); made += 1
+        for wid in touched:
+            call(url, 'saveWeek', wid, {'sentences': fresh[wid]['sentences']}, True)
+        weeks.update({k: fresh[k] for k in touched})
+    print(f'단어 뜻(눌러 보기) {made}문장 저장')
+
+
 def main():
     sys.stdout.reconfigure(line_buffering=True)
     url = api_url()
@@ -282,6 +338,10 @@ def main():
         return
     if qjobs:
         make_quizzes(url, weeks, qjobs[:40])
+    gjobs = gloss_todo(weeks)
+    print(f'단어 뜻이 없는 문장 {len(gjobs)}개')
+    if gjobs:
+        make_gloss(url, weeks, gjobs[:int(os.environ.get('MAX_GLOSS', '24'))])
     wjobs = winfo_todo(weeks)
     print(f'품사·어원이 없는 설명 {len(wjobs)}개')
     if wjobs:
