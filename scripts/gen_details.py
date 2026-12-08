@@ -273,7 +273,8 @@ GLOSS_PROMPT = """한국인 영어 학습자용 사전. 아래 문장마다, 단
 규칙: 각 문장의 단어 수만큼 순서대로. 각 항목 [뜻, 품사, 기본형].
 - 뜻: 12자 이내. 관사·전치사·조동사 같은 기능어는 역할을 짧게(예: "~에서", "부정관사(하나의)"). 고유명사는 "부산(도시 이름)"처럼.
 - 품사: 명사/동사/형용사/부사/전치사/관사/대명사/접속사/조동사/고유명사/감탄사/숫자 중 하나.
-- 기본형: 사전에 나오는 형태(showed→show). 구동사·숙어의 일부면 그 구 전체(예: "show up")와 그 구의 뜻을 쓴다.
+- 기본형: 사전에 나오는 형태(showed→show). 구동사·숙어의 일부면 그 구 전체(예: "show up")와 그 구의 뜻을 쓴다. 단어 그대로면 "".
+- 짧게: 뜻은 8자 안팎, 설명 문장 금지.
 """
 
 
@@ -292,8 +293,8 @@ def gloss_todo(weeks):
 
 def make_gloss(url, weeks, jobs):
     made = 0
-    for b in range(0, len(jobs), 2):   # 2문장씩: 답이 길어 잘리면(JSON 깨짐) 저장 못 하므로 짧게
-        part = jobs[b:b + 2]
+    for b in range(0, len(jobs), 1):   # 1문장씩: 답이 길어 잘리면(JSON 깨짐) 저장 못 하므로 짧게
+        part = jobs[b:b + 1]
         items = [{'n': n, 'en': weeks[w]['sentences'][i]['en'], 'ko': weeks[w]['sentences'][i].get('ko', ''),
                   'words': weeks[w]['sentences'][i]['en'].split(' ')} for n, (w, i) in enumerate(part)]
         p = GLOSS_PROMPT + json.dumps(items, ensure_ascii=False) + '\nJSON만: {"items":[{"n":번호,"g":[["뜻","품사","기본형"], ...]}]}'
@@ -341,7 +342,7 @@ def main():
     gjobs = gloss_todo(weeks)
     print(f'단어 뜻이 없는 문장 {len(gjobs)}개')
     if gjobs:
-        make_gloss(url, weeks, gjobs[:int(os.environ.get('MAX_GLOSS', '24'))])
+        make_gloss(url, weeks, gjobs[:int(os.environ.get('MAX_GLOSS', '30'))])
     wjobs = winfo_todo(weeks)
     print(f'품사·어원이 없는 설명 {len(wjobs)}개')
     if wjobs:
