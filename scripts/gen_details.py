@@ -292,8 +292,8 @@ def gloss_todo(weeks):
 
 def make_gloss(url, weeks, jobs):
     made = 0
-    for b in range(0, len(jobs), 4):
-        part = jobs[b:b + 4]
+    for b in range(0, len(jobs), 2):   # 2문장씩: 답이 길어 잘리면(JSON 깨짐) 저장 못 하므로 짧게
+        part = jobs[b:b + 2]
         items = [{'n': n, 'en': weeks[w]['sentences'][i]['en'], 'ko': weeks[w]['sentences'][i].get('ko', ''),
                   'words': weeks[w]['sentences'][i]['en'].split(' ')} for n, (w, i) in enumerate(part)]
         p = GLOSS_PROMPT + json.dumps(items, ensure_ascii=False) + '\nJSON만: {"items":[{"n":번호,"g":[["뜻","품사","기본형"], ...]}]}'
