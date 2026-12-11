@@ -201,7 +201,7 @@ function xmasApply(){const r=document.documentElement,on=xmasOk()&&ls.get('xmas'
     if(mt){mt.dataset.o=mt.dataset.o||mt.content;mt.content='#1d2a24'}snowStart(b);try{actsDeco()}catch(_){}}
   else{const was=r.dataset.xmas==='1';delete r.dataset.xmas;snowStop();try{actsDeco()}catch(_){}if(mt&&mt.dataset.o)mt.content=mt.dataset.o}}
 /* 🇺🇸 영어 메뉴 (테스트 · 관리자만): 켜 두면 en.js 를 불러 메뉴·버튼 글자만 영어로 바꿈. 끌 때는 새로 고침 */
-function enApply(){const b=$('enBtn'),on=isOwner&&ls.get('uiEn',false)===true;if(b){b.hidden=!isOwner;b.setAttribute('aria-pressed',on);b.textContent=on?'한':'EN';b.title=on?'한국어 메뉴로':'English menus (test · only you)'}
+function enApply(){const b=$('enBtn'),on=ls.get('uiEn',false)===true;if(b){b.hidden=false;b.setAttribute('aria-pressed',on);b.textContent=on?'한':'EN';b.title=on?'한국어 메뉴로':'English menus'}
   if(on&&!window.__enL){window.__enL=1;const sc=document.createElement('script'),v=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';sc.src='en.js?v='+(v.split('v=')[1]||Date.now());document.head.appendChild(sc)}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#enBtn');if(!t)return;e.preventDefault();const on=ls.get('uiEn',false)===true;ls.set('uiEn',!on);if(on)location.reload();else{enApply();toast('English menus on (test)')}});
 /* 화면이 옆으로 밀려 있으면 바로 제자리로 (일부 폰 브라우저가 입력칸으로 스크롤하며 가로로 밀어 버림) */
