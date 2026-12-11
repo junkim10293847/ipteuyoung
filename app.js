@@ -683,7 +683,7 @@ function foldWriteSmooth(w,i,done){
 function patchWriteOpen(w,i){
   const c=$('c'+i),acts=c&&c.querySelector('.acts'),wb=acts&&acts.querySelector('.write');if(!wb)return false;
   const open=writeOpen.has(i);
-  wb.setAttribute('aria-pressed',open);wb.textContent=open?'✍ 접기':isG()?'🎧 받아쓰기':'✍ 써보기';
+  wb.setAttribute('aria-pressed',open);wb.textContent=open?'✍ 접기':'✍ 써보기';
   acts.querySelectorAll('.wr-check,.wr-clear').forEach(x=>x.remove());
   const old=c.querySelector('.wr');if(old)old.remove();
   if(open){wb.insertAdjacentHTML('afterend',`<button class="primary wr-check" data-i="${i}">채점</button><button class="ghost wr-clear" data-i="${i}">다시 쓰기</button>`);acts.insertAdjacentHTML('afterend',writeHtml(w,i))}
@@ -737,8 +737,8 @@ function patchWriteRes(w,i){
 function writeHtml(w,i){
   const key=curId+'|'+i, r=writeRes[key];
   return `<div class="wr"><button type="button" class="wr-x" data-i="${i}" aria-label="쓰기 닫기" title="닫기">✕</button>
-    ${isG()&&!r?`<div class="wr-ko dict"><span>🎧</span>▶ 듣기·천천히로 몇 번이든 듣고, <b>들리는 대로</b> 받아쓰세요. 모르는 곳은 비워도 돼요.</div>`:`<div class="wr-ko"><span>한글</span>${(T=>T&&T.ko?`<b class="ttl-k">${esc(T.ko)}</b> · `:'')(ttlOf(w,i))}${esc(w.sentences[i].ko||'(해석 없음)')}</div>`}
-    <textarea id="wr-${i}" data-i="${i}" rows="2" placeholder="${isG()?'들리는 대로 영어로 받아쓰기':'뜻을 떠올리며 영어 문장을 써 보세요 (키보드 마이크로 말해도 됩니다)'}" autocapitalize="sentences" spellcheck="false">${esc(writeDraft[key]||'')}</textarea>
+    ${false&&!r?`<div class="wr-ko dict"><span>🎧</span>▶ 듣기·천천히로 몇 번이든 듣고, <b>들리는 대로</b> 받아쓰세요. 모르는 곳은 비워도 돼요.</div>`:`<div class="wr-ko"><span>한글</span>${(T=>T&&T.ko?`<b class="ttl-k">${esc(T.ko)}</b> · `:'')(ttlOf(w,i))}${esc(w.sentences[i].ko||'(해석 없음)')}</div>`}
+    <textarea id="wr-${i}" data-i="${i}" rows="2" placeholder="${false?'들리는 대로 영어로 받아쓰기':'뜻을 떠올리며 영어 문장을 써 보세요 (키보드 마이크로 말해도 됩니다)'}" autocapitalize="sentences" spellcheck="false">${esc(writeDraft[key]||'')}</textarea>
     ${r?`<div class="wr-res${r.perfect?' perfect':r.almost?' almost':''}"><div class="wr-score"><b>${r.perfect?'완벽해요! 🎉':r.almost?'거의 완벽! 단어는 모두 맞았어요 👍':`정확도 ${r.score}%`}</b>${r.perfect?'✓ 외움으로 표시했어요':r.almost?`<span class="al-note">쉼표 ${r.cmiss?r.cmiss+'곳 빠짐':''}${r.cmiss&&r.cbad?', ':''}${r.cbad?r.cbad+'곳 더 씀(빨간 줄 쉼표는 빼야 해요)':''} — 표시된 자리만 고치면 완벽이에요</span>`:[r.spell?`철자 틀림 ${r.spell}`:'',r.sub?`다른 단어 ${r.sub}`:'',r.miss?`빠진 단어 ${r.miss}`:'',r.bad?`더 쓴 단어 ${r.bad}`:'',r.cmiss?`쉼표 빠짐 ${r.cmiss}`:'',r.cbad?`쉼표 더 씀 ${r.cbad}`:''].filter(Boolean).map(x=>' · '+x).join('')}</div>
       ${diffHtml(r)}
 </div>`:''}
@@ -891,7 +891,7 @@ function render(){
     if(tIdx.length){
       todoHtml=left.length
         ?`<div class="todo"><div class="todo-h"><b>📖 오늘 할 일</b><span>${tName} · ${left.length}문장 남음</span></div>
-           <div class="todo-steps">${isG()?'① ▶ 듣기 → ② 🎧 받아쓰기 → ③ / 끊어 읽기로 확인 <small>· 완벽하면 자동 외움 · 다 끝나면 🗣 요약해 말하기</small>':'① 듣기 → ② 떠올리기 → ③ ✍ 써보기 <small>· 완벽하면 자동 외움</small>'}</div>
+           <div class="todo-steps">${false?'① ▶ 듣기 → ② 🎧 받아쓰기 → ③ / 끊어 읽기로 확인 <small>· 완벽하면 자동 외움 · 다 끝나면 🗣 요약해 말하기</small>':'① 듣기 → ② 떠올리기 → ③ ✍ 써보기 <small>· 완벽하면 자동 외움</small>'}</div>
            <button class="todo-go" id="todoGo">▶ 오늘 문장 시작하기</button></div>`
         :`<div class="todo done"><div class="todo-h"><b>🎉 오늘 분량 끝!</b><span>${tName}</span></div>
            <div class="todo-steps">${tv==='sat'?'테스트 잘 보세요!':'내일 분량을 미리 보거나 📝 모의 테스트로 전체를 점검해 보세요.'}</div></div>`;
@@ -919,8 +919,8 @@ ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은
 
        ${(()=>{const vl=vocItems(w,i);return vl.length?`<details class="voc" data-i="${i}"${vocOpen||openVoc.has(i)?' open':''}><summary>단어·숙어 ${vl.length}${(e=>e?wbadgeHtml(e,1):'')(weakOf(w.id,i))}</summary><dl>${vl.map(({x,ii,j})=>{const k=ii+'-'+j,op=openDet.has(k);return `<div class="vi"><dt><button class="vplay${x.audio?'':' waiting'}" data-t="${esc(x.t)}" data-a="${esc(x.audio||'')}" aria-label="${esc(x.t)} 듣기">${x.audio?'🔊':'⏳'}</button>${esc(x.t)}<button class="wbstar${wbHas(x.t)?' on':''}" data-wb="${ii}-${j}" aria-pressed="${wbHas(x.t)}" aria-label="내 단어장에 담기">${wbHas(x.t)?'★':'☆'}</button></dt><dd>${esc(x.m)} <button class="vmore" data-k="${k}" aria-expanded="${op}">${op?'접기 ▴':'자세히 ▾'}</button></dd>${op?`<div class="vdet">${detHtml(x.detail,k)}</div>`:''}</div>`}).join('')}</dl></details>`:''})()}
        <div class="acts">
-         <button class="play" data-i="${i}">▶ 듣기</button>${isG()?'':`<button class="say" data-i="${i}" data-mic="wr-${i}" data-say="${i}">말하기</button>`}
-         <button class="write" data-i="${i}" aria-pressed="${writeOpen.has(i)}">${writeOpen.has(i)?"✍ 접기":isG()?"🎧 받아쓰기":"✍ 써보기"}</button>${writeOpen.has(i)?`<button class="primary wr-check" data-i="${i}">채점</button><button class="ghost wr-clear" data-i="${i}">다시 쓰기</button>`:''}
+         <button class="play" data-i="${i}">▶ 듣기</button><button class="say" data-i="${i}" data-mic="wr-${i}" data-say="${i}">말하기</button>
+         <button class="write" data-i="${i}" aria-pressed="${writeOpen.has(i)}">${writeOpen.has(i)?"✍ 접기":"✍ 써보기"}</button>${writeOpen.has(i)?`<button class="primary wr-check" data-i="${i}">채점</button><button class="ghost wr-clear" data-i="${i}">다시 쓰기</button>`:''}
          <button class="hideen" data-i="${i}" aria-pressed="${hiddenEn.has(i)}">${hiddenEn.has(i)?"영어 보기":"영어 가리기"}</button>
        </div>
        ${writeOpen.has(i)?writeHtml(w,i):''}
@@ -2115,10 +2115,10 @@ document.addEventListener('click',async e=>{
   }
   if(t.classList.contains('mark')){const d={...doneOf(w.id)};if(d[i]){delete d[i];hiddenEn.delete(i);doneSeen.delete(i)}else{d[i]=true;doneSeen.add(i)}prog.done[w.id]=d;saveProg();if(!patchCardState(w,i))stay(i,render);return}
   if(t.classList.contains('write')){writeOpen.has(i)?writeOpen.delete(i):writeOpen.add(i);
-    /* 귀트영 받아쓰기: 열 때 영어를 가리고 바로 한 번 들려줌 */
-    if(isG()&&writeOpen.has(i)&&!hiddenEn.has(i)){hiddenEn.add(i);const c=$('c'+i),en=c&&c.querySelector('.en'),hb=c&&c.querySelector('.hideen');if(en)en.innerHTML=wordsHtml(w.sentences[i].en,i);if(hb){hb.setAttribute('aria-pressed','true');hb.textContent='영어 보기'}}
+    /* (귀트영도 입트영과 똑같이: 받아쓰기 자동 동작은 끔) */
+    if(false&&writeOpen.has(i)&&!hiddenEn.has(i)){hiddenEn.add(i);const c=$('c'+i),en=c&&c.querySelector('.en'),hb=c&&c.querySelector('.hideen');if(en)en.innerHTML=wordsHtml(w.sentences[i].en,i);if(hb){hb.setAttribute('aria-pressed','true');hb.textContent='영어 보기'}}
     if(!patchWriteOpen(w,i))stay(i,render);
-    if(isG()&&writeOpen.has(i)){stop();const my=token;playOne(w.sentences[i],i,+$('rate').value,my,true)}
+    if(false&&writeOpen.has(i)){stop();const my=token;playOne(w.sentences[i],i,+$('rate').value,my,true)}
     return}
   if(t.classList.contains('wr-clear')){
     const key=curId+'|'+i;delete writeDraft[key];delete writeRes[key];
