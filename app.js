@@ -3091,7 +3091,7 @@ async function loadPublic(final){if(final&&!liveDb){loaded=true;dbFailed=true;fu
     const cur=+((document.querySelector('.ver')||{}).textContent||'').replace(/\D/g,'');
     const r=await fetch('version.txt?fresh='+Date.now(),{cache:'no-store'});if(!r.ok)return;const nv=+(await r.text()).trim();
     if(!(nv>cur))return;
-    try{const t=JSON.parse(sessionStorage.getItem('verTried')||'{}');if(t.v>=nv&&Date.now()-t.at<600000)return;sessionStorage.setItem('verTried',JSON.stringify({v:nv,at:Date.now()}))}catch(_){}   // 같은 버전으로 계속 새로 여는 것 방지(10분 뒤엔 다시 시도)
+    try{const t=JSON.parse(sessionStorage.getItem('verTried')||'{}');if(t.v>=nv&&Date.now()-t.at<120000)return;sessionStorage.setItem('verTried',JSON.stringify({v:nv,at:Date.now()}))}catch(_){}   // 같은 버전으로 계속 새로 여는 것 방지(2분 뒤엔 다시 시도)
     const base=new URL('./',location.href).href,res=await fetch(base+'?fresh='+Date.now(),{cache:'no-store'});
     if(res.ok&&'caches' in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.open(k).then(c=>c.put(base,res.clone()))))}
     const busy=()=>{const a=document.activeElement;return (a&&a.closest&&a.closest('#main')&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&a.value)||(typeof mock!=='undefined'&&mock&&!mock.res&&mock.ans.some(x=>x))};
