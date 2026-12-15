@@ -1,15 +1,307 @@
-{"lesson":14,"day":"Mon.","ko":"시아버지와 개불","en":"A Dish from My Father-in-Law",
-"brain":[["disgusting","징그러운"],["unappealing","맛없어 보이는"],["mouth-watering","군침이 도는"],["delicacy","별미"],["acquired taste","후천적 취향"],["adventurous","도전적인"],["picky","까다로운, 많이 가리는"],["taste","맛"],["flavor","풍미"],["aroma","향기"]],
-"keys":[["won't even touch","~에 손도 안 대다"],["father-in-law","시아버지, 장인"],["give someone a warm smile","(~에게) 따뜻한 미소를 지어 주다"],["what needs to be said","해야 할 말"],["keep insisting that","~을 자꾸 강요하다"],["completely unlike someone","전혀 ~답지 않은"],["shut one's eyes tight","눈을 꼭 감다"],["finish the whole plate","그릇을 모두 비우다"],["turn out to be","알고 보니 ~이다"],["the waters off","~ 인근 바다"],["pass away","별세하다, 돌아가시다"],["choke someone up","(~을) 먹먹하게 하다"]],
-"patterns":[
- {"p":"what needs to be said","ko":"해야 할 말","q":{"ko":"그는 꼭 필요한 말씀만 건네는 분이셨습니다.","pre":"He would only say","blank":"what needed to be said","post":"."},
-  "ex":[["Someone has to say what needs to be said.","누군가는 해야 할 말을 해 줘야 한다."],["I didn't have the courage to say what needed to be said.","해야 할 말을 실제로 할 용기가 나지 않았다."]]},
- {"p":"completely unlike someone","ko":"전혀 ~답지 않은","q":{"ko":"평소 성품상 절대 그러실 분이 아니었습니다.","pre":"That was","blank":"completely unlike","post":"him."},
-  "ex":[["It was completely unlike me to get upset like that.","내가 평소에는 그렇게 화를 내는 편이 아니다."],["Acting unfriendly is completely unlike her.","불친절하게 행동하는 것은 전혀 그녀답지 않다."]]},
- {"p":"finish the whole plate","ko":"그릇을 모두 비우다","q":{"ko":"한 접시를 다 비우고 나서야 멈추었습니다.","pre":"I didn't stop until I had","blank":"finished the whole plate","post":"."},
-  "ex":[["I was so hungry that I finished the whole plate.","나는 너무 배가 고파서 한 그릇을 전부 먹어 치웠다."],["You don't have to finish the whole plate if you don't like it.","입맛에 맞지 않으면 다 안 먹어도 돼."]]}],
-"dialogue":[["A","Do you eat spoon worm?","너 개불 먹을 줄 알아?"],["B","Yes. At first, I thought they were so disgusting that I wouldn't even look at them.","응. 처음엔 징그러워서 쳐다도 안 봤는데."],["A","So how did you end up trying them?","근데 어떻게 먹게 됐어?"],["B","My father-in-law kept insisting that I try some, so I finally had a piece.","시아버지께서 한번 먹어 보라고 하도 권하셔서 결국 한 점 먹었지."],["A","How did it taste?","맛이 어땠어?"],["B","I finished the whole plate that day, all on my own.","그날 나 혼자서 접시 바닥까지 다 비웠잖아."]],
-"dkeys":[["won't even look at","~을 쳐다보지도 않다"],["end up trying","결국 맛보다[해 보다]"],["keep insisting that","~을 자꾸 강요하다"],["finish the whole plate","그릇을 모두 비우다"],["all on one's own","혼자"]],
-"comp":[["꼭 해야 할 말이 무엇인지 우리는 모두 알고 있었다.","what needs to be said","We all knew what needed to be said."],["그렇게 소리를 지르는 것은 전혀 그녀답지 않았다.","completely unlike someone","It was completely unlike her to yell like that."],["벌써 한 그릇 다 먹은 거야?","finish the whole plate","Did you finish the whole plate already?"],["그녀는 나에게 더 먹으라고 계속 강요했다.","keep insisting that","She kept insisting that I eat more."],["이걸 나 혼자서는 다 못 먹을 것 같아.","all on one's own","I don't think I can finish this all on my own."]],
-"tip":{"w":"gross","sub":"징그러운 vs. 총합","body":"일상적인 대화에서 gross는 주로 '징그러운' 혹은 '역겨운' 것을 뜻한다. 특히 비위가 상할 때 감탄사로 사용하는 경우도 많다. 다만 경제나 비즈니스 관련 내용에서는 '전체'나 '총합' 금액이라는 의미로 사용하기도 한다. '총소득'을 뜻하는 gross income이 대표적인 예다.","ex":[["Oh, that's so gross.","오, 그건 너무 역겨워."],["My gross income has increased over the years.","해가 거듭되면서 나는 총소득이 증가했다."]]},
-"questions":["Is there a dish you would never eat? What don't you like about it?","What unusual dishes or ingredients would you recommend to others?","Describe your food preferences. Are you an adventurous diner?"]}
+{
+"lesson": 14,
+"day": "Mon.",
+"ko": "시아버지와 개불",
+"en": "A Dish from My Father-in-Law",
+"brain": [
+[
+"disgusting",
+"징그러운"
+],
+[
+"unappealing",
+"맛없어 보이는"
+],
+[
+"mouth-watering",
+"군침이 도는"
+],
+[
+"delicacy",
+"별미"
+],
+[
+"acquired taste",
+"후천적 취향"
+],
+[
+"adventurous",
+"도전적인"
+],
+[
+"picky",
+"까다로운, 많이 가리는"
+],
+[
+"taste",
+"맛"
+],
+[
+"flavor",
+"풍미"
+],
+[
+"aroma",
+"향기"
+]
+],
+"keys": [
+[
+"won't even touch",
+"~에 손도 안 대다"
+],
+[
+"father-in-law",
+"시아버지, 장인"
+],
+[
+"give someone a warm smile",
+"(~에게) 따뜻한 미소를 지어 주다"
+],
+[
+"what needs to be said",
+"해야 할 말"
+],
+[
+"keep insisting that",
+"~을 자꾸 강요하다"
+],
+[
+"completely unlike someone",
+"전혀 ~답지 않은"
+],
+[
+"shut one's eyes tight",
+"눈을 꼭 감다"
+],
+[
+"finish the whole plate",
+"그릇을 모두 비우다"
+],
+[
+"turn out to be",
+"알고 보니 ~이다"
+],
+[
+"the waters off",
+"~ 인근 바다"
+],
+[
+"pass away",
+"별세하다, 돌아가시다"
+],
+[
+"choke someone up",
+"(~을) 먹먹하게 하다"
+]
+],
+"patterns": [
+{
+"p": "what needs to be said",
+"ko": "해야 할 말",
+"q": {
+"ko": "그는 꼭 필요한 말씀만 건네는 분이셨습니다.",
+"pre": "He would only say",
+"blank": "what needed to be said",
+"post": "."
+},
+"ex": [
+[
+"Someone has to say **what needs to be said**.",
+"누군가는 해야 할 말을 해 줘야 한다."
+],
+[
+"I didn't have the courage to say **what needed to be said**.",
+"해야 할 말을 실제로 할 용기가 나지 않았다."
+]
+]
+},
+{
+"p": "completely unlike someone",
+"ko": "전혀 ~답지 않은",
+"q": {
+"ko": "평소 성품상 절대 그러실 분이 아니었습니다.",
+"pre": "That was",
+"blank": "completely unlike",
+"post": "him."
+},
+"ex": [
+[
+"It was **completely unlike** me to get upset like that.",
+"내가 평소에는 그렇게 화를 내는 편이 아니다."
+],
+[
+"Acting unfriendly is **completely unlike** her.",
+"불친절하게 행동하는 것은 전혀 그녀답지 않다."
+]
+]
+},
+{
+"p": "finish the whole plate",
+"ko": "그릇을 모두 비우다",
+"q": {
+"ko": "한 접시를 다 비우고 나서야 멈추었습니다.",
+"pre": "I didn't stop until I had",
+"blank": "finished the whole plate",
+"post": "."
+},
+"ex": [
+[
+"I was so hungry that I **finished the whole plate**.",
+"나는 너무 배가 고파서 한 그릇을 전부 먹어 치웠다."
+],
+[
+"You don't have to **finish the whole plate** if you don't like it.",
+"입맛에 맞지 않으면 다 안 먹어도 돼."
+]
+]
+}
+],
+"dialogue": [
+[
+"A",
+"Do you eat spoon worm?",
+"너 개불 먹을 줄 알아?"
+],
+[
+"B",
+"Yes. At first, I thought they were so disgusting that I **wouldn't even look at** them.",
+"응. 처음엔 징그러워서 쳐다도 안 봤는데."
+],
+[
+"A",
+"So how did you **end up trying** them?",
+"근데 어떻게 먹게 됐어?"
+],
+[
+"B",
+"My father-in-law **kept insisting that** I try some, so I finally had a piece.",
+"시아버지께서 한번 먹어 보라고 하도 권하셔서 결국 한 점 먹었지."
+],
+[
+"A",
+"How did it taste?",
+"맛이 어땠어?"
+],
+[
+"B",
+"I **finished the whole plate** that day, **all on my own**.",
+"그날 나 혼자서 접시 바닥까지 다 비웠잖아."
+]
+],
+"dkeys": [
+[
+"won't even look at",
+"~을 쳐다보지도 않다"
+],
+[
+"end up trying",
+"결국 맛보다[해 보다]"
+],
+[
+"keep insisting that",
+"~을 자꾸 강요하다"
+],
+[
+"finish the whole plate",
+"그릇을 모두 비우다"
+],
+[
+"all on one's own",
+"혼자"
+]
+],
+"comp": [
+[
+"꼭 해야 할 말이 무엇인지 우리는 모두 알고 있었다.",
+"what needs to be said",
+"We all knew what needed to be said.",
+"We all knew **what needed to be said**."
+],
+[
+"그렇게 소리를 지르는 것은 전혀 그녀답지 않았다.",
+"completely unlike someone",
+"It was completely unlike her to yell like that.",
+"It was **completely unlike** her to yell like that."
+],
+[
+"벌써 한 그릇 다 먹은 거야?",
+"finish the whole plate",
+"Did you finish the whole plate already?",
+"Did you **finish the whole plate** already?"
+],
+[
+"그녀는 나에게 더 먹으라고 계속 강요했다.",
+"keep insisting that",
+"She kept insisting that I eat more.",
+"She **kept insisting that** I eat more."
+],
+[
+"이걸 나 혼자서는 다 못 먹을 것 같아.",
+"all on one's own",
+"I don't think I can finish this all on my own.",
+"I don't think I can finish this **all on my own**."
+]
+],
+"tip": {
+"w": "gross",
+"sub": "징그러운 vs. 총합",
+"body": "일상적인 대화에서 gross는 주로 '징그러운' 혹은 '역겨운' 것을 뜻한다. 특히 비위가 상할 때 감탄사로 사용하는 경우도 많다. 다만 경제나 비즈니스 관련 내용에서는 '전체'나 '총합' 금액이라는 의미로 사용하기도 한다. '총소득'을 뜻하는 gross income이 대표적인 예다.",
+"ex": [
+[
+"Oh, that's so **gross**.",
+"오, 그건 너무 역겨워."
+],
+[
+"My **gross** income has increased over the years.",
+"해가 거듭되면서 나는 총소득이 증가했다."
+]
+]
+},
+"questions": [
+"Is there a dish you would never eat? What don't you like about it?",
+"What unusual dishes or ingredients would you recommend to others?",
+"Describe your food preferences. Are you an adventurous diner?"
+],
+"week": "Third WEEK",
+"pages": [
+73,
+74,
+75,
+76,
+77,
+78
+],
+"src": "개불의 참맛을 알아버린 며느리 주안마미 청취자님 신청 주제",
+"brainG": [
+3,
+4,
+3
+],
+"koText": [
+"저는 예전에는 개불의 생김새가 너무 징그러워 손도 못 댔습니다. 그런데 결혼 후 시아버지 덕분에 그 진정한 맛을 알게 되었습니다. 평소 시아버지는 과묵한 분이셨습니다. 환하게 웃으시며 꼭 필요한 말씀만 건네는 분이셨습니다.",
+"그런데 그날따라 손사래를 치는 저에게 끝까지 개불을 먹어 보라고 권하셨습니다. 평소 성품상 절대 그러실 분이 아니었습니다. 그래서 저는 눈 딱 감고 한 점만 맛보기로 했습니다. 입에 넣는 순간 달큰하고 쫄깃한 맛에 깜짝 놀랐습니다. '한 입만'으로 시작한 젓가락질은 접시를 다 비우고서야 멈추었습니다.",
+"알고 보니 남해 인근 바다에서 갓 잡은 싱싱한 개불이었습니다. 그 맛을 아시기에 며느리에게 꼭 먹이고 싶으셨던 것입니다. 시아버지는 3년 전에 세상을 떠나셨습니다. 여전히 그때의 환한 미소가 떠올라 코끝이 찡해지곤 합니다."
+],
+"enText": [
+[
+"I used to think spoon worms looked so gross that I **wouldn't even touch** them.",
+"But after I got married, my **father-in-law** helped me discover how delicious they really are.",
+"He was usually a quiet man.",
+"He would **give you a warm smile** and only say **what needed to be said**."
+],
+[
+"But one day, he **kept insisting that** I try some spoon worm, even though I kept saying no.",
+"That was **completely unlike** him.",
+"So, I decided to **shut my eyes tight** and try just one piece.",
+"The moment I put it in my mouth, I was surprised by its slightly sweet, chewy taste.",
+"I started with 'just one bite,' but I didn't stop until I had **finished the whole plate**."
+],
+[
+"It **turned out to be** fresh spoon worm that had just been caught in **the waters off** the southern coast.",
+"He knew how good it tasted, so he really wanted me to try it.",
+"My father-in-law **passed away** three years ago.",
+"I still sometimes think of his bright smile that day, and it **chokes me up**."
+]
+]
+}
