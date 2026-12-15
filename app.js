@@ -843,7 +843,7 @@ function render(){
   if(!loaded){if(window.__snap)return;main.innerHTML=`<div class="empty-state"><b>주차 목록을 불러오는 중</b>잠시만 기다려 주세요.</div>`;return}
   if(dbFailed){main.innerHTML=`<div class="empty-state"><b>저장된 주차를 불러올 수 없습니다</b>잠시 후 다시 열어 주세요. 계속 안 되면 관리자에게 알려 주세요.</div>`;return}
   if(wbView){main.innerHTML=`<section class="wbpage"><h2>⭐ 내 단어장</h2><p class="meta">모든 주차에서 ☆로 담은 단어·숙어를 한곳에 모았어요. 최근에 담은 것부터 보여요.</p><div id="hlBody">${hlHtml()}</div><div id="wbBody">${wbHtml()}</div></section>`;return}
-  const w=weeks.find(x=>x.id===curId);
+  const w=weeks.find(x=>x.id===curId);if(w){bkLoad(w.id);main.classList.toggle('bk-on',!!BOOK[w.id]&&bkTab!=='text')}else main.classList.remove('bk-on');
   if(!w){main.innerHTML=`<div class="empty-state"><b>아직 등록된 주차가 없습니다</b>위의 '+ 새 주차'를 눌러 지문을 붙여 넣으면 월~금 분량이 자동으로 나뉩니다.</div>`;return}
   const days=plan(w), start=startOf(w), sat=studyOf(w), prev=prevStudyOf(w), tv=todayView(w), pace=paceOf(w), per=perDay(w);
   view='all';
@@ -903,10 +903,12 @@ function render(){
      <h1${String(w.title||'').length>34?' class="long"':''}>${esc(w.title)}</h1>
      ${w.sentences.some(x=>!x.audio)?`<div class="pending"><span class="dot" aria-hidden="true"></span><div><b>${window.__features.tts?'🔊 원어민 음성 만드는 중':'🔊 기기 음성으로 재생 중'}</b><span>${window.__features.tts?'15~20분 안에 자동으로 원어민 음성이 붙습니다. 그동안은 휴대폰 기본 음성으로 읽어 줍니다.':'휴대폰 기본 음성으로 읽어 줍니다.'}</span></div></div>`:''}
      <p class="meta"><b>${dLabel}</b> · ${total}문장${by?` · ${esc(by)} 님이 등록`:''}</p>
+     ${bookBarHtml(w)}
      ${todoHtml}
      ${psHtml}
      ${askAllHtml()}
    </header>
+   ${bookPaneHtml(w)}
 ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은 이 기기에 저장되고, 새 주차 추가는 Claude에 로그인한 멤버가 할 수 있습니다.</p>`:''}
    <p class="hint press"><span>💡 ▶ 듣기·연속 듣기를 <b>1초 누르면</b> 계속 반복합니다</span><button class="alllink" id="hideAll">${idx.every(j=>hiddenEn.has(j))?"영어 모두 보기":"영어 모두 가리기"}</button></p>
    <ol id="list">
@@ -1983,7 +1985,7 @@ async function playOne(s,i,rate,my,noScroll){
 const cleanTerm=t=>t.replace(/\(.*?\)/g,'').replace(/[가-힣~]+/g,'').replace(/\+.*$/,'').trim();
 
 /* ---------- 기능 사용 횟수 (회원별 숫자만 저장 → 관리자 👥 회원 현황에서 봄) ---------- */
-const USE_K={wtap:'단어 눌러 뜻',play:'듣기',show:'영어 보기',write:'써보기',say:'말하기',check:'채점',all:'연속 듣기',voc:'단어 듣기',quiz:'1 퀴즈',expl:'2 설명',mine:'3 내 문장',dq:'4 질문',sum:'5 요약',dlg:'6 그림 대화',vb:'7 빈칸',game:'8 게임',ask:'묻기'};
+const USE_K={book:'교재 모드',wtap:'단어 눌러 뜻',play:'듣기',show:'영어 보기',write:'써보기',say:'말하기',check:'채점',all:'연속 듣기',voc:'단어 듣기',quiz:'1 퀴즈',expl:'2 설명',mine:'3 내 문장',dq:'4 질문',sum:'5 요약',dlg:'6 그림 대화',vb:'7 빈칸',game:'8 게임',ask:'묻기'};
 let useT=null;function useCount(k){if(!k)return;prog.use=prog.use||{};if(!prog.use.since)prog.use.since=Date.now();prog.use[k]=(prog.use[k]|0)+1;prog.use.last=Date.now();clearTimeout(useT);useT=setTimeout(saveProg,4000)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button,summary');if(!t)return;const c=t.classList;let k=null;
   if(t.closest('.card .acts')){k=c.contains('play')?'play':c.contains('slow')?'slow':c.contains('hideen')?'show':c.contains('write')&&!writeOpen.has(+t.dataset.i)?'write':c.contains('say')&&micId!==t.dataset.mic?'say':c.contains('wr-check')?'check':null}
@@ -2039,6 +2041,54 @@ document.addEventListener('click',e=>{
   const w=weeks.find(x=>x.id===curId);if(!w)return;const host=sp.closest('.en[data-i],.ps[data-ps]'),i=+(host.dataset.i!=null?host.dataset.i:host.dataset.ps);
   if(!w.sentences[i]||!w.sentences[i].en)return;e.preventDefault();e.stopPropagation();wpOpen(sp,w,i,+sp.dataset.w)},true);
 addEventListener('scroll',()=>{if(wpEl)wpClose()},{passive:true});addEventListener('resize',()=>{if(wpEl)wpClose()});
+/* ---------- 📘 교재 모드 (테스트 · 관리자만): 입트영 교재 한 과를 교재 순서대로 — 본문 · 패턴 · 대화 · 영작 · 질문 ---------- */
+const BOOK={},bkTry={};let bkTab='text',bkRole=false;const bkRes={};
+function bkLoad(id){if(!isOwner||bkTry[id])return;bkTry[id]=1;fetch('data/book/'+encodeURIComponent(id)+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){BOOK[id]=d;if(id===curId)render()}}).catch(()=>{})}
+function bkSay(t,who){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;
+  const vs=ss.getVoices().filter(x=>/^en[-_](US|GB)/i.test(x.lang));const f=vs.find(x=>/female|samantha|zira|aria|jenny|google us english/i.test(x.name)),m=vs.find(x=>/male|david|guy|daniel|alex|fred|google uk english male/i.test(x.name)&&!/female/i.test(x.name));
+  u.voice=(who==='B'?(m||vs[1]):(f||vs[0]))||null;if(who==='B'&&!m)u.pitch=.8;ss.speak(u)}catch(_){}}
+const bkSp=(t,who)=>`<button type="button" class="bk-say" data-bks="${esc(t)}"${who?` data-who="${who}"`:''} aria-label="듣기">🔊</button>`;
+function bkCheckBox(key,ans,ph){const r=bkRes[key];
+  return `<div class="bk-in"><textarea id="bk-${key}" rows="1" placeholder="${esc(ph||'영어로 쓰거나 🎤로 말해 보세요')}">${esc((r&&r.u)||'')}</textarea>
+   <div class="bk-btns"><button type="button" class="ghost" data-mic="bk-${key}">🎤 말하기</button><button type="button" class="primary" data-bkc="${key}" data-ans="${esc(ans)}">채점</button></div>
+   ${r?`<div class="bk-res ${r.ok?'ok':''}"><b>${r.ok?'🎉 맞았어요':r.score+'점 · 정답과 비교'}</b>${r.ok?'':r.diff}<div class="bk-ans">정답 · ${esc(ans)} ${bkSp(ans)}</div></div>`:''}</div>`}
+function bookBarHtml(w){const B=BOOK[w.id];if(!B)return '';
+  const T=[['text','본문'],['pat','패턴'],['dlg','대화'],['comp','영작'],['q','질문']];
+  return `<div class="bk-bar" role="tablist"><span class="bk-tag">📘 교재 ${B.lesson}과 <small>테스트</small></span><div class="bk-tabs">${T.map(([k,l])=>`<button type="button" class="${bkTab===k?'on':''}" data-bkt="${k}">${l}</button>`).join('')}</div></div>`}
+function bookPaneHtml(w){const B=BOOK[w.id];if(!B)return '';
+  if(bkTab==='text')return `<section class="bk-pane"><h3>브레인스토밍</h3><div class="bk-chips">${B.brain.map(([e,k])=>`<button type="button" class="bk-chip" data-bks="${esc(e)}"><b>${esc(e)}</b><span>${esc(k)}</span></button>`).join('')}</div>
+    <details class="bk-keys"><summary>Key Expressions ${B.keys.length}</summary>${B.keys.map(([e,k])=>`<div class="bk-kv">${bkSp(e)}<b>${esc(e)}</b><span>${esc(k)}</span></div>`).join('')}</details></section>`;
+  if(bkTab==='pat')return `<section class="bk-pane">${B.patterns.map((p,n)=>`<div class="bk-card"><div class="bk-ph"><i>${n+1}</i><b>${esc(p.p)}</b><span>${esc(p.ko)}</span></div>
+    <p class="bk-ko">${esc(p.q.ko)}</p><p class="bk-blank">${esc(p.q.pre)} <u>　　　　　　</u> ${esc(p.q.post)}</p>${bkCheckBox('p'+n,p.q.blank,'빈칸에 들어갈 말')}
+    <div class="bk-ex">${p.ex.map(([e,k])=>`<div>${bkSp(e)}<span><b>${esc(e)}</b><small>${esc(k)}</small></span></div>`).join('')}</div></div>`).join('')}</section>`;
+  if(bkTab==='dlg')return `<section class="bk-pane"><div class="bk-row"><button type="button" class="primary" data-bkplay="1">▶ 대화 전체 듣기</button><button type="button" class="${bkRole?'primary':'ghost'}" data-bkrole="1">${bkRole?'B 역할 하는 중 · 끄기':'🎭 B 역할 해 보기'}</button></div>
+    <div class="bk-dlg">${B.dialogue.map(([who,e,k],n)=>`<div class="bk-line ${who}"><i>${who}</i><div>${bkRole&&who==='B'?`<small>${esc(k)}</small>${bkCheckBox('d'+n,e,'B가 되어 영어로 말해 보세요')}`:`<p>${esc(e)} ${bkSp(e,who)}</p><small>${esc(k)}</small>`}</div></div>`).join('')}</div>
+    <div class="bk-kv-list">${B.dkeys.map(([e,k])=>`<div class="bk-kv">${bkSp(e)}<b>${esc(e)}</b><span>${esc(k)}</span></div>`).join('')}</div></section>`;
+  if(bkTab==='comp')return `<section class="bk-pane">${B.comp.map(([k,h,a],n)=>`<div class="bk-card"><div class="bk-ph"><i>${n+1}</i><b>${esc(k)}</b></div><p class="bk-hint">힌트 · ${esc(h)}</p>${bkCheckBox('c'+n,a)}</div>`).join('')}
+    <div class="bk-tip"><span>VOCABULARY TIPS</span><h4>${esc(B.tip.w)} <small>${esc(B.tip.sub)}</small></h4><p>${esc(B.tip.body)}</p>${B.tip.ex.map(([e,k])=>`<div class="bk-kv">${bkSp(e)}<b>${esc(e)}</b><span>${esc(k)}</span></div>`).join('')}</div></section>`;
+  if(bkTab==='q')return `<section class="bk-pane">${B.questions.map((q,n)=>{const r=bkRes['q'+n];return `<div class="bk-card"><div class="bk-ph"><i>${n+1}</i><b>${esc(q)}</b>${bkSp(q)}</div>
+    <div class="bk-in"><textarea id="bk-q${n}" rows="3" placeholder="이번 주 표현을 넣어 영어로 답해 보세요">${esc((r&&r.u)||'')}</textarea><div class="bk-btns"><button type="button" class="ghost" data-mic="bk-q${n}">🎤 말하기</button><button type="button" class="primary" data-bkq="${n}">첨삭 받기</button></div>
+    ${r&&r.busy?'<div class="bk-res">첨삭 중…</div>':r&&r.fb?`<div class="bk-res fb">${r.fb}</div>`:''}</div></div>`}).join('')}</section>`;
+  return ''}
+function bkPatch(){const w=weeks.find(x=>x.id===curId);if(!w)return;const p=document.querySelector('#main .bk-pane'),b=document.querySelector('#main .bk-bar');
+  if(b)b.outerHTML=bookBarHtml(w);const p2=document.querySelector('#main .bk-pane');if(p2)p2.outerHTML=bookPaneHtml(w);$('main').classList.toggle('bk-on',bkTab!=='text')}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkt],[data-bks],[data-bkc],[data-bkplay],[data-bkrole],[data-bkq]');if(!t||!t.closest('#main'))return;
+  const w=weeks.find(x=>x.id===curId),B=w&&BOOK[w.id];if(!B)return;e.preventDefault();
+  if(t.dataset.bkt){bkTab=t.dataset.bkt;bkPatch();useCount('book');return}
+  if(t.dataset.bks){bkSay(t.dataset.bks,t.dataset.who);return}
+  if(t.dataset.bkrole){bkRole=!bkRole;bkPatch();return}
+  if(t.dataset.bkplay){let n=0;const ss=window.speechSynthesis;const next=()=>{if(n>=B.dialogue.length)return;const [who,en]=B.dialogue[n++];bkSay(en,who);const iv=setInterval(()=>{if(!ss.speaking){clearInterval(iv);setTimeout(next,450)}},200)};next();return}
+  if(t.dataset.bkc){const key=t.dataset.bkc,ta=$('bk-'+key),u=(ta&&ta.value||'').trim();if(!u){toast('먼저 쓰거나 🎤로 말해 보세요');return}
+    const r=gradeText(t.dataset.ans,u,!!t.dataset.sp);bkRes[key]={u,ok:r.perfect||r.almost,score:r.score,diff:diffHtml(r)};delete t.dataset.sp;bkPatch();
+    if(bkRes[key].ok){const box=document.querySelector(`[data-bkc="${key}"]`);const rb=box&&box.closest('.bk-in').querySelector('.bk-res');if(rb)celebrateBox(rb)}return}
+  if(t.dataset.bkq!=null){const n=+t.dataset.bkq,ta=$('bk-q'+n),u=(ta&&ta.value||'').trim();if(!u){toast('먼저 쓰거나 🎤로 말해 보세요');return}
+    bkRes['q'+n]={u,busy:1};bkPatch();
+    const p=`영어 스터디 질문에 대한 학습자의 답을 첨삭해 주세요. 한국어로, 짧고 친절하게.
+질문: ${B.questions[n]}
+학습자 답: ${u}
+이번 주 표현: ${B.keys.map(x=>x[0]).concat(B.brain.map(x=>x[0])).join(', ')}
+형식(HTML, <b>와 <br>만): 1) 고친 문장(자연스러운 영어) 2) 틀린 곳 1~3개 짧게 3) 이번 주 표현을 넣은 더 좋은 답 1문장.`;
+    let fb='';try{fb=(await sample(p)).text}catch(_){}bkRes['q'+n]={u,fb:fb?String(fb).replace(/<(?!\/?(b|br)\b)[^>]*>/g,''):'첨삭을 받지 못했어요. 다시 눌러 주세요.'};bkPatch()}});
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const ps=e.target.closest&&e.target.closest('.ps');
@@ -2985,7 +3035,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   r.onerror=ev=>{if(micRec!==r)return;const e2=ev.error;
     if(e2==='not-allowed'||e2==='service-not-allowed'){micStop();alert('마이크 사용이 막혀 있어요.\n\n주소창 옆 자물쇠(또는 ⋮ 메뉴) → 권한 → 마이크 허용 후 다시 눌러 주세요.\n\n또는 '+MIC_GUIDE);return}
     if(e2==='aborted')return;micGiveUp(ta,e2==='no-speech'?'소리가 들리지 않았어요.':e2==='network'?'인터넷 연결이 약해요.':'잘 못 알아들었어요.')};
-  r.onend=()=>{if(micRec!==r)return;if(!got){micGiveUp(ta,'잘 못 알아들었어요.');return}micStop();if(id==='dlgIn')setTimeout(dlgCheck,50);if(id==='vbSay')setTimeout(vbVoice,50);if(id==='vbW')setTimeout(()=>vbCheck(),50);if(id==='gsIn')setTimeout(()=>{const b=$('gsCheck');if(b&&!b.disabled)b.click()},50);if(sayI!=null)setTimeout(()=>{sayNext=sayI;const k=document.querySelector('#c'+sayI+' .wr-check');if(k)k.click()},60)};
+  r.onend=()=>{if(micRec!==r)return;if(!got){micGiveUp(ta,'잘 못 알아들었어요.');return}micStop();if(id==='dlgIn')setTimeout(dlgCheck,50);if(id==='vbSay')setTimeout(vbVoice,50);if(id==='vbW')setTimeout(()=>vbCheck(),50);if(id==='gsIn')setTimeout(()=>{const b=$('gsCheck');if(b&&!b.disabled)b.click()},50);if(/^bk-[pdc]\d+$/.test(id))setTimeout(()=>{const b=document.querySelector(`[data-bkc="${id.slice(3)}"]`);if(b){b.dataset.sp='1';b.click()}},60);if(sayI!=null)setTimeout(()=>{sayNext=sayI;const k=document.querySelector('#c'+sayI+' .wr-check');if(k)k.click()},60)};
   micRec=r;micId=id;micState='wait';micUI();
   micDog=setTimeout(()=>{if(micRec===r&&micState==='wait')micGiveUp(ta,'마이크가 켜지지 않았어요.')},4000);
   try{r.start()}catch(_){micGiveUp(ta,'마이크가 켜지지 않았어요.')}
