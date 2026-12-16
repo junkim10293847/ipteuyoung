@@ -326,6 +326,105 @@ def make_gloss(url, weeks, jobs):
     print(f'단어 뜻(눌러 보기) {made}문장 저장')
 
 
+
+# ---------- 📘 교재 보기: 교재의 단어·숙어·KEY EXPRESSIONS 중 카드에 없는 표현의 '자세히'를 미리 만들어 주차의 bookDet에 저장 ----------
+# app.js의 bkNorm·bkKey·bkCtx와 같은 규칙 (앱에서 누르면 바로 보이도록)
+def bk_norm(s):
+    s = str(s or '').lower().replace('’', "'").replace('‘', "'")
+    s = re.sub(r"\b(someone's|someone|somebody|something|one's)\b", ' ', s)
+    s = re.sub(r'[~().,!?;:"-]', ' ', s)
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def bk_key(t):
+    return 'bk' + re.sub(r'[^a-z0-9]+', '_', bk_norm(t))
+
+
+def bk_p(s):
+    return str(s).replace('**', '')
+
+
+def bk_ctx(w, B, t):
+    ws = [x for x in bk_norm(t).split(' ') if len(x) > 2 and not re.match(r'^(the|that|to|be|and|off|out|for|with)$', x)]
+    st = lambda x: x[:max(3, len(x) - 2)]
+    ko = [x.get('ko') or '' for x in w.get('sentences') or [] if not x.get('isTitle')]
+    L, n = [], 0
+    for s in [s for par in B['enText'] for s in par]:
+        L.append((bk_p(s), ko[n] if n < len(ko) else '')); n += 1
+    L += [(bk_p(d[1]), d[2]) for d in B['dialogue']]
+    L += [(bk_p(e[0]), e[1]) for p in B['patterns'] for e in p['ex']]
+    L += [(bk_p(c[2]), c[0]) for c in B['comp']]
+    L += [(bk_p(e[0]), e[1]) for e in (B.get('tip') or {}).get('ex') or []]
+    for e, k in L:
+        if ws and all(st(x) in e.lower() for x in ws):
+            return {'en': e, 'ko': k}
+    return {'en': f"{bk_p(B['enText'][0][0])} (교재 {B['lesson']}과 \"{B['en']}\"의 브레인스토밍 단어 '{t}' — 이 주제에서 쓰는 말로 설명)",
+            'ko': f"{B['ko']} — {B['koText'][0].split('. ')[0]}."}
+
+
+def book_todo(weeks):
+    out = []
+    bdir = os.path.join(ROOT, 'data', 'book')
+    if not os.path.isdir(bdir):
+        return out
+    for fn in sorted(os.listdir(bdir)):
+        wid = fn[:-5] if fn.endswith('.json') else None
+        w = weeks.get(wid) if wid else None
+        if not isinstance(w, dict):
+            continue
+        B = json.load(open(os.path.join(bdir, fn), encoding='utf-8'))
+        voc = {bk_norm(v.get('t')) for s in w.get('sentences') or [] for v in s.get('vocab') or []}
+        have = w.get('bookDet') or {}
+        seen = set()
+        for t, m in list(B.get('keys', [])) + list(B.get('dkeys', [])) + list(B.get('brain', [])) + [[B['tip']['w'], B['tip'].get('sub', '')]]:
+            k = bk_key(t)
+            if bk_norm(t) in voc or k in seen or (have.get(k) or {}).get('usage'):
+                continue
+            seen.add(k)
+            out.append((wid, B, t, m, k))
+    return out
+
+
+def make_book(url, weeks, jobs):
+    ex = example()
+    pend = {}
+
+    def save():
+        if not pend:
+            return
+        fresh = call(url, 'getWeeks') or {}
+        for wid, items in pend.items():
+            bd = dict((fresh.get(wid) or {}).get('bookDet') or {})
+            for k, d in items.items():
+                if not (bd.get(k) or {}).get('usage'):
+                    bd[k] = d
+            call(url, 'saveWeek', wid, {'bookDet': bd}, True)
+            print(f'  → {wid} 교재 설명 {len(items)}개 저장 (모두 {len(bd)}개)')
+        pend.clear()
+
+    n = 0
+    for wid, B, t, m, k in jobs:
+        t0 = time.time()
+        try:
+            c = bk_ctx(weeks[wid], B, t)
+            d = norm(call(url, 'aiJson', prompt(c, {'t': t, 'm': m}, ex)))
+            if not good(d):
+                d2 = norm(call(url, 'aiJson', prompt(c, {'t': t, 'm': m}, ex) + '\n\n[주의] 직전 답에서 빠진 항목이 있었다. 모든 항목을 채워 다시 답한다.'))
+                d = d2 if good(d2) else d
+        except Exception as e:
+            print(f'  교재 {t}: 실패 {e}')
+            if 'rate_limited' in str(e):
+                break
+            continue
+        if not (d['core'] and d['usage']):
+            print(f'  교재 {t}: 내용 부족, 건너뜀'); continue
+        pend.setdefault(wid, {})[k] = d; n += 1
+        print(f'  교재 {t}: 완료 ({time.time() - t0:.0f}초)')
+        if sum(len(x) for x in pend.values()) >= 5:
+            save()
+    save()
+    return n
+
 def main():
     sys.stdout.reconfigure(line_buffering=True)
     url = api_url()
@@ -335,8 +434,12 @@ def main():
     jobs = todo(weeks)
     qjobs = quiz_todo(weeks)
     print(f'설명이 없는 단어·숙어 {len(jobs)}개 (이번에 최대 {MAX_PER_RUN}개), 퀴즈가 없는 설명 {len(qjobs)}개')
+    bjobs = book_todo(weeks)
+    print(f'교재 보기 설명이 없는 표현 {len(bjobs)}개')
     if '--plan' in sys.argv:
         return
+    if bjobs:
+        make_book(url, weeks, bjobs[:40])
     if qjobs:
         make_quizzes(url, weeks, qjobs[:40])
     gjobs = gloss_todo(weeks)

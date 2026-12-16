@@ -2125,7 +2125,7 @@ function bkSheetHtml(w){if(!bkDet)return '';const o=bkLoc(w,bkDet.t,bkDet.m);
       ${o.L?`<button class="wbstar${wbHas(o.t)?' on':''}" data-wb="${o.k}" aria-pressed="${wbHas(o.t)}" aria-label="내 단어장에 담기">${wbHas(o.t)?'★':'☆'}</button>`:''}
       <button type="button" class="bk-x" data-bkx="1" aria-label="닫기">✕</button></div>
     <div class="bk-sh-b vdet" id="bkSheetB">${detHtml(o.d,o.k)}</div></div>`}
-function bkSheetRefresh(){if(!bkDet||!bkOpen)return;const w=weeks.find(x=>x.id===curId),b=$('bkSheetB');if(!w||!b)return;const st=b.scrollTop;b.innerHTML=bkSheetBody(w);b.scrollTop=st}
+function bkSheetRefresh(){if(!bkDet||!bkOpen)return;const w=weeks.find(x=>x.id===curId),b=$('bkSheetB'),sh=document.querySelector('.bk-sheet');if(!w||!b)return;const st=sh?sh.scrollTop:0;b.innerHTML=bkSheetBody(w);if(sh)sh.scrollTop=st}
 /* 이번 주 카드에 없는 교재 표현은 교재를 열면 뒤에서 미리 하나씩 만들어 둠 (한 번 만들면 모두 함께 씀) */
 async function bkPrewarm(w,B){if(bkWarm[w.id]||!sample||readOnly)return;bkWarm[w.id]=1;
   const L=[...B.keys,...B.dkeys,...B.brain,[B.tip.w,B.tip.sub]];for(const [t,m] of L){if(!bkOpen)break;if(bkVocLoc(w,t)||(w.bookDet||{})[bkKey(t)])continue;await bkGen(w,B,t,m,true)}}
