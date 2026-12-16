@@ -1794,12 +1794,8 @@ ${items.map((x,n)=>`${n+1}. ${x.t}`).join('\n')}
   }catch(e){pronBusy[w.id]=-1}
   if(wbView)wbPatch();else if(w.id===curId){const is=new Set([...openDet].map(k=>+String(k).split('-')[0]));is.forEach(i=>renderCard(i))}
 }
-async function loadDetail(w,i,j,k,quiet){
-  const rc=()=>{if(!quiet||openDet.has(k))renderCard(i)};
-  const s=w.sentences[i],v=s.vocab[j];
-  if(!sample||readOnly){if(quiet)return;detErr[k]='아직 만들어진 설명이 없습니다. 관리자가 AI 기능을 켜면 자세한 설명을 만들 수 있습니다.';renderCard(i);return}
-  detBusy[k]=Date.now();delete detErr[k];rc();
-  const basePrompt=`너는 한국 성인 학습자(중급)의 영어 암기를 돕는 노련한 강사다. 학습자가 아래 지문 문장을 통째로 외우고 있다. 문장 속 표현 하나를 깊이 이해하도록 설명한다.
+/* 단어·숙어 '자세히' 만들기 규칙(카드와 교재 보기가 함께 씀) */
+function detPromptOf(s,v){return `너는 한국 성인 학습자(중급)의 영어 암기를 돕는 노련한 강사다. 학습자가 아래 지문 문장을 통째로 외우고 있다. 문장 속 표현 하나를 깊이 이해하도록 설명한다.
 
 [지문 문장] ${s.en}
 [해석] ${s.ko||''}
@@ -1823,8 +1819,8 @@ async function loadDetail(w,i,j,k,quiet){
 [좋은 답의 예시] 지문 문장 "To make rice in a pot, first measure out 240 grams of rice for a family of four."의 표현 "To + 동사원형, ..."에 대한 답:
 ${DETAIL_EXAMPLE}
 
-위 예시와 같은 깊이·문체·분량으로, 같은 JSON 형태에 quizzes·pos·etym·senses 항목을 더해 답한다.`;
-  const normDet=d=>{
+위 예시와 같은 깊이·문체·분량으로, 같은 JSON 형태에 quizzes·pos·etym·senses 항목을 더해 답한다.`}
+const normDet=d=>{
     if(Array.isArray(d))d=d[0]||{};
     if(d&&typeof d==='object'&&!d.core&&Object.keys(d).length===1&&typeof d[Object.keys(d)[0]]==='object')d=d[Object.keys(d)[0]];
     d=d||{};
@@ -1836,13 +1832,20 @@ ${DETAIL_EXAMPLE}
       ...(()=>{const qz=(Array.isArray(d.quizzes)?d.quizzes:[]).map(x=>({q:String(x&&(x.q||x.quiz)||'').trim(),a:String(x&&(x.a||x.answer)||'').trim()})).filter(x=>x.q).slice(0,3);
         if(qz.length)return {quiz:qz[0].q,quizAns:qz[0].a,quizzes:qz,quizV:2};return d.quiz?{quiz:String(d.quiz).trim(),quizAns:String(d.quizAns||d.answer||'').trim()}:{}})()};
   };
-  const probs=det=>{const p=[];
+const detProbs=det=>{const p=[];
     if(det.core.length<20)p.push('core가 비었거나 너무 짧음');
     if(det.usage.length<20)p.push('usage가 비었거나 너무 짧음');
     else if(!/[A-Za-z]{2,}/.test(det.usage))p.push('usage에 지문 문장 일부를 영어로 인용하지 않음');
     if(det.examples.filter(x=>/[A-Za-z]{3,}/.test(x.en)&&x.ko).length<2)p.push('영어 예문(영어 알파벳)과 해석이 부족함');
     if(!det.tip)p.push('tip이 비었음');
     return p};
+async function loadDetail(w,i,j,k,quiet){
+  const rc=()=>{if(!quiet||openDet.has(k))renderCard(i)};
+  const s=w.sentences[i],v=s.vocab[j];
+  if(!sample||readOnly){if(quiet)return;detErr[k]='아직 만들어진 설명이 없습니다. 관리자가 AI 기능을 켜면 자세한 설명을 만들 수 있습니다.';renderCard(i);return}
+  detBusy[k]=Date.now();delete detErr[k];rc();
+  const basePrompt=detPromptOf(s,v),probs=detProbs;
+
   try{
     const put=async det=>{const cur=weeks.find(x=>x.id===w.id)||w;const sents=JSON.parse(JSON.stringify(cur.sentences));
       if(sents[i]&&sents[i].vocab[j]&&sents[i].vocab[j].t===v.t){sents[i].vocab[j].detail=det;w.sentences[i].vocab[j].detail=det;if(cur!==w&&cur.sentences[i]&&cur.sentences[i].vocab[j])cur.sentences[i].vocab[j].detail=det}
@@ -2058,8 +2061,8 @@ function bookBarHtml(w){const B=BOOK[w.id];if(!B)return '';
   return `<button type="button" class="bk-open${bkOpen?' on':''}" data-bkopen="1">${bkOpen?'← 앱 화면으로':`📘 교재 그대로 보기 <small>${B.lesson}과 · p.${String(B.pages[0]).padStart(3,'0')}–${String(B.pages[B.pages.length-1]).padStart(3,'0')}</small>`}</button>`}
 function bookPaneHtml(w){const B=BOOK[w.id];if(!B||!bkOpen)return '';const pg=B.pages,P=i=>String(pg[i]).padStart(3,'0');
   const sents=w.sentences.filter(x=>!x.isTitle);let k=0;const G=B.brainG||[B.brain.length];let gi=0;
-  const brain=G.map((n,g)=>{const ws=B.brain.slice(gi,gi+=n);return `<div class="bk-bg ${g%2?'l':'r'}">${ws.map(([e,m])=>`<button type="button" class="bk-w" data-bks="${esc(e)}"><b>${esc(e)}</b> <span>${esc(m)}</span></button>`).join('')}</div>`}).join('');
-  const keys=ks=>`<div class="bk-key"><div class="bk-keyh"><b>KEY</b> EXPRESSIONS</div><ul>${ks.map(([e,m])=>`<li><button type="button" class="bk-w" data-bks="${esc(e)}"><b>${esc(e)}</b> <span>${esc(m)}</span></button></li>`).join('')}</ul></div>`;
+  const brain=G.map((n,g)=>{const ws=B.brain.slice(gi,gi+=n);return `<div class="bk-bg ${g%2?'l':'r'}">${ws.map(([e,m])=>`<button type="button" class="bk-w" data-bkw="${esc(e)}" data-m="${esc(m)}"><b>${esc(e)}</b> <span>${esc(m)}</span></button>`).join('')}</div>`}).join('');
+  const keys=ks=>`<div class="bk-key"><div class="bk-keyh"><b>KEY</b> EXPRESSIONS</div><ul>${ks.map(([e,m])=>`<li><button type="button" class="bk-w" data-bkw="${esc(e)}" data-m="${esc(m)}"><b>${esc(e)}</b> <span>${esc(m)}</span></button></li>`).join('')}</ul></div>`;
   return `<section class="bk-book">
   <nav class="bk-nav">${pg.map((n,i)=>`<button type="button" data-bkgo="${i}">${P(i)}</button>`).join('')}</nav>
   <article class="bk-page" id="bkp0"><div class="bk-up"><b>upgrade</b> your speaking skills</div>
@@ -2083,15 +2086,57 @@ function bookPaneHtml(w){const B=BOOK[w.id];if(!B||!bkOpen)return '';const pg=B.
     <div class="bk-dko">${B.dialogue.map(([who,e,m],n)=>`<p class="bk-kop" data-bkko="d${n}"><i>${who}</i><span>${esc(m)}<span class="bk-enp">${esc(bkP(e))}</span></span></p>`).join('')}<small class="bk-tipln">한글 줄을 누르면 영어가 나와요</small></div>
     ${keys(B.dkeys)}${bkFoot(pg[4],B,0)}</article>
   <article class="bk-page" id="bkp5">${bkSec('✎','Composition','Practice')}<ol class="bk-comp">${B.comp.map(([m,h,a],n)=>`<li><div class="bk-ch"><i>${n+1}</i><span>${esc(m)}</span><small>(${esc(h)})</small></div>${bkLine('c'+n,a,'')}</li>`).join('')}</ol>
-    <div class="bk-voc"><span class="bk-vt">VOCABULARY<br>TIPS!</span><h4>${esc(B.tip.w)}<small>${esc(B.tip.sub)}</small></h4><p>${esc(B.tip.body)}</p>${B.tip.ex.map(([e,m])=>`<button type="button" class="bk-w e" data-bks="${esc(bkP(e))}">• ${bkB(e)}<small>${esc(m)}</small></button>`).join('')}</div>
+    <div class="bk-voc"><span class="bk-vt">VOCABULARY<br>TIPS!</span><h4><button type="button" class="bk-w tw" data-bkw="${esc(B.tip.w)}" data-m="${esc(B.tip.sub)}">${esc(B.tip.w)}</button><small>${esc(B.tip.sub)}</small></h4><p>${esc(B.tip.body)}</p>${B.tip.ex.map(([e,m])=>`<button type="button" class="bk-w e" data-bks="${esc(bkP(e))}">• ${bkB(e)}<small>${esc(m)}</small></button>`).join('')}</div>
     <div class="bk-answ" data-bkansw="1"><div class="bk-keyh">🔑 <b>ANSWERS</b> <small>눌러서 보기</small></div><ol>${B.comp.map(c=>`<li>${bkB(c[3]||c[2])}</li>`).join('')}</ol></div>${bkFoot(pg[5],B,1)}</article>
-  </section>`}
+  ${bkSheetHtml(w)}</section>`}
+/* 교재의 단어·숙어·KEY EXPRESSIONS를 누르면 카드의 '자세히'와 똑같은 설명을 아래에서 올라오는 창으로.
+   이번 주 카드에 있는 표현이면 카드의 설명(발음·퀴즈·질문 포함)을 그대로 쓰고, 없는 표현은 같은 방식으로 새로 만들어 주차에 저장(모두 함께 씀) */
+let bkDet=null;const bkWarm={};
+const bkNorm=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/\b(someone's|someone|somebody|something|one's)\b/g,' ').replace(/[~().,!?;:"-]/g,' ').replace(/\s+/g,' ').trim();
+const bkKey=t=>'bk'+bkNorm(t).replace(/[^a-z0-9]+/g,'_');
+function bkVocLoc(w,t){const n=bkNorm(t);for(let i=0;i<w.sentences.length;i++){const vs=w.sentences[i].vocab||[];for(let j=0;j<vs.length;j++)if(bkNorm(vs[j].t)===n)return {i,j,v:vs[j]}}return null}
+function bkCtx(w,B,t){const ws=bkNorm(t).split(' ').filter(x=>x.length>2&&!/^(the|that|to|be|and|off|out|for|with)$/.test(x)),st=x=>x.slice(0,Math.max(3,x.length-2));
+  const ko=w.sentences.filter(x=>!x.isTitle).map(x=>x.ko||'');let n=0;
+  const L=[...B.enText.flat().map(s=>[bkP(s),ko[n++]||'']),...B.dialogue.map(d=>[bkP(d[1]),d[2]]),...B.patterns.flatMap(p=>p.ex.map(e=>[bkP(e[0]),e[1]])),...B.comp.map(c=>[bkP(c[2]),c[0]]),...(B.tip.ex||[]).map(e=>[bkP(e[0]),e[1]])];
+  const f=ws.length&&L.find(([e])=>ws.every(x=>e.toLowerCase().includes(st(x))));
+  return f?{en:f[0],ko:f[1]}:{en:`${bkP(B.enText[0][0])} (교재 ${B.lesson}과 "${B.en}"의 브레인스토밍 단어 '${t}' — 이 주제에서 쓰는 말로 설명)`,ko:`${B.ko} — ${B.koText[0].split('. ')[0]}.`}}
+function bkLoc(w,t,m){const L=bkVocLoc(w,t);if(L)return {k:L.i+'-'+L.j,d:L.v.detail,t:L.v.t,m:L.v.m,a:L.v.audio||'',L};const k=bkKey(t);return {k,d:(w.bookDet||{})[k],t,m,a:''}}
+async function bkGen(w,B,t,m,quiet){const k=bkKey(t);if(detBusy[k]||(w.bookDet||{})[k])return;
+  if(!sample||readOnly){if(!quiet){detErr[k]='아직 만들어진 설명이 없습니다.';bkSheetRefresh()}return}
+  detBusy[k]=Date.now();delete detErr[k];if(!quiet)bkSheetRefresh();
+  try{const c=bkCtx(w,B,t),pr=detPromptOf(c,{t,m});let d=normDet(await sample.json(pr,{modelTier:'default',bg:!!quiet}));
+    if(!(d.core||d.usage||d.examples.length))throw{code:'invalid_json'};
+    const p=detProbs(d);if(p.length){const d2=normDet(await sample.json(pr+`\n\n[주의] 직전 답에서 다음이 부족했다: ${p.join(', ')}. 이 점을 고쳐 모든 항목을 채워 다시 답한다.`,{modelTier:'default',bg:!!quiet}).catch(()=>({})));if(detProbs(d2).length<p.length)d=d2}
+    const cur=weeks.find(x=>x.id===w.id)||w;const bd=Object.assign({},cur.bookDet||{},w.bookDet||{},{[k]:d});w.bookDet=bd;cur.bookDet=bd;
+    try{if(db&&canWrite)await db.doc('weeks/'+w.id).update({bookDet:bd})}catch(_){}
+  }catch(e){if(!quiet)detErr[k]=e&&e.code==='rate_limited'?'요청이 많습니다. 잠시 후 다시 눌러 주세요.':'설명을 만들지 못했어요. 닫았다가 다시 눌러 주세요.'}
+  delete detBusy[k];bkSheetRefresh()}
+function bkDetOpen(w,t,m){const B=BOOK[w.id];bkDet={t,m};const o=bkLoc(w,t,m);openDet.delete(o.k);render();
+  if(o.L){if(needDet(o.L.v)&&!detBusy[o.k])loadDetail(w,o.L.i,o.L.j,o.k)}else if(!o.d)bkGen(w,B,t,m)}
+function bkSheetBody(w){const o=bkLoc(w,bkDet.t,bkDet.m);return detHtml(o.d,o.k)}
+function bkSheetHtml(w){if(!bkDet)return '';const o=bkLoc(w,bkDet.t,bkDet.m);
+  return `<div class="bk-shade" data-bkx="1"></div><div class="bk-sheet" role="dialog" aria-label="${esc(o.t)} 자세히">
+    <div class="bk-sh-h"><button type="button" class="vplay" data-t="${esc(o.t)}" data-a="${esc(o.a)}" aria-label="${esc(o.t)} 듣기">🔊</button>
+      <div class="bk-sh-t"><b>${esc(o.t)}</b><span>${esc(o.m)}</span></div>
+      ${o.L?`<button class="wbstar${wbHas(o.t)?' on':''}" data-wb="${o.k}" aria-pressed="${wbHas(o.t)}" aria-label="내 단어장에 담기">${wbHas(o.t)?'★':'☆'}</button>`:''}
+      <button type="button" class="bk-x" data-bkx="1" aria-label="닫기">✕</button></div>
+    <div class="bk-sh-b vdet" id="bkSheetB">${detHtml(o.d,o.k)}</div></div>`}
+function bkSheetRefresh(){if(!bkDet||!bkOpen)return;const w=weeks.find(x=>x.id===curId),b=$('bkSheetB');if(!w||!b)return;const st=b.scrollTop;b.innerHTML=bkSheetBody(w);b.scrollTop=st}
+/* 이번 주 카드에 없는 교재 표현은 교재를 열면 뒤에서 미리 하나씩 만들어 둠 (한 번 만들면 모두 함께 씀) */
+async function bkPrewarm(w,B){if(bkWarm[w.id]||!sample||readOnly)return;bkWarm[w.id]=1;
+  const L=[...B.keys,...B.dkeys,...B.brain,[B.tip.w,B.tip.sub]];for(const [t,m] of L){if(!bkOpen)break;if(bkVocLoc(w,t)||(w.bookDet||{})[bkKey(t)])continue;await bkGen(w,B,t,m,true)}}
+{const _rc=renderCard;renderCard=function(i){_rc(i);bkSheetRefresh()}}
+/* 창 안의 '▲ 접기'는 창 닫기로 */
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.bk-sheet .vfold');if(!t)return;e.stopPropagation();e.preventDefault();bkDet=null;render()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bkDet){bkDet=null;render()}});
 function bkPatch(){render()}
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.bkv){bkVal[t.dataset.bkv]=t.value;t.style.height='auto';t.style.height=t.scrollHeight+'px'}});
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
   const w=weeks.find(x=>x.id===curId),B=w&&BOOK[w.id];if(!B)return;e.preventDefault();
-  if(t.dataset.bkopen){bkOpen=!bkOpen;render();if(bkOpen)useCount('book');window.scrollTo({top:0});return}
+  if(t.dataset.bkopen){bkOpen=!bkOpen;bkDet=null;render();if(bkOpen){useCount('book');bkPrewarm(w,B)}window.scrollTo({top:0});return}
   if(t.dataset.bkgo!=null){const a=$('bkp'+t.dataset.bkgo);if(a)a.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.bkw){bkDetOpen(w,t.dataset.bkw,t.dataset.m||'');return}
+  if(t.dataset.bkx){bkDet=null;render();return}
   if(t.dataset.bkko!=null){t.classList.toggle('open');return}
   if(t.dataset.bkansw){t.classList.toggle('open');return}
   if(t.dataset.bksent!=null){const s=w.sentences.filter(x=>!x.isTitle)[+t.dataset.bksent];if(!s)return;document.querySelectorAll('.bk-s.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');await speak(s.en,1,s.audio||undefined);t.classList.remove('on');return}
