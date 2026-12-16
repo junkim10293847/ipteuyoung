@@ -27,6 +27,14 @@ jobs:
         run: |
           npm i --no-save --silent playwright@1.48.2
           npx playwright install --with-deps chromium > /dev/null
+      - name: 0. 키·비밀번호 노출 점검
+        run: |
+          # API 키·토큰·개인키처럼 보이는 값이 코드에 있으면 배포를 멈춤 (키는 Apps Script 스크립트 속성·GitHub Secrets에만)
+          if git grep -nIE '(AIza[0-9A-Za-z_-]{35}|sk-ant-[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z]{32,}|ghp_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{40,}|-----BEGIN [A-Z ]*PRIVATE KEY)' -- . ; then
+            echo "❌ 코드에 키처럼 보이는 값이 있습니다. 스크립트 속성이나 GitHub Secrets로 옮긴 뒤 다시 올려 주세요."
+            exit 1
+          fi
+          echo "✅ 노출된 키 없음"
       - name: 1. 코드 문법 점검
         run: |
           node -e "
