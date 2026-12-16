@@ -2041,9 +2041,9 @@ document.addEventListener('click',e=>{
   const w=weeks.find(x=>x.id===curId);if(!w)return;const host=sp.closest('.en[data-i],.ps[data-ps]'),i=+(host.dataset.i!=null?host.dataset.i:host.dataset.ps);
   if(!w.sentences[i]||!w.sentences[i].en)return;e.preventDefault();e.stopPropagation();wpOpen(sp,w,i,+sp.dataset.w)},true);
 addEventListener('scroll',()=>{if(wpEl)wpClose()},{passive:true});addEventListener('resize',()=>{if(wpEl)wpClose()});
-/* ---------- 📘 교재 그대로 보기 (테스트 · 관리자만): 입트영 교재 한 과를 교재 쪽 순서·모양 그대로 — 073 브레인스토밍 · 074 스피치 · 075 본문 · 076 패턴 · 077 대화 · 078 영작 ---------- */
+/* ---------- 📘 교재 그대로 보기 (모든 기기·회원): 입트영 교재 한 과를 교재 쪽 순서·모양 그대로 — 073 브레인스토밍 · 074 스피치 · 075 본문 · 076 패턴 · 077 대화 · 078 영작 ---------- */
 const BOOK={},bkTry={};let bkOpen=false;const bkRes={},bkVal={};
-function bkLoad(id){if(!isOwner||bkTry[id])return;bkTry[id]=1;fetch('data/book/'+encodeURIComponent(id)+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){BOOK[id]=d;if(id===curId)render()}}).catch(()=>{})}
+function bkLoad(id){if(bkTry[id])return;bkTry[id]=1;fetch('data/book/'+encodeURIComponent(id)+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){BOOK[id]=d;if(id===curId)render()}}).catch(()=>{})}
 function bkSay(t,who){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;
   const vs=ss.getVoices().filter(x=>/^en[-_](US|GB)/i.test(x.lang));const f=vs.find(x=>/female|samantha|zira|aria|jenny|google us english/i.test(x.name)),m=vs.find(x=>/male|david|guy|daniel|alex|fred|google uk english male/i.test(x.name)&&!/female/i.test(x.name));
   u.voice=(who==='B'?(m||vs[1]):(f||vs[0]))||null;if(who==='B'&&!m)u.pitch=.8;ss.speak(u)}catch(_){}}
