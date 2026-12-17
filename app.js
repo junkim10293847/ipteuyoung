@@ -113,6 +113,7 @@
     fg.n++;try{nextLim=opts.limit||0;return await fn()}finally{fg.n--;fg.until=Date.now()+20000}};
   const sample=async(input,opts={})=>{const text=await prio(opts,()=>run('aiText',flat(input)));if(opts.onText)opts.onText({text,delta:text});return{text,truncated:false}};
   sample.json=async(input,opts={})=>prio(opts,()=>run('aiJson',flat(input)));
+  sample.vision=async(prompt,images,opts={})=>prio(opts,()=>run('aiVision',prompt,images));
 
   const user={isOwner:async()=>adminPw?!!(await run('checkAdmin',adminPw).catch(()=>false)):false,id:async()=>'m',can:async()=>true,profiles:async()=>({})};
   window.claude={use:async n=>n==='db'?db:n==='user'?user:n==='sample'?sample:null};
@@ -2046,14 +2047,14 @@ document.addEventListener('click',e=>{
 addEventListener('scroll',()=>{if(wpEl)wpClose()},{passive:true});addEventListener('resize',()=>{if(wpEl)wpClose()});
 /* ---------- 📘 교재 그대로 보기 (모든 기기·회원): 입트영 교재 한 과를 교재 쪽 순서·모양 그대로 — 073 브레인스토밍 · 074 스피치 · 075 본문 · 076 패턴 · 077 대화 · 078 영작 ---------- */
 const BOOK={},bkTry={};let bkOpen=false;const bkRes={},bkVal={};
-function bkLoad(id){if(bkTry[id])return;bkTry[id]=1;fetch('data/book/'+encodeURIComponent(id)+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){BOOK[id]=d;if(id===curId)render()}}).catch(()=>{})}
+function bkLoad(id){const wk=weeks.find(x=>x.id===id);if(wk&&wk.book&&typeof wk.book==='object'){if(BOOK[id]&&BOOK[id].__src===wk.book)return;BOOK[id]=bkFix(wk.book);BOOK[id].__src=wk.book;return}if(bkTry[id])return;bkTry[id]=1;fetch('data/book/'+encodeURIComponent(id)+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&!BOOK[id]){BOOK[id]=bkFix(d);if(id===curId)render()}}).catch(()=>{})}
 function bkSay(t,who){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;
   const vs=ss.getVoices().filter(x=>/^en[-_](US|GB)/i.test(x.lang));const f=vs.find(x=>/female|samantha|zira|aria|jenny|google us english/i.test(x.name)),m=vs.find(x=>/male|david|guy|daniel|alex|fred|google uk english male/i.test(x.name)&&!/female/i.test(x.name));
   u.voice=(who==='B'?(m||vs[1]):(f||vs[0]))||null;if(who==='B'&&!m)u.pitch=.8;ss.speak(u)}catch(_){}}
 const bkB=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),bkP=s=>String(s).replace(/\*\*/g,'');
 const BKI={"mic": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21\"/></svg>", "ok": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>", "stop": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"2.5\" fill=\"currentColor\" stroke=\"none\"/></svg>", "play": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 5.5v13l10.5-6.5z\" fill=\"currentColor\"/></svg>", "sp": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16v11H10l-5 4v-4H4z\"/><path d=\"M8 9.5h8M8 12.5h5\"/></svg>", "pt": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3.5l8.5 4.7L12 13 3.5 8.2z\"/><path d=\"M3.5 12.5L12 17.3l8.5-4.8M3.5 16.4L12 21.2l8.5-4.8\"/></svg>", "dl": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 4.5h11v8h-7l-4 3.2z\"/><path d=\"M10 15.5v1.5h6.5l4 3.2V9.5h-3\"/></svg>", "cp": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20h4.2L19.5 8.7l-4.2-4.2L4 15.8z\"/><path d=\"M13.6 6.2l4.2 4.2\"/></svg>"};
 const bkSec=(ic,a,b)=>`<div class="bk-sec"><i aria-hidden="true"><span>${BKI[ic]||ic}</span></i><h3><b>${a}</b> ${b}</h3></div>`;
-const bkFoot=(n,B,left)=>`<footer class="bk-foot ${left?'l':'r'}">${left?`<b>${String(n).padStart(3,'0')}</b><span>입이 트이는 영어</span>`:`<span>${esc((B.day||'Mon.').replace('.','')==='Mon'?'Monday':B.day)} ${B.lesson}</span><b>${String(n).padStart(3,'0')}</b>`}</footer>`;
+const bkFoot=(n,B,left)=>!n?'':`<footer class="bk-foot ${left?'l':'r'}">${left?`<b>${String(n).padStart(3,'0')}</b><span>입이 트이는 영어</span>`:`<span>${esc((B.day||'Mon.').replace('.','')==='Mon'?'Monday':B.day)} ${B.lesson}</span><b>${String(n).padStart(3,'0')}</b>`}</footer>`;
 function bkResHtml(key,ans){const r=bkRes[key];if(!r)return '';if(r.busy)return '<div class="bk-res">첨삭 중…</div>';if(r.fb)return `<div class="bk-res fb">${r.fb}</div>`;
   return `<div class="bk-res ${r.ok?'ok':''}"><b>${r.ok?'🎉 맞았어요':r.score+'점 · 정답과 비교'}</b>${r.ok?'':r.diff}<div class="bk-ans">정답 · <button type="button" class="bk-say" data-bks="${esc(ans)}">${esc(ans)} 🔊</button></div></div>`}
 /* 교재의 빈 줄 = 바로 쓰는 칸. 🎤로 말하면 자동 채점 */
@@ -2061,38 +2062,40 @@ function bkLine(key,ans,ph,ai){return `<div class="bk-ln"><textarea id="bk-${key
 const bkBtns=(key,ans,ai)=>`<button type="button" class="bk-ic mic" data-ico="1" data-mic="bk-${key}" aria-label="말하기">${BKI.mic}</button>${ai?`<button type="button" class="bk-ic go txt" data-bkq="${key.slice(1)}" aria-label="첨삭">첨삭</button>`:`<button type="button" class="bk-ic go" data-bkc="${key}" data-ans="${esc(ans)}" aria-label="채점">${BKI.ok}</button>`}`;
 /* 패턴 빈칸: 문장 속 빈칸 자리가 바로 쓰는 칸 (줄을 따로 늘리지 않음) */
 function bkInline(key,ans,pre,post){return `<div class="bk-fill">${pre?`<span class="bk-ft">${esc(pre)}</span>`:''}<span class="bk-inw"><textarea id="bk-${key}" class="bk-inl" rows="1" data-bkv="${key}" placeholder="빈칸" aria-label="빈칸에 들어갈 말">${esc(bkVal[key]||'')}</textarea>${post&&/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft p">${esc(post.trim())}</span>`:''}</span>${post&&!/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft">${esc(post)}</span>`:''}<span class="bk-btns">${bkBtns(key,ans)}</span></div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
-function bookBarHtml(w){const B=BOOK[w.id];if(!B)return '';
+function bookBarHtml(w){const B=BOOK[w.id];if(!B)return bkCanUp()?`<button type="button" class="bk-open up" data-bkup="1">📷 교재 사진 올리기 <small>교재 그대로 보기 만들기</small></button>${bkUpHtml(w)}`:'';if(!bkOpen&&bkUp)return bookBarHtml0(w,B)+bkUpHtml(w);return bookBarHtml0(w,B)}
+function bookBarHtml0(w,B){
   return `<button type="button" class="bk-open${bkOpen?' on':''}" data-bkopen="1">${bkOpen?'← 앱 화면으로':`📘 교재 그대로 보기 <small>${B.lesson}과 · p.${String(B.pages[0]).padStart(3,'0')}–${String(B.pages[B.pages.length-1]).padStart(3,'0')}</small>`}</button>`}
-function bookPaneHtml(w){const B=BOOK[w.id];if(!B||!bkOpen)return '';const pg=B.pages,P=i=>String(pg[i]).padStart(3,'0');
+function bookPaneHtml(w){const B=BOOK[w.id];if(!B||!bkOpen)return '';const pg=B.pages,P=i=>pg[i]?String(pg[i]).padStart(3,'0'):['표지','스피치','본문','패턴','대화','영작'][i];
+  const HAS=[B.brain.length||B.en,B.koText.length||B.questions.length,B.enText.length,B.patterns.length,B.dialogue.length,B.comp.length||B.tip.w];
   const sents=w.sentences.filter(x=>!x.isTitle);let k=0;const G=B.brainG||[B.brain.length];let gi=0;
   const brain=G.map((n,g)=>{const ws=B.brain.slice(gi,gi+=n);return `<div class="bk-bg ${g%2?'l':'r'}">${ws.map(([e,m])=>`<button type="button" class="bk-w" data-bkw="${esc(e)}" data-m="${esc(m)}"><b>${esc(e)}</b> <span>${esc(m)}</span></button>`).join('')}</div>`}).join('');
   const keys=ks=>`<div class="bk-key"><div class="bk-keyh"><b>KEY</b> EXPRESSIONS</div><ul>${ks.map(([e,m])=>`<li><button type="button" class="bk-w" data-bkw="${esc(e)}" data-m="${esc(m)}"><b>${esc(e)}</b> <span>${esc(m)}</span></button></li>`).join('')}</ul></div>`;
   return `<section class="bk-book">
-  <nav class="bk-nav">${pg.map((n,i)=>`<button type="button" data-bkgo="${i}">${P(i)}</button>`).join('')}</nav>
-  <article class="bk-page" id="bkp0"><div class="bk-up"><b>upgrade</b> your speaking skills</div>
+  <nav class="bk-nav">${[0,1,2,3,4,5].filter(i=>HAS[i]).map(i=>`<button type="button" data-bkgo="${i}">${P(i)}</button>`).join('')}</nav>
+  ${HAS[0]?`<article class="bk-page" id="bkp0"><div class="bk-up"><b>upgrade</b> your speaking skills</div>
     <div class="bk-days">${['Mon.','T','W','T','F','S'].map((x,i)=>`<span class="${(i===0&&/^Mon/.test(B.day||'Mon'))?'on':''}">${x}</span>`).join('')}</div>
     <div class="bk-no">${B.lesson}</div><div class="bk-kt">${esc(B.ko)}</div><div class="bk-src">🌱 「${esc(B.src||'')}」</div>
     <h2 class="bk-big">${esc(B.en)}</h2><div class="bk-week">${esc(B.week||'')}</div>
-    <div class="bk-brain"><span class="bk-lbl">BRAINSTORMING</span>${brain}</div>${bkFoot(pg[0],B,0)}</article>
-  <article class="bk-page" id="bkp1">${bkSec('sp','Speech','Practice')}
+    <div class="bk-brain"><span class="bk-lbl">BRAINSTORMING</span>${brain}</div>${bkFoot(pg[0],B,0)}</article>`:''}
+  ${HAS[1]?`<article class="bk-page" id="bkp1">${bkSec('sp','Speech','Practice')}
     <div class="bk-note"><h4>${esc(B.ko)}</h4>${bkKoHtml(w,B)}
       <small class="bk-tipln">문장을 누르면 그 문장 카드가 열려요 — 한글만 보고 영어로 말해 보세요</small></div>
     <div class="bk-sg"><span>STUDY GROUP</span><span>QUESTIONS</span></div>
-    <ol class="bk-qs">${B.questions.map((q,n)=>`<li><button type="button" class="bk-w q" data-bks="${esc(q)}"><i>${n+1}</i>${esc(q)}</button>${bkLine('q'+n,'','이번 주 표현으로 답해 보세요',1)}</li>`).join('')}</ol>${bkFoot(pg[1],B,1)}</article>
-  <article class="bk-page" id="bkp2"><div class="bk-up"><b>upgrade</b> your speaking skills</div>
+    <ol class="bk-qs">${B.questions.map((q,n)=>`<li><button type="button" class="bk-w q" data-bks="${esc(q)}"><i>${n+1}</i>${esc(q)}</button>${bkLine('q'+n,'','이번 주 표현으로 답해 보세요',1)}</li>`).join('')}</ol>${bkFoot(pg[1],B,1)}</article>`:''}
+  ${HAS[2]?`<article class="bk-page" id="bkp2"><div class="bk-up"><b>upgrade</b> your speaking skills</div>
     <div class="bk-tbox"><h4>${esc(B.en)}<button type="button" class="bk-ic go" data-bkall="1" aria-label="본문 전체 듣기">${BKI.play}</button></h4>${B.enText.map(par=>`<p>${par.map(s=>{const i=k++;return `<span class="bk-s" data-bksent="${i}">${bkB(s)}</span>`}).join(' ')}</p>`).join('')}</div>
-    ${keys(B.keys)}${bkFoot(pg[2],B,0)}</article>
-  <article class="bk-page" id="bkp3">${bkSec('pt','Pattern','Practice')}${B.patterns.map((p,n)=>`<div class="bk-pat"><div class="bk-ph"><i>${n+1}</i><b>${esc(p.p)}</b> <span>${esc(p.ko)}</span></div>
+    ${keys(B.keys)}${bkFoot(pg[2],B,0)}</article>`:''}
+  ${HAS[3]?`<article class="bk-page" id="bkp3">${bkSec('pt','Pattern','Practice')}${B.patterns.map((p,n)=>`<div class="bk-pat"><div class="bk-ph"><i>${n+1}</i><b>${esc(p.p)}</b> <span>${esc(p.ko)}</span></div>
     <ul><li><small>${esc(p.q.ko)}</small>${bkInline('p'+n,p.q.blank,p.q.pre,p.q.post)}</li>
-    ${p.ex.map(([e,m])=>`<li><small>${esc(m)}</small><button type="button" class="bk-w e" data-bks="${esc(bkP(e))}">${bkB(e)}</button></li>`).join('')}</ul></div>`).join('')}${bkFoot(pg[3],B,1)}</article>
-  <article class="bk-page" id="bkp4">${bkSec('dl','Dialogue','Practice')}<button type="button" class="bk-ic wide" data-bkplay="1">${BKI.play}<span>대화 듣기</span></button>
+    ${p.ex.map(([e,m])=>`<li><small>${esc(m)}</small><button type="button" class="bk-w e" data-bks="${esc(bkP(e))}">${bkB(e)}</button></li>`).join('')}</ul></div>`).join('')}${bkFoot(pg[3],B,1)}</article>`:''}
+  ${HAS[4]?`<article class="bk-page" id="bkp4">${bkSec('dl','Dialogue','Practice')}<button type="button" class="bk-ic wide" data-bkplay="1">${BKI.play}<span>대화 듣기</span></button>
     <div class="bk-dlg">${B.dialogue.map(([who,e])=>`<button type="button" class="bk-dl" data-bks="${esc(bkP(e))}" data-who="${who}"><i>${who}</i><span>${bkB(e)}</span></button>`).join('')}</div>
     <div class="bk-dko">${B.dialogue.map(([who,e,m],n)=>`<p class="bk-kop" data-bkko="d${n}"><i>${who}</i><span>${esc(m)}<span class="bk-enp">${esc(bkP(e))}</span></span></p>`).join('')}<small class="bk-tipln">한글 줄을 누르면 영어가 나와요</small></div>
-    ${keys(B.dkeys)}${bkFoot(pg[4],B,0)}</article>
-  <article class="bk-page" id="bkp5">${bkSec('cp','Composition','Practice')}<ol class="bk-comp">${B.comp.map(([m,h,a],n)=>`<li><div class="bk-ch"><i>${n+1}</i><span>${esc(m)}</span><small>(${esc(h)})</small></div>${bkLine('c'+n,a,'')}</li>`).join('')}</ol>
-    <div class="bk-voc"><span class="bk-vt">VOCABULARY<br>TIPS!</span><h4><button type="button" class="bk-w tw" data-bkw="${esc(B.tip.w)}" data-m="${esc(B.tip.sub)}">${esc(B.tip.w)}</button><small>${esc(B.tip.sub)}</small></h4><p>${esc(B.tip.body)}</p>${B.tip.ex.map(([e,m])=>`<button type="button" class="bk-w e" data-bks="${esc(bkP(e))}">• ${bkB(e)}<small>${esc(m)}</small></button>`).join('')}</div>
-    <div class="bk-answ" data-bkansw="1"><div class="bk-keyh">🔑 <b>ANSWERS</b> <small>눌러서 보기</small></div><ol>${B.comp.map(c=>`<li>${bkB(c[3]||c[2])}</li>`).join('')}</ol></div>${bkFoot(pg[5],B,1)}</article>
-  ${bkSheetHtml(w)}${bkCardSheetHtml(w)}</section>`}
+    ${keys(B.dkeys)}${bkFoot(pg[4],B,0)}</article>`:''}
+  ${HAS[5]?`<article class="bk-page" id="bkp5">${bkSec('cp','Composition','Practice')}<ol class="bk-comp">${B.comp.map(([m,h,a],n)=>`<li><div class="bk-ch"><i>${n+1}</i><span>${esc(m)}</span><small>(${esc(h)})</small></div>${bkLine('c'+n,a,'')}</li>`).join('')}</ol>
+    ${B.tip.w?`<div class="bk-voc"><span class="bk-vt">VOCABULARY<br>TIPS!</span><h4><button type="button" class="bk-w tw" data-bkw="${esc(B.tip.w)}" data-m="${esc(B.tip.sub)}">${esc(B.tip.w)}</button><small>${esc(B.tip.sub)}</small></h4><p>${esc(B.tip.body)}</p>${B.tip.ex.map(([e,m])=>`<button type="button" class="bk-w e" data-bks="${esc(bkP(e))}">• ${bkB(e)}<small>${esc(m)}</small></button>`).join('')}</div>`:''}
+    ${B.comp.length?`<div class="bk-answ" data-bkansw="1"><div class="bk-keyh">🔑 <b>ANSWERS</b> <small>눌러서 보기</small></div><ol>${B.comp.map(c=>`<li>${bkB(c[3]||c[2])}</li>`).join('')}</ol></div>`:''}${bkFoot(pg[5],B,1)}</article>`:''}
+  ${bkCanUp()?`<button type="button" class="bk-reup" data-bkup="1">📷 교재 사진 다시 올리기</button>`:''}${bkSheetHtml(w)}${bkCardSheetHtml(w)}${bkUpHtml(w)}</section>`}
 /* 교재의 단어·숙어·KEY EXPRESSIONS를 누르면 카드의 '자세히'와 똑같은 설명을 아래에서 올라오는 창으로.
    이번 주 카드에 있는 표현이면 카드의 설명(발음·퀴즈·질문 포함)을 그대로 쓰고, 없는 표현은 같은 방식으로 새로 만들어 주차에 저장(모두 함께 씀) */
 let bkDet=null;const bkWarm={};
@@ -2103,7 +2106,7 @@ function bkCtx(w,B,t){const ws=bkNorm(t).split(' ').filter(x=>x.length>2&&!/^(th
   const ko=w.sentences.filter(x=>!x.isTitle).map(x=>x.ko||'');let n=0;
   const L=[...B.enText.flat().map(s=>[bkP(s),ko[n++]||'']),...B.dialogue.map(d=>[bkP(d[1]),d[2]]),...B.patterns.flatMap(p=>p.ex.map(e=>[bkP(e[0]),e[1]])),...B.comp.map(c=>[bkP(c[2]),c[0]]),...(B.tip.ex||[]).map(e=>[bkP(e[0]),e[1]])];
   const f=ws.length&&L.find(([e])=>ws.every(x=>e.toLowerCase().includes(st(x))));
-  return f?{en:f[0],ko:f[1]}:{en:`${bkP(B.enText[0][0])} (교재 ${B.lesson}과 "${B.en}"의 브레인스토밍 단어 '${t}' — 이 주제에서 쓰는 말로 설명)`,ko:`${B.ko} — ${B.koText[0].split('. ')[0]}.`}}
+  return f?{en:f[0],ko:f[1]}:{en:`${bkP((B.enText[0]||[B.en])[0]||'')} (교재 ${B.lesson}과 "${B.en}"의 브레인스토밍 단어 '${t}' — 이 주제에서 쓰는 말로 설명)`,ko:`${B.ko} — ${String(B.koText[0]||'').split('. ')[0]}.`}}
 function bkLoc(w,t,m){const L=bkVocLoc(w,t);if(L)return {k:L.i+'-'+L.j,d:L.v.detail,t:L.v.t,m:L.v.m,a:L.v.audio||'',L};const k=bkKey(t);return {k,d:(w.bookDet||{})[k],t,m,a:''}}
 async function bkGen(w,B,t,m,quiet){const k=bkKey(t);if(detBusy[k]||(w.bookDet||{})[k])return;
   if(!sample||readOnly){if(!quiet){detErr[k]='아직 만들어진 설명이 없습니다.';bkSheetRefresh()}return}
@@ -2128,7 +2131,7 @@ function bkSheetHtml(w){if(!bkDet)return '';const o=bkLoc(w,bkDet.t,bkDet.m);
 function bkSheetRefresh(){if(!bkDet||!bkOpen)return;const w=weeks.find(x=>x.id===curId),b=$('bkSheetB'),sh=document.querySelector('.bk-sheet');if(!w||!b)return;const st=sh?sh.scrollTop:0;b.innerHTML=bkSheetBody(w);if(sh)sh.scrollTop=st}
 /* 이번 주 카드에 없는 교재 표현은 교재를 열면 뒤에서 미리 하나씩 만들어 둠 (한 번 만들면 모두 함께 씀) */
 async function bkPrewarm(w,B){if(bkWarm[w.id]||!sample||readOnly)return;bkWarm[w.id]=1;
-  const L=[...B.keys,...B.dkeys,...B.brain,[B.tip.w,B.tip.sub]];for(const [t,m] of L){if(!bkOpen)break;if(bkVocLoc(w,t)||(w.bookDet||{})[bkKey(t)])continue;await bkGen(w,B,t,m,true)}}
+  const L=[...B.keys,...B.dkeys,...B.brain,...(B.tip.w?[[B.tip.w,B.tip.sub]]:[])];for(const [t,m] of L){if(!bkOpen)break;if(bkVocLoc(w,t)||(w.bookDet||{})[bkKey(t)])continue;await bkGen(w,B,t,m,true)}}
 {const _rc=renderCard;renderCard=function(i){_rc(i);bkSheetRefresh()}}
 /* 창 안의 '▲ 접기'는 창 닫기로 */
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.bk-sheet .vfold');if(!t)return;e.stopPropagation();e.preventDefault();bkDet=null;render()},true);
@@ -2148,14 +2151,80 @@ function bkCardSheetHtml(w){if(bkCard==null)return '';const ids=bkSentIdx(w),n=i
 function bkCardMount(){if(bkCard==null||!bkOpen)return;const m=$('main');if(!m)return;const slot=m.querySelector('#bkCardSlot'),c=m.querySelector('#list>#c'+bkCard);if(slot&&c&&c.parentNode!==slot){slot.innerHTML='';slot.appendChild(c)}}
 /* 창이 떠 있는 동안 뒤 교재 화면 위치를 고정하고, 닫으면 보던 자리 그대로 */
 let bkLockY=null;
-{const _r=render;render=function(){const sheet=bkOpen&&(bkCard!=null||!!bkDet);if(sheet&&bkLockY==null)bkLockY=window.scrollY;const y=bkLockY;const x=_r.apply(this,arguments);try{bkCardMount()}catch(_){}
-  if(y!=null&&bkOpen){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
-addEventListener('scroll',()=>{if(bkLockY!=null&&bkOpen&&(bkCard!=null||bkDet)&&Math.abs(window.scrollY-bkLockY)>2)window.scrollTo(0,bkLockY)},{passive:true});
+{const _r=render;render=function(){const sheet=(bkOpen&&(bkCard!=null||!!bkDet))||!!bkUp;if(sheet&&bkLockY==null)bkLockY=window.scrollY;const y=bkLockY;const x=_r.apply(this,arguments);try{bkCardMount()}catch(_){}
+  if(y!=null&&(bkOpen||bkUp||sheet===false)){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
+addEventListener('scroll',()=>{if(bkLockY!=null&&((bkOpen&&(bkCard!=null||bkDet))||bkUp)&&Math.abs(window.scrollY-bkLockY)>2)window.scrollTo(0,bkLockY)},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bkCard!=null){bkCard=null;render()}else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.bkcard!=null){e.target.click()}});
+/* ---------- 📷 교재 사진 올리기: 교재 6쪽 사진 → AI가 쪽마다 글을 그대로 옮김 → 이 주차의 '교재 그대로 보기'로 저장 (모두 함께 봄) ---------- */
+function bkFix(d){const B=Object.assign({},d||{}),A=x=>Array.isArray(x)?x:[];
+  B.brain=A(B.brain).filter(x=>Array.isArray(x)&&x[0]);B.koText=A(B.koText).filter(Boolean);B.enText=A(B.enText).map(p=>A(p).filter(Boolean)).filter(p=>p.length);
+  B.keys=A(B.keys).filter(x=>Array.isArray(x)&&x[0]);B.dkeys=A(B.dkeys).filter(x=>Array.isArray(x)&&x[0]);B.questions=A(B.questions).filter(Boolean);
+  B.patterns=A(B.patterns).filter(p=>p&&p.p).map(p=>({p:p.p,ko:p.ko||'',q:Object.assign({ko:'',pre:'',blank:'',post:''},p.q||{}),ex:A(p.ex).filter(x=>Array.isArray(x)&&x[0])}));
+  B.dialogue=A(B.dialogue).filter(x=>Array.isArray(x)&&x[1]).map(x=>[/B/i.test(x[0])?'B':'A',x[1],x[2]||'']);
+  B.comp=A(B.comp).filter(x=>Array.isArray(x)&&x[0]).map(x=>[x[0],x[1]||'',x[2]||'',x[3]||'']);
+  B.tip=Object.assign({w:'',sub:'',body:'',ex:[]},B.tip||{});B.tip.ex=A(B.tip.ex).filter(x=>Array.isArray(x)&&x[0]);
+  B.pages=A(B.pages).concat([0,0,0,0,0,0]).slice(0,6);B.lesson=B.lesson||'';B.ko=B.ko||'';B.en=B.en||'';B.src=B.src||'';B.day=B.day||'Mon.';
+  if(!A(B.brainG).length){const n=B.brain.length,a=Math.round(n*.3);B.brainG=n>=6?[a,n-2*a,a]:[n]}return B}
+const bkCanUp=()=>!readOnly&&canWrite&&!!sample;
+let bkUp=null;   // {files:[{url,b64}], busy, step, total, err, done}
+const BK_KINDS=['cover','speech','passage','pattern','dialogue','composition'];
+const BK_PROMPT=`이 사진은 EBS 라디오 교재 「입이 트이는 영어(입트영)」의 한 쪽(또는 펼친 두 쪽)이다. 사진 속 글을 한 글자도 바꾸거나 줄이지 말고 그대로 옮겨, 아래 모양의 JSON 하나로 답한다. 안 보이는 항목은 빈 값으로 둔다. 교재에서 굵게 인쇄된 표현은 **로 감싼다. 사진이 두 쪽이면 pages에 두 개를 넣는다.
+{"pages":[{"no":쪽 번호 숫자(예 75),"kind":"cover|speech|passage|pattern|dialogue|composition", …kind별 항목}]}
+kind별 항목:
+- cover (큰 과 번호·한글 제목·영어 제목·BRAINSTORMING): "lesson":"과 번호 숫자","day":"강조된 요일(예 Mon.)","ko":"한글 제목","src":"「」 안의 출처 문장","en":"영어 제목","week":"예 Third WEEK","brain":[["영어 단어","뜻"],…]
+- speech (Speech Practice 노트의 한글 글·STUDY GROUP QUESTIONS): "ko":"노트 제목","koText":["문단1 전체","문단2 전체",…],"questions":["영어 질문1",…]
+- passage (영어 본문 상자·KEY EXPRESSIONS): "en":"본문 제목","enText":[["1문단 1문장","1문단 2문장",…],["2문단 1문장",…]] (문장마다 나눔),"keys":[["표현","뜻"],…]
+- pattern (Pattern Practice ①②③): "patterns":[{"p":"패턴 표현","ko":"패턴 뜻","q":{"ko":"빈칸 문제 위의 한국어","pre":"빈칸 앞 영어","blank":"빈칸 정답(패턴 표현을 문장에 맞게 바꾼 말)","post":"빈칸 뒤 영어(마침표 포함)"},"ex":[["예문(패턴 부분은 **)","예문 위의 한국어"],…]}]
+- dialogue (Dialogue Practice): "dialogue":[["A 또는 B","영어 대사(굵은 표현은 **)","아래 한국어 대화의 같은 순서 줄"],…],"dkeys":[["표현","뜻"],…]
+- composition (Composition Practice·VOCABULARY TIPS·ANSWERS): "comp":[["한국어 문장","괄호 속 힌트","ANSWERS의 같은 번호 영어 정답"],…],"tip":{"w":"단어","sub":"단어 아래 부제","body":"설명 본문","ex":[["영어 예문(그 단어는 **)","해석"],…]}`;
+function bkUpHtml(w){if(!bkUp)return '';const U=bkUp,f=U.files;
+  const body=U.busy?`<div class="bk-upprog"><b>교재를 읽는 중… ${U.step}/${U.total}</b><div class="bk-upbar"><i style="width:${Math.round(100*U.step/Math.max(1,U.total))}%"></i></div><small>쪽마다 10~30초 걸려요. 창을 닫지 말고 기다려 주세요.</small></div>`
+   :U.done?`<div class="bk-upok">✅ 교재 보기를 만들었어요</div><button type="button" class="bk-upgo" data-bkupx="open">📘 교재 그대로 보기 열기</button>`
+   :`<p class="bk-uptxt">교재 한 과의 <b>6쪽(브레인스토밍 ~ 영작·정답)</b>을 찍어 올려 주세요. 순서는 상관없고, 두 쪽을 펼쳐 한 장에 찍어도 됩니다. 위에서 평평하게, 글자가 잘리지 않게 찍으면 가장 정확해요.</p>
+     <div class="bk-upgrid">${f.map((x,i)=>`<div class="bk-upth"><img src="${x.url}" alt="사진 ${i+1}"><button type="button" data-bkuprm="${i}" aria-label="사진 빼기">✕</button></div>`).join('')}
+       <label class="bk-upadd">＋<span>사진 고르기</span><input type="file" id="bkUpIn" accept="image/*" multiple hidden></label></div>
+     ${U.err?`<p class="bk-uperr">${esc(U.err)}</p>`:''}
+     <button type="button" class="bk-upgo" data-bkupgo="1" ${f.length?'':'disabled'}>교재 만들기${f.length?` (${f.length}장)`:''}</button>
+     ${BOOK[w.id]?'<small class="bk-upnote">새로 만들면 지금 교재 보기를 바꿉니다.</small>':''}`;
+  return `<div class="bk-shade" ${U.busy?'':'data-bkupx="1"'}></div><div class="bk-sheet bk-upsheet" role="dialog" aria-label="교재 사진 올리기"><div class="bk-sh-h"><div class="bk-sh-t"><b>📷 교재 사진 올리기</b><span>${esc(w.title||w.id)}</span></div>${U.busy?'':'<button type="button" class="bk-x" data-bkupx="1" aria-label="닫기">✕</button>'}</div><div class="bk-upbody">${body}</div></div>`}
+/* 사진을 긴 쪽 1800px JPEG로 줄여 보냄 (글자는 또렷, 크기는 장당 0.3~0.7MB) */
+function bkShrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/jpeg',.86);ok({url:d,b64:d.split(',')[1]})};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('이미지를 열 수 없어요'))};im.src=u})}
+document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='bkUpIn'||!bkUp)return;const fs=[...(t.files||[])].slice(0,12);bkUp.err='';
+  for(const f of fs){try{bkUp.files.push(await bkShrink(f))}catch(x){bkUp.err=x.message}}bkUp.files=bkUp.files.slice(0,12);render()});
+function bkMerge(res){const B={pages:[0,0,0,0,0,0]};const put=(k,v)=>{if(v==null||v===''||(Array.isArray(v)&&!v.length))return;if(Array.isArray(B[k])&&Array.isArray(v))B[k]=B[k].concat(v);else if(B[k]==null||B[k]==='')B[k]=v};
+  res.flatMap(r=>Array.isArray(r&&r.pages)?r.pages:r&&r.kind?[r]:[]).forEach(p=>{const ki=BK_KINDS.indexOf(String(p.kind||'').toLowerCase());if(ki<0)return;const no=parseInt(p.no,10);if(no>0&&!B.pages[ki])B.pages[ki]=no;
+    if(ki===0){['lesson','day','src','week','en'].forEach(k=>put(k,p[k]!=null?String(p[k]):''));put('ko',p.ko);put('brain',p.brain)}
+    if(ki===1){put('ko',p.ko);put('koText',p.koText);put('questions',p.questions)}
+    if(ki===2){put('en',p.en);put('enText',p.enText);put('keys',p.keys)}
+    if(ki===3)put('patterns',p.patterns);
+    if(ki===4){put('dialogue',p.dialogue);put('dkeys',p.dkeys)}
+    if(ki===5){put('comp',p.comp);if(p.tip&&p.tip.w&&!B.tip)B.tip=p.tip}});
+  /* 쪽 번호가 일부만 읽히면 앞뒤 쪽에서 채움 (교재는 6쪽 연속) */
+  const k0=B.pages.findIndex(n=>n>0);if(k0>=0)B.pages=B.pages.map((n,i)=>n||B.pages[k0]-k0+i);
+  B.comp=(B.comp||[]).map(c=>[c[0],c[1]||'',String(c[2]||'').replace(/\*\*/g,''),c[2]||'']);
+  return bkFix(B)}
+async function bkUpRun(w){const U=bkUp;U.busy=1;U.err='';U.step=0;U.total=U.files.length;render();const out=[],errs=[];let i=0;
+  const one=async x=>{try{out.push(await sample.vision(BK_PROMPT,[{mime:'image/jpeg',data:x.b64}],{limit:170000}))}catch(e){errs.push(e)}finally{U.step++;render()}};
+  const q=[...U.files];await Promise.all([0,1].map(async()=>{while(q.length)await one(q.shift())}));
+  const B=bkMerge(out);U.busy=0;
+  if(!B.enText.length&&!B.koText.length&&!B.patterns.length&&!B.dialogue.length){const e=errs[0]||{};
+    U.err=/unknown_fn/.test(e.message||e.code||'')?'서버에 사진 읽기 기능이 아직 없어요. 관리자가 Apps Script를 새 버전으로 배포하면 됩니다.':e.code==='rate_limited'?'오늘 AI 사용량이 많아요. 잠시 후 다시 해 주세요.':'교재 글을 읽지 못했어요. 사진을 더 밝고 평평하게 찍어 다시 올려 주세요.';render();return}
+  if(errs.length)toast(`${U.total}장 중 ${errs.length}장은 읽지 못했어요 — 빠진 쪽은 다시 올리면 채워져요`);
+  const old=BOOK[w.id];if(old&&old.__src===undefined&&!w.book){} // 저장소 파일로 된 교재는 업로드본이 우선
+  delete B.__src;const save=JSON.parse(JSON.stringify(B));
+  try{await db.doc('weeks/'+w.id).update({book:save})}catch(e){U.err='저장하지 못했어요. 다시 눌러 주세요.';render();return}
+  const cur=weeks.find(x=>x.id===w.id)||w;cur.book=save;w.book=save;BOOK[w.id]=bkFix(save);BOOK[w.id].__src=save;delete bkWarm[w.id];U.done=1;useCount('bookup');render()}
+function bkUpClick(t,w,e){
+  if(t.dataset.bkup){e.preventDefault();bkUp={files:[],busy:0,step:0,total:0,err:'',done:0};if(bkLockY==null)bkLockY=window.scrollY;bkDet=null;bkCard=null;render();return true}
+  if(t.dataset.bkupx){e.preventDefault();if(bkUp&&bkUp.busy)return true;const go=t.dataset.bkupx==='open';bkUp=null;if(go){bkOpen=true;render();window.scrollTo({top:0});const B=BOOK[w.id];if(B)bkPrewarm(w,B)}else render();return true}
+  if(t.dataset.bkuprm!=null){e.preventDefault();bkUp.files.splice(+t.dataset.bkuprm,1);render();return true}
+  if(t.dataset.bkupgo){e.preventDefault();if(bkUp&&!bkUp.busy&&bkUp.files.length)bkUpRun(w);return true}
+  return false}
 function bkPatch(){render()}
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.bkv){bkVal[t.dataset.bkv]=t.value;t.style.height='auto';t.style.height=t.scrollHeight+'px'}});
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
-  const w=weeks.find(x=>x.id===curId),B=w&&BOOK[w.id];if(!B)return;e.preventDefault();
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bkup],[data-bkupx],[data-bkupgo],[data-bkuprm],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
+  const w=weeks.find(x=>x.id===curId);if(w&&bkUpClick(t,w,e))return;const B=w&&BOOK[w.id];if(!B)return;e.preventDefault();
   if(t.dataset.bkopen){bkOpen=!bkOpen;bkDet=null;bkCard=null;render();if(bkOpen){useCount('book');bkPrewarm(w,B)}window.scrollTo({top:0});return}
   if(t.dataset.bkgo!=null){const a=$('bkp'+t.dataset.bkgo);if(a)a.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.dataset.bkw){bkDetOpen(w,t.dataset.bkw,t.dataset.m||'');return}

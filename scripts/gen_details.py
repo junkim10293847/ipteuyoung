@@ -358,25 +358,32 @@ def bk_ctx(w, B, t):
     for e, k in L:
         if ws and all(st(x) in e.lower() for x in ws):
             return {'en': e, 'ko': k}
-    return {'en': f"{bk_p(B['enText'][0][0])} (교재 {B['lesson']}과 \"{B['en']}\"의 브레인스토밍 단어 '{t}' — 이 주제에서 쓰는 말로 설명)",
-            'ko': f"{B['ko']} — {B['koText'][0].split('. ')[0]}."}
+    first = bk_p(B['enText'][0][0]) if B['enText'] and B['enText'][0] else B.get('en', '')
+    return {'en': f"{first} (교재 {B['lesson']}과 \"{B['en']}\"의 브레인스토밍 단어 '{t}' — 이 주제에서 쓰는 말로 설명)",
+            'ko': f"{B['ko']} — {(B['koText'] or [''])[0].split('. ')[0]}."}
 
 
 def book_todo(weeks):
     out = []
+    books = {}
     bdir = os.path.join(ROOT, 'data', 'book')
-    if not os.path.isdir(bdir):
-        return out
-    for fn in sorted(os.listdir(bdir)):
-        wid = fn[:-5] if fn.endswith('.json') else None
-        w = weeks.get(wid) if wid else None
+    if os.path.isdir(bdir):
+        for fn in sorted(os.listdir(bdir)):
+            if fn.endswith('.json'):
+                books[fn[:-5]] = json.load(open(os.path.join(bdir, fn), encoding='utf-8'))
+    for wid, w in weeks.items():   # 앱에서 교재 사진으로 올린 교재가 우선
+        if isinstance(w, dict) and isinstance(w.get('book'), dict):
+            books[wid] = w['book']
+    for wid, B in sorted(books.items()):
+        w = weeks.get(wid)
         if not isinstance(w, dict):
             continue
-        B = json.load(open(os.path.join(bdir, fn), encoding='utf-8'))
+        B = {'enText': [], 'dialogue': [], 'patterns': [], 'comp': [], 'koText': [''], 'keys': [], 'dkeys': [], 'brain': [], 'lesson': '', 'en': '', 'ko': '', **B}
+        B['tip'] = B.get('tip') or {'w': '', 'ex': []}
         voc = {bk_norm(v.get('t')) for s in w.get('sentences') or [] for v in s.get('vocab') or []}
         have = w.get('bookDet') or {}
         seen = set()
-        for t, m in list(B.get('keys', [])) + list(B.get('dkeys', [])) + list(B.get('brain', [])) + [[B['tip']['w'], B['tip'].get('sub', '')]]:
+        for t, m in list(B.get('keys', [])) + list(B.get('dkeys', [])) + list(B.get('brain', [])) + ([[B['tip']['w'], B['tip'].get('sub', '')]] if B['tip'].get('w') else []):
             k = bk_key(t)
             if bk_norm(t) in voc or k in seen or (have.get(k) or {}).get('usage'):
                 continue

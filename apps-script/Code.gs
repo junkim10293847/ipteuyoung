@@ -19,7 +19,7 @@
 
 const PROPS = PropertiesService.getScriptProperties();
 const ROOT_NAME = '입트영 주간 암기';
-const API_FNS = ['getWeeks', 'saveWeek', 'deleteWeek', 'checkAdmin', 'getProgress', 'saveProgress', 'aiText', 'aiJson', 'aiEnabled', 'features', 'members'];
+const API_FNS = ['getWeeks', 'saveWeek', 'deleteWeek', 'checkAdmin', 'getProgress', 'saveProgress', 'aiText', 'aiJson', 'aiVision', 'aiEnabled', 'features', 'members'];
 
 /* ---------- API ---------- */
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -179,16 +179,28 @@ function aiJson(prompt) {
   if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
   throw new Error('invalid_json');
 }
+/* 사진 읽기(교재 올리기): images = [{mime:'image/jpeg', data:'base64…'}] 최대 2장, 장당 약 1.5MB 이하 → JSON */
+function aiVision(prompt, images) {
+  const imgs = (images || []).filter(x => x && x.data && /^image\/(jpeg|png|webp)$/.test(x.mime || '')).slice(0, 2);
+  if (!imgs.length) throw new Error('no_image');
+  if (imgs.some(x => String(x.data).length > 2200000)) throw new Error('image_too_large');
+  if (!PROPS.getProperty('GEMINI_API_KEY')) throw new Error('not_granted');
+  const t = callAI_(prompt + '\n\n반드시 JSON만 출력하세요. 설명 문장이나 코드펜스 없이.', true, imgs);
+  try { return JSON.parse(t); } catch (e) {}
+  const a = t.search(/[\[{]/), b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+  if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+  throw new Error('invalid_json');
+}
 function aiEnabled() { return !!(PROPS.getProperty('GEMINI_API_KEY') || PROPS.getProperty('ANTHROPIC_API_KEY')); }
 function features() { return { ai: aiEnabled(), tts: true }; }
 
-function callAI_(prompt, json) {
+function callAI_(prompt, json, images) {
   const cache = CacheService.getScriptCache(), dk = 'ai:' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd');
   const used = +(cache.get(dk) || 0), limit = +(PROPS.getProperty('AI_DAILY_LIMIT') || 300);
   if (used >= limit) throw new Error('rate_limited');
   cache.put(dk, String(used + 1), 21600 * 4);
   prompt = String(prompt).slice(0, 60000);
-  if (PROPS.getProperty('GEMINI_API_KEY')) return gemini_(prompt, json);
+  if (PROPS.getProperty('GEMINI_API_KEY')) return gemini_(prompt, json, images);
   if (PROPS.getProperty('ANTHROPIC_API_KEY')) return claude_(prompt);
   throw new Error('not_granted');
 }
@@ -201,12 +213,12 @@ function thinkCfg_(model) {
   if (/^gemini-[3-9]/.test(model)) return { thinkingLevel: 'low' };
   return null;
 }
-function gemini_(prompt, json) {
+function gemini_(prompt, json, images) {
   const key = PROPS.getProperty('GEMINI_API_KEY');
   const fixed = String(PROPS.getProperty('GEMINI_MODEL') || '').split(',').map(x => x.trim()).filter(Boolean);
   const known = PROPS.getProperty('GEMINI_OK_MODEL');
   /* 짧은 일(첨삭·질문 답, 프롬프트 3천 자 미만)은 빠른 lite 모델부터 → 보통 2~4초. 긴 일(단어 설명 만들기)은 flash부터 */
-  const shortJob = prompt.length < 3000;
+  const shortJob = prompt.length < 3000 && !(images && images.length);
   const LITE = GEMINI_CANDIDATES.filter(m => /lite/.test(m)), FULL = GEMINI_CANDIDATES.filter(m => !/lite/.test(m));
   const list = (shortJob ? fixed.concat(LITE, [known], FULL) : fixed.concat([known], FULL, LITE)).filter((x, i, a) => x && a.indexOf(x) === i);
   let lastErr = 'upstream_error';
@@ -220,7 +232,7 @@ function gemini_(prompt, json) {
       try {
         res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
           method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-          payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: gc })
+          payload: JSON.stringify({ contents: [{ role: 'user', parts: (images || []).map(x => ({ inline_data: { mime_type: x.mime, data: x.data } })).concat([{ text: prompt }]) }], generationConfig: gc })
         });
       } catch (e) { res = null; lastErr = 'upstream_error: ' + e; break; }
       code = res.getResponseCode();
