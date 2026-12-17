@@ -2240,6 +2240,16 @@ function bkUpClick(t,w,e){
   if(t.dataset.bkuprm!=null){e.preventDefault();bkUp.files.splice(+t.dataset.bkuprm,1);render();return true}
   if(t.dataset.bkupgo){e.preventDefault();if(bkUp&&!bkUp.busy&&bkUp.files.length)bkUpRun(w);return true}
   return false}
+/* 창 안에서 글을 쓸 때: 휴대폰 키보드가 올라오면 창을 키보드 위 보이는 곳에 맞추고, 쓰는 칸을 창 가운데로 */
+(function(){const vv=window.visualViewport,R=document.documentElement.style;if(!vv)return;
+  const set=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));R.setProperty('--kb',kb+'px');R.setProperty('--vvh',Math.round(vv.height)+'px');document.documentElement.classList.toggle('kb-up',kb>80)};
+  vv.addEventListener('resize',set);vv.addEventListener('scroll',set);set()})();
+function bkShowField(t){const sh=t&&t.closest&&t.closest('.bk-sheet');if(!sh)return;
+  const a=t.getBoundingClientRect(),b=sh.getBoundingClientRect(),vv=window.visualViewport,vb=vv?vv.height+vv.offsetTop:innerHeight,head=(sh.querySelector('.bk-sh-h')||{}).offsetHeight||0;
+  const top=b.top+head,bot=Math.min(b.bottom,vb),want=top+(bot-top)*.42;if(a.top<top+8||a.bottom>bot-8)sh.scrollTop+=a.top+a.height/2-want}
+document.addEventListener('focusin',e=>{const t=e.target;if(!t||!/^(TEXTAREA|INPUT)$/.test(t.tagName)||!t.closest('.bk-sheet'))return;[60,350,700].forEach(ms=>setTimeout(()=>{if(document.activeElement===t)bkShowField(t)},ms))});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='TEXTAREA'&&t.closest&&t.closest('.bk-sheet'))bkShowField(t)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.bk-sheet .acts .write');if(!b)return;setTimeout(()=>{const ta=document.querySelector('#bkCardSlot textarea');if(ta)bkShowField(ta)},120)});
 function bkPatch(){render()}
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.bkv){bkVal[t.dataset.bkv]=t.value;t.style.height='auto';t.style.height=t.scrollHeight+'px'}});
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bkup],[data-bkupx],[data-bkupgo],[data-bkuprm],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
