@@ -349,7 +349,7 @@ function celebrateWeek(w){
   document.body.appendChild(ov);
   try{if(navigator.vibrate)navigator.vibrate([60,60,60,60,120])}catch(_){}
   setTimeout(()=>{try{const n='praise-week.mp3',t='Congratulations! You memorized the whole passage. Amazing work!';
-    if(window.__ixHas&&window.__ixHas(n)){const a=new Audio('audio/'+n);a.play().catch(()=>ttsSpeak(t,1))}else ttsSpeak(t,1)}catch(_){}},500);
+    if(window.__ixHas&&window.__ixHas(n)){const a=new Audio('audio/'+n);playEl(a).catch(()=>ttsSpeak(t,1))}else ttsSpeak(t,1)}catch(_){}},500);
   const close=()=>{ov.classList.add('out');setTimeout(()=>ov.remove(),300)};
   ov.addEventListener('click',e=>{if(e.target.id==='wkClose'||e.target===ov)close();
     if(e.target.id==='wkListen'){close();setTimeout(()=>{const bx=$('psBox');if(bx){bx.open=true;bx.scrollIntoView({block:'start',behavior:'smooth'})}const lb=$('longBtn');if(lb)lb.click()},350)}});
@@ -719,7 +719,7 @@ function sayPraise(kind){
   const n=kind==='fire'?'praise-fire.mp3':kind==='close'?'praise-close.mp3':'praise-'+(1+Math.floor(Math.random()*8))+'.mp3';
   const txt=kind==='fire'?"Wow, you're on fire!":kind==='close'?'So close! Almost perfect!':PRAISE_T[+n.match(/\d+/)[0]-1];
   setTimeout(()=>{try{
-    if(window.__ixHas&&window.__ixHas(n)){const a=new Audio('audio/'+n);a.volume=1;a.play().catch(()=>ttsSpeak(txt,1))}else ttsSpeak(txt,1);
+    if(window.__ixHas&&window.__ixHas(n)){const a=new Audio('audio/'+n);a.volume=1;playEl(a).catch(()=>ttsSpeak(txt,1))}else ttsSpeak(txt,1);
   }catch(_){}},380);
   return txt}
 function cheer(box,kind){
@@ -1950,6 +1950,17 @@ function pickVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>/en-US/
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 let token=0;
 const player=new Audio(); player.preload='auto';
+/* 휴대폰은 소리를 한동안 안 내다가 처음 낼 때 스피커가 서서히 켜져 첫 소리가 작게 들림(앞부분 무음을 잘라 둔 음성일수록 심함).
+   그래서 잠시 쉬었다가 재생할 때는 0.3초 무음을 먼저 흘려 스피커를 깨운 뒤 재생 */
+const SIL_URL=(()=>{try{const sr=8000,n=Math.round(sr*.3),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}catch(_){return ''}})();
+let audLast=0;const silEl=new Audio();silEl.preload='auto';if(SIL_URL)silEl.src=SIL_URL;
+const audMark=()=>{audLast=Date.now()};['playing','ended','pause','timeupdate'].forEach(ev=>player.addEventListener(ev,audMark));
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function wakeAudio(){if(!SIL_URL||IOS||Date.now()-audLast<2500)return Promise.resolve();audMark();
+  return new Promise(r=>{let ok=false;const end=()=>{if(ok)return;ok=true;silEl.onended=null;audMark();r()};setTimeout(end,550);silEl.onended=end;try{silEl.currentTime=0;const p=silEl.play();if(p&&p.catch)p.catch(end)}catch(_){end()}})}
+async function playEl(a){await wakeAudio();['playing','ended','timeupdate'].forEach(ev=>a.addEventListener(ev,audMark));return a.play()}
 let warned=false;
 function warnNoAudio(){if(warned)return;warned=true;}
 function ttsSpeak(text,rate){return new Promise(res=>{
@@ -1957,6 +1968,7 @@ function ttsSpeak(text,rate){return new Promise(res=>{
   try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=rate;u.onend=res;u.onerror=()=>{warnNoAudio();res()};speechSynthesis.speak(u)}catch(e){warnNoAudio();res()}
 })}
 async function playUrl(url,rate){const nm=String(url||'').split('/').pop().split('?')[0],off=((window.__lead||{})[nm]|0)/100;url=await window.__resolveAudio(url);if(!url)return false;if(off>0)url+='#t='+off;   /* 녹음 앞쪽 무음은 건너뛰고 바로 시작 */
+await wakeAudio();
 return new Promise(res=>{
   let done=false,started=false;const fin=ok=>{if(done)return;done=true;player.onended=player.onerror=player.onpause=player.onplaying=null;res(ok)};
   player.onplaying=()=>{started=true};
