@@ -32,3 +32,15 @@
 3. **모두 통과해야만** `main`에 합쳐져 실제 사이트가 바뀝니다. 하나라도 실패하면 사이트는 예전 버전 그대로입니다.
 4. 음성·설명 자동 생성 작업은 지금처럼 `main`에 바로 저장합니다(자료만 바뀌고 앱 코드는 안 바뀜).
 5. 점검 결과는 GitHub Actions의 각 실행 화면 요약(Summary)에서 ✅/❌로 볼 수 있습니다.
+
+## Firestore로 데이터 옮기기 (선택)
+
+주차·진도를 Apps Script(드라이브 파일) 대신 Firestore에 두면 저장·불러오기가 빨라지고, 다른 기기의 변경이 바로 보입니다. AI(첨삭·설명·사진 읽기)는 그대로 Apps Script를 씁니다.
+
+1. Firebase 콘솔에서 프로젝트 만들기 → **Firestore Database** 만들기(위치 `asia-northeast3` 서울) → **Authentication → 로그인 방법 → 익명** 켜기
+2. Firestore → **규칙** 탭에 저장소의 `firestore.rules` 내용을 붙여 넣고 게시
+3. ⚙ 프로젝트 설정 → 내 앱 → 웹(</>) 앱 추가 → `firebaseConfig` 값을 `firebase-config.js`의 `null` 자리에 붙여 넣기 (비밀 값 아님)
+4. ⚙ 프로젝트 설정 → 서비스 계정 → **새 비공개 키 생성** → 받은 JSON 파일 내용 전체를 GitHub 저장소 Settings → Secrets → Actions에 `FIREBASE_SERVICE_ACCOUNT`로 저장 (이건 비밀 — 저장소에 올리지 않기)
+5. Actions 탭 → **Firestore로 옮기기 (한 번)** → Run workflow
+
+옮기기 전까지는 앱이 저절로 예전 서버를 계속 씁니다. 진도는 각자 앱을 열 때 자동으로 옮겨집니다.

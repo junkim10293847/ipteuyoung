@@ -15,11 +15,17 @@ concurrency:
 jobs:
   details:
     runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}   # 있으면 주차를 Firestore에서 읽고 씀
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
+      - name: Firestore 연결 도구 (Firestore로 옮긴 뒤에만)
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: pip install -q google-cloud-firestore
+
       - run: python scripts/gen_details.py 2>&1 | tee /tmp/details.log
       - name: 기록 남기기 (최근 실행 결과)
         if: always()

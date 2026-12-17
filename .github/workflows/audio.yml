@@ -20,6 +20,8 @@ concurrency:
 jobs:
   audio:
     runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}   # 있으면 주차를 Firestore에서 읽고 씀
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +29,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Firestore 연결 도구 (Firestore로 옮긴 뒤에만)
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: pip install -q google-cloud-firestore
 
       - name: 처음 올린 음성 묶음(audio.zip) 풀기
         id: unzip

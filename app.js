@@ -27,6 +27,11 @@
   window.__features={ai:false,tts:true};
   const aiP=run('features').then(f=>{window.__features={...window.__features,...(f||{}),tts:true};return !!(f&&f.ai)}).catch(()=>false);
   let adminPw='';try{adminPw=localStorage.getItem('adminPw')||''}catch(e){}
+  /* Firestore 저장층: config.js에 firebase 설정이 있으면 주차·진도를 Firestore에서 실시간으로 (없거나 아직 옮기기 전이면 지금처럼 Apps Script) */
+  const FSCFG=(window.APP_CONFIG||{}).firebase,FSV=(()=>{try{return new URL(document.currentScript.src).searchParams.get('v')||''}catch(_){return ''}})();
+  let FS=null,fsOn=false,fsOnSet;const fsOnP=new Promise(z=>fsOnSet=z);window.__dataSrc='server';
+  const fsP=FSCFG&&FSCFG.projectId?import('./fsdata.js?v='+FSV).then(m=>m.init(FSCFG)).then(x=>(FS=x)).catch(e=>{console.warn('[firestore] 꺼짐',e);fsOnSet(false);return null}):(fsOnSet(false),Promise.resolve(null));
+  const fsUse=async()=>(await fsOnP)&&FS;
 
   /* 음성 목록(audio/index.json): GitHub Actions가 새 음성을 만들 때마다 갱신 */
   let ix=new Set();window.__ixHas=n=>ix.has(n);
@@ -80,18 +85,20 @@
       }
     }
   }
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&loadedOnce)refresh()});
-  function poll(){if(pollT)return;pollT=setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000)}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&loadedOnce&&!fsOn)refresh()});
+  function poll(){if(pollT||fsOn)return;pollT=setInterval(()=>{if(document.visibilityState==='visible'&&!fsOn)refresh()},60000)}
   function docRef(path){
     const p=path.split('/');
     if(p[0]==='weeks'){const id=p[1];return{
-      get:async()=>{await refresh(true);return{exists:!!cache[id],data:()=>cache[id]}},
-      set:async d=>{await run('saveWeek',id,d,false);cache[id]=attach({[id]:d})[id];emit()},
-      update:async d=>{await run('saveWeek',id,d,true);cache[id]=attach({[id]:{...cache[id],...d}})[id];emit()},
-      delete:async()=>{await run('deleteWeek',id,adminPw);delete cache[id];emit()}}}
+      get:async()=>{const fs=await fsUse();if(fs){const v=await fs.getWeek(id);if(v)cache[id]=attach({[id]:v})[id];return{exists:!!v,data:()=>cache[id]}}await refresh(true);return{exists:!!cache[id],data:()=>cache[id]}},
+      set:async d=>{const fs=await fsUse();if(fs){if(!/^\d{4}-\d{2}-\d{2}$/.test(id))throw{code:'invalid_argument',message:'bad_id'};await fs.setWeek(id,d)}else await run('saveWeek',id,d,false);cache[id]=attach({[id]:d})[id];emit()},
+      update:async d=>{const fs=await fsUse();if(fs)await fs.updateWeek(id,d).catch(e=>{throw{code:'upstream_error',message:String(e&&e.code||e)}});else await run('saveWeek',id,d,true);cache[id]=attach({[id]:{...cache[id],...d}})[id];emit()},
+      delete:async()=>{const fs=await fsUse();if(fs){if(!(await run('checkAdmin',adminPw).catch(()=>false)))throw{code:'invalid_argument',message:'not_admin'};await fs.delWeek(id)}else await run('deleteWeek',id,adminPw);delete cache[id];emit()}}}
     const key=p[p.length-1];
-    return{get:async()=>{const r=await run('getProgress',key);return{exists:r.exists,data:()=>r.data}},
-      set:d=>run('saveProgress',key,d),update:d=>run('saveProgress',key,d),delete:async()=>{}};
+    /* 진도: Firestore에 없으면 예전 서버(Apps Script)에서 한 번 가져와 옮겨 둠 */
+    return{get:async()=>{const fs=await fsUse();if(fs){let d=await fs.getProg(key);if(!d){const r=await run('getProgress',key).catch(()=>null);if(r&&r.exists){d=r.data;fs.setProg(key,d).catch(()=>{})}}return{exists:!!d,data:()=>d}}
+        const r=await run('getProgress',key);return{exists:r.exists,data:()=>r.data}},
+      set:async d=>{const fs=await fsUse();return fs?fs.setProg(key,d):run('saveProgress',key,d)},update:async d=>{const fs=await fsUse();return fs?fs.setProg(key,d):run('saveProgress',key,d)},delete:async()=>{}};
   }
   const db={doc:docRef,collection:path=>({doc:id=>docRef(path+'/'+id),orderBy(){return this},
     onSnapshot(next,err){listeners.push({next,err});
@@ -101,7 +108,13 @@
          최신 내용은 아래 refresh()가 서버에서 받아 바꿔 끼움 */
       if(!lastSig)Promise.all([fetch('data/weeks.json?t='+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null),loadIndex()]).then(([wk])=>{
         if(!wk||!Object.keys(wk).length||lastSig)return;const nx=attach(wk),sg=JSON.stringify(nx);cache=nx;lastSig=sg;loadedOnce=true;emitSafe()}).catch(()=>{});
-      refresh();poll();return()=>{}}})};
+      fsP.then(fs=>{if(!fs){refresh();poll();return}let first=true;
+        fs.weeksListen((all,n)=>{
+          if(!n){if(first){first=false;fsOnSet(false);refresh();poll()}return}          // 아직 옮기기 전 → 예전 서버
+          if(!fsOn){fsOn=true;window.__dataSrc='firestore';clearInterval(pollT);fsOnSet(true)}first=false;
+          loadIndex().then(()=>{loadedOnce=true;const nx=attach(all),sg=JSON.stringify(nx);if(sg===lastSig)return;lastSig=sg;cache=nx;try{localStorage.setItem('weeksCache',sg)}catch(_){};emitSafe()})},
+          e=>{console.warn('[firestore] 주차 실시간 연결 오류',e);if(first){first=false;fsOnSet(false);refresh();poll()}});
+      });return()=>{}}})};
 
   /* AI: Apps Script에 넣어 둔 Gemini 무료 키로 답함 */
   const flat=i=>typeof i==='string'?i:i.map(m=>(m.role==='assistant'?'[이전 답변] ':'')+m.content).join('\n\n');
@@ -115,6 +128,12 @@
   sample.json=async(input,opts={})=>prio(opts,()=>run('aiJson',flat(input)));
   sample.vision=async(prompt,images,opts={})=>prio(opts,()=>run('aiVision',prompt,images));
 
+  /* 회원 현황: Firestore면 진도 문서를 직접 모아 계산 (관리자 비밀번호 확인은 그대로 서버) */
+  async function membersList(pw){const fs=await fsUse();if(!fs)return run('members',pw);
+    if(!(await run('checkAdmin',pw).catch(()=>false)))throw{code:'invalid_argument',message:'not_admin'};
+    return (await fs.listProg()).map(d=>{const done={};Object.keys(d.done||{}).forEach(w=>{done[w]=Object.keys(d.done[w]||{}).filter(k=>d.done[w][k]).length});
+      let writes=0;Object.keys(d.weak||{}).forEach(w=>Object.keys(d.weak[w]||{}).forEach(i=>{writes+=(d.weak[w][i]||{}).n||0}));
+      return{nick:d.nick||'',updated:d.updated||0,done,writes,tests:Object.keys(d.tests||{}).reduce((a,w)=>a+(d.tests[w]||[]).length,0),use:d.use||{}}}).sort((a,b)=>b.updated-a.updated)}
   const user={isOwner:async()=>adminPw?!!(await run('checkAdmin',adminPw).catch(()=>false)):false,id:async()=>'m',can:async()=>true,profiles:async()=>({})};
   window.claude={use:async n=>n==='db'?db:n==='user'?user:n==='sample'?sample:null};
   /* 음성 미리 받아 두기: 주차를 열면 문장 음성을 조용히 받아 메모리에 두고, 듣기를 누르면 바로 재생 */
@@ -142,7 +161,7 @@
       if(!mp.hidden){mp.hidden=true;return}
       mp.hidden=false;mp.innerHTML='<p class="load">불러오는 중…</p>';
       try{
-        const list=await run('members',adminPw),wk=(window.__weekTitles||{});
+        const list=await membersList(adminPw),wk=(window.__weekTitles||{});
         const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
         const e=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
         mp.innerHTML=`<h2>👥 회원 현황 <small>${list.length}명</small></h2><ol class="mem">${list.map(m=>{

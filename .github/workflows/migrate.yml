@@ -1,0 +1,23 @@
+name: Firestore로 옮기기 (한 번)
+
+# Actions 탭 → 'Firestore로 옮기기 (한 번)' → Run workflow
+# 예전 서버(Apps Script·드라이브)의 주차를 Firestore로 복사합니다. 이미 있는 주차는 더 최근 것만 덮어씀 → 여러 번 눌러도 안전
+# 진도(닉네임별 기록)는 각자 앱을 열 때 자동으로 옮겨집니다.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q google-cloud-firestore
+      - run: python scripts/migrate_fs.py

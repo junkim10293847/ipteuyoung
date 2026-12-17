@@ -13,6 +13,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 MAX_PER_RUN = int(os.environ.get('MAX_DETAILS', '40'))   # 한 번에 최대 개수 (AI 하루 한도 보호)
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import store  # noqa: E402
+
+
 def api_url():
     src = open(os.path.join(ROOT, 'config.js'), encoding='utf-8').read()
     m = re.search(r'api\s*:\s*["\']([^"\']+)["\']', src)
@@ -21,6 +25,8 @@ def api_url():
 
 def call(url, fn, *args, timeout=150):
     """서버 호출. 주차 목록은 GET(앱 음성 생성과 같은 방식), 나머지는 POST. 구글 서버가 잠깐 오류를 내면 다시 시도"""
+    if store.enabled() and fn in ('getWeeks', 'saveWeek'):   # 주차는 Firestore, AI는 그대로 Apps Script
+        return store.get_weeks() if fn == 'getWeeks' else store.save_week(*args)
     last = None
     for t in range(3):
         try:

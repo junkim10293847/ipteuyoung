@@ -35,6 +35,10 @@ def api_url():
 def get_weeks(url):
     if os.environ.get('WEEKS_JSON'):
         return json.load(open(os.environ['WEEKS_JSON'], encoding='utf-8'))
+    if os.environ.get('FIREBASE_SERVICE_ACCOUNT', '').strip():   # Firestore로 옮긴 뒤
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import store
+        return store.get_weeks()
     req = urllib.request.Request(url + ('&' if '?' in url else '?') + 'fn=getWeeks', headers={'User-Agent': 'ipteuyoung-audio'})
     import time
     last = None
