@@ -1,5 +1,5 @@
 """Kokoro(오픈소스, 무료) 음성 합성 — misaki(Kokoro 공식 발음 변환, 없으면 espeak-ng)로 발음기호를 만든 뒤 ONNX 모델로 읽음"""
-import json, os, re, subprocess, wave
+import json, os, re, subprocess, sys, wave
 import numpy as np
 import onnxruntime as rt
 
@@ -119,3 +119,9 @@ def save_mp3(audio, path, kbps=48):
     af = 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.06,adelay=220:all=1,highpass=f=70,deesser=i=0.6:m=0.6:f=0.5,lowpass=f=8500,alimiter=limit=0.89:level=false,apad=pad_dur=0.25'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', af, '-b:a', f'{kbps}k', '-ac', '1', path], check=True)
     os.remove(wav)
+    try:  # 휴대폰에서 작게 들리지 않게 크기 맞추기 (-16 LUFS)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from normalize_audio import normalize
+        normalize(path)
+    except Exception as e:
+        print('크기 맞추기 건너뜀:', e)
