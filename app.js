@@ -1956,7 +1956,7 @@ function ttsSpeak(text,rate){return new Promise(res=>{
   if(!('speechSynthesis' in window)){warnNoAudio();return res()}
   try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=rate;u.onend=res;u.onerror=()=>{warnNoAudio();res()};speechSynthesis.speak(u)}catch(e){warnNoAudio();res()}
 })}
-async function playUrl(url,rate){const nm=String(url||'').split('/').pop().split('?')[0],off=((window.__lead||{})[nm]|0)/100;url=await window.__resolveAudio(url);if(!url)return false;if(off>0)url+='#t='+off;   /* 녹음 앞쪽 무음은 건너뛰고 바로 시작 */
+async function playUrl(url,rate){const nm=String(url||'').split('/').pop().split('?')[0],off=Math.max(0,((window.__lead||{})[nm]|0)/100-0.22);url=await window.__resolveAudio(url);if(!url)return false;if(off>0)url+='#t='+off.toFixed(2);   /* 녹음 앞쪽 무음은 건너뛰되 0.22초는 남김 — 휴대폰 스피커가 깨어나는 동안 첫 단어가 작게 들리지 않게 */
 return new Promise(res=>{
   let done=false,started=false;const fin=ok=>{if(done)return;done=true;player.onended=player.onerror=player.onpause=player.onplaying=null;res(ok)};
   player.onplaying=()=>{started=true};
