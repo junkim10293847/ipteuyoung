@@ -2174,6 +2174,8 @@ function bkCardSheetHtml(w){if(bkCard==null)return '';const ids=bkSentIdx(w),n=i
   return `<div class="bk-shade" data-bkcx="1"></div><div class="bk-sheet bk-csheet" role="dialog" aria-label="문장 ${n+1} 카드">
     <div class="bk-sh-h">${nav(-1,'이전 문장','‹')}<div class="bk-sh-t"><b>문장 ${n+1} <small>/ ${ids.length}</small></b><span>한글을 보고 영어로 말해 보세요</span></div>${nav(1,'다음 문장','›')}<button type="button" class="bk-x" data-bkcx="1" aria-label="닫기">✕</button></div>
     <ol class="bk-cslot" id="bkCardSlot"></ol></div>`}
+/* 문장 카드 창을 열고 닫을 때 그 카드의 단어·숙어와 '자세히'는 접어 둠 (다시 들어가면 항상 닫힌 상태) */
+function bkVocClose(i){if(i==null)return;openVoc.delete(i);[...openDet].forEach(k=>{if(+String(k).split('-')[0]===i)openDet.delete(k)})}
 function bkCardMount(){if(bkCard==null||!bkOpen)return;const m=$('main');if(!m)return;const slot=m.querySelector('#bkCardSlot'),c=m.querySelector('#list>#c'+bkCard);if(slot&&c&&c.parentNode!==slot){slot.innerHTML='';slot.appendChild(c)}}
 /* 창이 떠 있는 동안 뒤 교재 화면 위치를 고정하고, 닫으면 보던 자리 그대로 */
 let bkLockY=null;
@@ -2265,8 +2267,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.bkopen){bkOpen=!bkOpen;bkDet=null;bkCard=null;render();if(bkOpen){useCount('book');bkPrewarm(w,B)}window.scrollTo({top:0});return}
   if(t.dataset.bkgo!=null){const a=$('bkp'+t.dataset.bkgo);if(a)a.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.dataset.bkw){bkDetOpen(w,t.dataset.bkw,t.dataset.m||'');return}
-  if(t.dataset.bkcard!=null){if(bkLockY==null)bkLockY=window.scrollY;bkCard=+t.dataset.bkcard;bkDet=null;render();return}
-  if(t.dataset.bkcx){bkCard=null;render();return}
+  if(t.dataset.bkcard!=null){if(bkLockY==null)bkLockY=window.scrollY;bkCard=+t.dataset.bkcard;bkDet=null;bkVocClose(bkCard);render();return}
+  if(t.dataset.bkcx){bkVocClose(bkCard);bkCard=null;render();return}
   if(t.dataset.bkx){bkDet=null;render();return}
   if(t.dataset.bkko!=null){t.classList.toggle('open');return}
   if(t.dataset.bkansw){t.classList.toggle('open');return}
@@ -3293,14 +3295,14 @@ function keepScroll(fn){let a=topAnchor();const lc=window.__lastCard,el=lc&&Date
   fn();scrollToAnchor(a)}
 function saveUi(){if(!loaded||!curId)return;try{
   if(mock){const ta=$('mockIn');if(ta&&!mock.res)mock.ans[mock.pos]=ta.value}
-  try{const mn=$('main');if(mn&&mn.querySelector('li.card'))localStorage.setItem('uiSnap',JSON.stringify({main:mn.innerHTML,cls:mn.className,week:($('weekRow')||{}).innerHTML||'',y:Math.round(scrollY)}))}catch(_){}
+  try{const mn=$('main');if(mn&&mn.querySelector('li.card'))localStorage.setItem('uiSnap',JSON.stringify({main:mn.innerHTML.replace(/(<details class="voc"[^>]*?) open=""/g,'$1'),cls:mn.className,week:($('weekRow')||{}).innerHTML||'',y:Math.round(scrollY)}))}catch(_){}
   const bko=typeof bkOpen!=='undefined'&&bkOpen;localStorage.setItem(UI_KEY,JSON.stringify({at:Date.now(),curId,view,a:bko?bkAnchor():topAnchor(),bk:bko?{open:1,card:bkCard}:null,wo:[...writeOpen].filter(i=>{const d=writeDraft[curId+'|'+i];return d&&d.trim()&&!(writeRes[curId+'|'+i]||{}).perfect}),wd:writeDraft,to:toolOpen,mock,seqPos,seqAns,vo:[...openVoc],wbv:wbView}))}catch(_){}}
 function restoreUi(){try{const u=JSON.parse(localStorage.getItem(UI_KEY)||'null');
   if(!u||Date.now()-u.at>7*864e5||!weeks.find(w=>w.id===u.curId))return false;   /* 일주일 안에 다시 열면 떠났던 자리 그대로 */
   uiSaved=u;curId=u.curId;view=u.view||view;wbView=!!u.wbv;
   if(u.bk&&u.bk.open){bkOpen=true;bkCard=null;bkPendA=u.a}
   Object.assign(writeDraft,u.wd||{});(u.wo||[]).forEach(i=>{const d=writeDraft[u.curId+'|'+i];if(d&&d.trim())writeOpen.add(i)});Object.assign(toolOpen,u.to||{});
-  if(u.mock&&u.mock.wid===curId)mock=u.mock;seqPos=u.seqPos||0;Object.assign(seqAns,u.seqAns||{});(u.vo||[]).forEach(i=>openVoc.add(i));
+  if(u.mock&&u.mock.wid===curId)mock=u.mock;seqPos=u.seqPos||0;Object.assign(seqAns,u.seqAns||{});/* 단어·숙어 창은 다시 열면 항상 닫힌 채로 */
   return true}catch(_){return false}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveUi()});
 window.addEventListener('pagehide',saveUi);
