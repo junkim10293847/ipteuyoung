@@ -674,6 +674,7 @@ function patchCardState(w,i){
   const en=c.querySelector('.en');if(en)en.innerHTML=wordsHtml(w.sentences[i].en,i);
   const tl=c.querySelector('.ttl'),T=ttlOf(w,i);if(tl&&T)tl.outerHTML=ttlHtml(T,i);
   const hb=c.querySelector('.hideen');if(hb){hb.setAttribute('aria-pressed',hid);hb.textContent=hid?'영어 보기':'영어 가리기'}
+  const we=c.querySelector('.wr-en');if(we)we.hidden=hid;   /* 쓰는 칸 바로 위에도 영어를 보여 줘 키보드가 올라와도 보고 쓸 수 있게 */
   const mb=c.querySelector('.mark');if(mb){mb.setAttribute('aria-pressed',!!dn[i]);mb.textContent=dn[i]?'✓ 외움':'☐ 외움'}
   const e=weakOf(w.id,i),ob=c.querySelector('.wbadge');
   if(e){const sm=c.querySelector('details.voc>summary'),t=document.createElement('div');t.innerHTML=wbadgeHtml(e,!!sm);const nb=t.firstChild;if(ob)ob.replaceWith(nb);else if(sm)sm.appendChild(nb);else{const ko=c.querySelector('.ko');if(ko)ko.after(nb)}}
@@ -758,6 +759,7 @@ function writeHtml(w,i){
   const key=curId+'|'+i, r=writeRes[key];
   return `<div class="wr"><button type="button" class="wr-x" data-i="${i}" aria-label="쓰기 닫기" title="닫기">✕</button>
     ${false&&!r?`<div class="wr-ko dict"><span>🎧</span>▶ 듣기·천천히로 몇 번이든 듣고, <b>들리는 대로</b> 받아쓰세요. 모르는 곳은 비워도 돼요.</div>`:`<div class="wr-ko"><span>한글</span>${(T=>T&&T.ko?`<b class="ttl-k">${esc(T.ko)}</b> · `:'')(ttlOf(w,i))}${esc(w.sentences[i].ko||'(해석 없음)')}</div>`}
+    <div class="wr-ko wr-en"${hiddenEn.has(i)?' hidden':''}><span>영어</span>${(T=>T&&T.en?`<b>${esc(T.en)}</b> · `:'')(ttlOf(w,i))}${esc(w.sentences[i].en||'')}</div>
     <textarea id="wr-${i}" data-i="${i}" rows="2" placeholder="${false?'들리는 대로 영어로 받아쓰기':'뜻을 떠올리며 영어 문장을 써 보세요 (키보드 마이크로 말해도 됩니다)'}" autocapitalize="sentences" spellcheck="false">${esc(writeDraft[key]||'')}</textarea>
     ${r?`<div class="wr-res${r.perfect?' perfect':r.almost?' almost':''}"><div class="wr-score"><b>${r.perfect?'완벽해요! 🎉':r.almost?'거의 완벽! 단어는 모두 맞았어요 👍':`정확도 ${r.score}%`}</b>${r.perfect?'✓ 외움으로 표시했어요':r.almost?`<span class="al-note">쉼표 ${r.cmiss?r.cmiss+'곳 빠짐':''}${r.cmiss&&r.cbad?', ':''}${r.cbad?r.cbad+'곳 더 씀(빨간 줄 쉼표는 빼야 해요)':''} — 표시된 자리만 고치면 완벽이에요</span>`:[r.spell?`철자 틀림 ${r.spell}`:'',r.sub?`다른 단어 ${r.sub}`:'',r.miss?`빠진 단어 ${r.miss}`:'',r.bad?`더 쓴 단어 ${r.bad}`:'',r.cmiss?`쉼표 빠짐 ${r.cmiss}`:'',r.cbad?`쉼표 더 씀 ${r.cbad}`:''].filter(Boolean).map(x=>' · '+x).join('')}</div>
       ${diffHtml(r)}
