@@ -1,0 +1,50 @@
+/* 배포 전 화면 모양 점검 — 고친 곳 때문에 '기존에 잘 되던 화면'이 깨지지 않았는지
+   좁은 화면(폴드 바깥 373) · 일반(412) · 넓은 화면(820) × 보통 글씨 · 큰 글씨(휴대폰 글자 크기 키움) × 키보드 내림·올림 에서
+   - 버튼 글씨가 버튼 가운데에 있는지(위·아래로 밀리지 않았는지), 버튼 밖으로 삐져나가지 않는지
+   - 제목이 한 글자씩 세로로 쪼개지지 않는지
+   - 화면이 옆으로 밀리지 않는지(가로 넘침)
+   실행: node tests/layout.js [포트]  — 하나라도 깨지면 종료 코드 1 → 사이트에 올리지 않음 */
+const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
+const ROOT=path.join(__dirname,'..');const PORT=process.argv[2]||8765;
+const weeks=JSON.parse(fs.readFileSync(path.join(ROOT,'data/weeks.json'),'utf8'));
+const WID=Object.keys(weeks).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().pop();
+const hasBook=fs.existsSync(path.join(ROOT,'data/book/'+WID+'.json'))||!!weeks[WID].book;
+let failed=0;const out=[];
+const check=async(pg,tag)=>{
+  const r=await pg.evaluate(()=>{const bad=[];
+    const vis=e=>{const s=getComputedStyle(e);const b=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&b.width>0&&b.height>0};
+    document.querySelectorAll('#main .acts button, .bk-sheet .acts button').forEach(b=>{if(!vis(b))return;
+      const R=document.createRange();R.selectNodeContents(b);const t=[...R.getClientRects()].filter(x=>x.width>0);if(!t.length)return;
+      const br=b.getBoundingClientRect(),top=Math.min(...t.map(x=>x.top)),bot=Math.max(...t.map(x=>x.bottom));
+      const dy=Math.round(((top+bot)/2)-((br.top+br.bottom)/2));
+      if(Math.abs(dy)>4||top<br.top-1||bot>br.bottom+1)bad.push(`버튼 '${b.textContent.trim()}' 글씨가 ${dy>0?'아래':'위'}로 ${Math.abs(dy)}px 치우침`)
+      const l=Math.min(...t.map(x=>x.left)),rr=Math.max(...t.map(x=>x.right));if(l<br.left-1||rr>br.right+1)bad.push(`버튼 '${b.textContent.trim()}' 글씨가 버튼 밖으로 잘림`);
+      if(/^(닫기|Close)$/.test(b.textContent.trim())&&b.closest('.card')&&b.closest('.card').querySelector('.wr'))bad.push('써보기 중인데 숨겨야 할 닫기 버튼이 보임')});
+    const bt=document.getElementById('brandT');if(bt&&vis(bt)){const lh=parseFloat(getComputedStyle(bt).lineHeight)||40;if(bt.getBoundingClientRect().height>lh*2.2)bad.push('제목이 여러 줄로 쪼개짐')}
+    if(document.documentElement.scrollWidth>innerWidth+1)bad.push(`화면이 옆으로 ${document.documentElement.scrollWidth-innerWidth}px 넘침`);
+    return bad});
+  if(r.length){failed++;out.push(`❌ ${tag}: ${[...new Set(r)].join(' / ')}`)}else out.push(`✅ ${tag}`)};
+(async()=>{const b=await chromium.launch();
+  for(const W of [373,412,820])for(const big of [false,true]){
+    const ctx=await b.newContext({viewport:{width:W,height:860},hasTouch:true,isMobile:W<700});const pg=await ctx.newPage();
+    await pg.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,body:''}));await pg.route(/\.mp3(\?|$)/,r=>r.fulfill({status:404,body:''}));
+    await pg.route(/script\.google/,async r=>{let body={};try{body=JSON.parse(r.request().postData()||'{}')}catch(_){}const fn=body.fn;let res=true;
+      if(fn==='getWeeks')res=weeks;else if(fn==='getProgress')res={exists:false};else if(fn==='features')res={ai:true,tts:true};r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({res})})});
+    await pg.goto(`http://localhost:${PORT}/index.html`);await pg.waitForTimeout(1800);
+    if(await pg.isVisible('#gate')){await pg.fill('#gate input','홍길동');await pg.press('#gate input','Enter');await pg.waitForTimeout(1200)}
+    if(big)await pg.addStyleTag({content:'html{font-size:21px!important}'});   /* 휴대폰 '글자 크기 크게' 흉내 */
+    await pg.evaluate(w=>{curId=w;full()},WID);await pg.waitForTimeout(700);
+    const tag=`${W}px${big?' 큰 글씨':''}`;
+    await check(pg,`${tag} 카드`);
+    await pg.click('#list li.card .acts .write').catch(()=>{});await pg.waitForTimeout(300);await check(pg,`${tag} 카드 써보기`);
+    await pg.evaluate(()=>document.documentElement.classList.add('kb-up'));await pg.waitForTimeout(150);await check(pg,`${tag} 카드 써보기·키보드`);
+    await pg.evaluate(()=>document.documentElement.classList.remove('kb-up'));
+    if(hasBook){
+      await pg.evaluate(()=>{const x=document.querySelector('.wr-x');if(x)x.click()});await pg.waitForTimeout(200);
+      const op=await pg.$('.bk-open');if(op){await op.click();await pg.waitForTimeout(400);await check(pg,`${tag} 교재`);
+        const s=await pg.$('.bk-ks');if(s){await pg.evaluate(()=>document.getElementById('bkp1').scrollIntoView());await s.click();await pg.waitForTimeout(400);
+          await check(pg,`${tag} 문장 카드 창`);
+          await pg.click('#bkCardSlot .acts .write').catch(()=>{});await pg.waitForTimeout(300);await check(pg,`${tag} 문장 카드 창 써보기`);
+          await pg.evaluate(()=>document.documentElement.classList.add('kb-up'));await pg.waitForTimeout(150);await check(pg,`${tag} 문장 카드 창 써보기·키보드`)}}}
+    await ctx.close()}
+  await b.close();console.log(out.join('\n'));console.log(failed?`\n화면 모양 점검 ${failed}곳 실패`:`\n화면 모양 점검 모두 통과`);process.exit(failed?1:0)})();

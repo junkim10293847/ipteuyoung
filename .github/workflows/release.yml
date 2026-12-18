@@ -46,17 +46,21 @@ jobs:
           node --check app.js
           node --check en.js
           node --check sw.js
-          python3 -m py_compile scripts/gen_details.py scripts/gen_audio.py scripts/tts.py
+          python3 -m py_compile scripts/gen_details.py scripts/gen_audio.py scripts/tts.py scripts/store.py scripts/normalize_audio.py scripts/migrate_fs.py
       - name: 2. 주요 기능 눌러 보기
         run: |
           python3 -m http.server 8765 > /dev/null 2>&1 &
           sleep 1
           node tests/smoke.js 8765 | tee /tmp/smoke.txt
+      - name: 2-1. 화면 모양 점검 (좁은·일반·넓은 화면 × 큰 글씨 × 키보드 — 버튼 글씨 치우침·제목 쪼개짐·가로 넘침)
+        run: |
+          node tests/layout.js 8765 | tee /tmp/layout.txt
       - name: 점검 결과 요약
         if: always()
         run: |
           echo "## 배포 전 자동 점검" >> $GITHUB_STEP_SUMMARY
           cat /tmp/smoke.txt >> $GITHUB_STEP_SUMMARY 2>/dev/null || echo "점검을 끝까지 하지 못함" >> $GITHUB_STEP_SUMMARY
+          echo "### 화면 모양" >> $GITHUB_STEP_SUMMARY; cat /tmp/layout.txt >> $GITHUB_STEP_SUMMARY 2>/dev/null || true
       - name: 3. 통과 → 실제 사이트(main)에 합치기
         run: |
           git config user.name "github-actions[bot]"
