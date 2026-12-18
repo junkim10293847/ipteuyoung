@@ -1775,9 +1775,14 @@ function detHtml(d,k,wb,wbQ){
 }
 const DETAIL_EXAMPLE="{\"core\": \"문장 맨 앞의 'To + 동사원형'은 '~하기 위해서, ~하려면'이라는 목적을 나타내며, 뒤에 이어지는 주절이 그 목적을 이루기 위한 방법이나 단계임을 알려 줍니다. 요리법, 사용 설명서, 업무 절차처럼 '어떻게 하는지'를 설명하는 글에서 자주 쓰입니다.\", \"usage\": \"이 문장에서는 'To make rice in a pot'이 문장 앞에서 목적 부사구로 쓰여 '솥밥을 지으려면'이라는 뜻이고, 뒤의 명령문 'first measure out...'이 그 목적을 달성하는 첫 단계입니다. 목적 부사구가 문장 앞에 오면 쉼표(,)로 주절과 구분합니다.\", \"examples\": [{\"en\": \"To log in, click the button at the top right.\", \"ko\": \"로그인하려면 오른쪽 위의 버튼을 클릭하세요.\"}, {\"en\": \"To save time, I usually prepare my lunch the night before.\", \"ko\": \"시간을 아끼려고 저는 보통 점심을 전날 밤에 준비해 둡니다.\"}, {\"en\": \"To join the meeting, you need to use this link.\", \"ko\": \"회의에 참여하려면 이 링크를 사용해야 합니다.\"}], \"similar\": [{\"t\": \"In order to + 동사원형\", \"m\": \"'~하기 위해서'라는 뜻으로 To보다 목적이 더 분명하고 격식 있는 느낌입니다. 보고서나 공식 문서에서 자주 씁니다.\"}, {\"t\": \"So as to + 동사원형\", \"m\": \"In order to와 비슷하지만 주로 글에서 쓰며, 일상 회화에서는 드뭅니다.\"}, {\"t\": \"If you want to + 동사원형, ...\", \"m\": \"'~하고 싶다면'이라는 뜻으로 상대방에게 말하듯 더 구어적이고 부드럽습니다.\"}], \"tip\": \"'To + 동사원형'이 문장 맨 앞에 오면 '~하려면'으로 해석하고, 쉼표 뒤에 그 목적을 이루는 방법이 나온다고 생각하면 쉽게 외워집니다. 이때 to 뒤에는 항상 동사원형이 오며, 'To making'처럼 -ing 형태를 쓰지 않도록 주의하세요.\"}";
 /* 카드 하나만 다시 그리기: 전체를 다시 그리면 아이패드에서 화면이 튀므로 해당 카드만 교체 */
+const rcLater=new Set();
+addEventListener('pointerdown',()=>{window.__tapAt=Date.now()},true);
+document.addEventListener('focusout',()=>{if(!rcLater.size)return;setTimeout(()=>{const a=document.activeElement;if(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName))return;const L=[...rcLater];rcLater.clear();L.forEach(i=>renderCard(i))},250)});
 function renderCard(i){
   {const w=weeks.find(x=>x.id===curId);if(w&&w.sentences[i]&&w.sentences[i].isTitle){const f=w.sentences.findIndex(x=>!x.isTitle);if(f>=0)i=f}}
   const real=$('main');if(!real||!real.querySelector('#c'+i)){render();return}
+  /* 쓰는 중인 카드를 뒤에서 다시 그리면 쓰는 칸이 새로 바뀌며 키보드가 내려감 → 사용자가 누른 게 아니면(발음·해석 손질 같은 뒤 작업) 다 쓰고 칸을 벗어날 때 다시 그림 */
+  {const a=document.activeElement,oc0=real.querySelector('#c'+i);if(oc0&&a&&oc0.contains(a)&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&Date.now()-(window.__tapAt||0)>1500){rcLater.add(i);return}}
   const tmp=document.createElement('div');tmp.style.display='none';
   real.id='main__real';tmp.id='main';document.body.appendChild(tmp);
   try{render()}finally{tmp.id='';real.id='main'}
