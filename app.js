@@ -2158,7 +2158,16 @@ function bkSheetRefresh(){if(!bkDet||!bkOpen)return;const w=weeks.find(x=>x.id==
 /* 이번 주 카드에 없는 교재 표현은 교재를 열면 뒤에서 미리 하나씩 만들어 둠 (한 번 만들면 모두 함께 씀) */
 async function bkPrewarm(w,B){if(bkWarm[w.id]||!sample||readOnly)return;bkWarm[w.id]=1;
   const L=[...B.keys,...B.dkeys,...B.brain,...(B.tip.w?[[B.tip.w,B.tip.sub]]:[])];for(const [t,m] of L){if(!bkOpen)break;if(bkVocLoc(w,t)||(w.bookDet||{})[bkKey(t)])continue;await bkGen(w,B,t,m,true)}}
-{const _rc=renderCard;renderCard=function(i){_rc(i);bkSheetRefresh()}}
+{const _rc=renderCard;renderCard=function(i){_rc(i);bkSheetRefresh();if(bkCard===i&&Date.now()-bkResAt<4000)bkShowRes()}}
+/* 문장 카드 창에서 채점을 누르면: 키보드가 내려가며 창 높이가 바뀌어도 채점 결과가 보이는 자리로 (창 맨 위로 튀지 않게) */
+var bkResAt=0;
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.bk-sheet .wr-check'))bkResAt=Date.now()},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.bk-sheet .wr-check')){bkResAt=Date.now();setTimeout(bkShowRes,60)}},true);
+function bkShowRes(){const go=()=>{const sh=document.querySelector('.bk-sheet'),res=sh&&sh.querySelector('#bkCardSlot .wr-res'),ta=sh&&sh.querySelector('#bkCardSlot .wr textarea');if(!sh||!(res||ta))return;
+  const b=sh.getBoundingClientRect(),vv=window.visualViewport,vb=vv?vv.height+vv.offsetTop:innerHeight,bot=Math.min(b.bottom,vb)-12,head=(sh.querySelector('.bk-sh-h')||{}).offsetHeight||0,top=b.top+head+8;
+  const first=(ta||res).getBoundingClientRect(),last=(res||ta).getBoundingClientRect();
+  let d=0;if(last.bottom>bot)d=last.bottom-bot;if(first.top-d<top)d=first.top-top;if(Math.abs(d)>2)sh.scrollTop+=d};
+  [0,120,350,700,1100].forEach(ms=>setTimeout(go,ms))}
 /* 창 안의 '▲ 접기'는 창 닫기로 */
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.bk-sheet .vfold');if(!t)return;e.stopPropagation();e.preventDefault();bkDet=null;render()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bkDet){bkDet=null;render()}});
@@ -2253,7 +2262,7 @@ function bkUpClick(t,w,e){
 /* 창 안에서 글을 쓸 때: 휴대폰 키보드가 올라오면 창을 키보드 위 보이는 곳에 맞추고, 쓰는 칸을 창 가운데로 */
 (function(){const vv=window.visualViewport,R=document.documentElement.style;if(!vv)return;
   const set=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));R.setProperty('--kb',kb+'px');R.setProperty('--vvh',Math.round(vv.height)+'px');document.documentElement.classList.toggle('kb-up',kb>80)};
-  vv.addEventListener('resize',set);vv.addEventListener('scroll',set);set()})();
+  vv.addEventListener('resize',set);vv.addEventListener('scroll',set);addEventListener('resize',set);document.addEventListener('focusout',()=>[150,450,900].forEach(ms=>setTimeout(set,ms)));set()})();   /* 키보드가 내려간 뒤 창 높이가 작게 남지 않게 여러 번 다시 잼 */
 function bkShowField(t){const sh=t&&t.closest&&t.closest('.bk-sheet');if(!sh)return;
   const a=t.getBoundingClientRect(),b=sh.getBoundingClientRect(),vv=window.visualViewport,vb=vv?vv.height+vv.offsetTop:innerHeight,head=(sh.querySelector('.bk-sh-h')||{}).offsetHeight||0;
   const top=b.top+head,bot=Math.min(b.bottom,vb),want=top+(bot-top)*.42;if(a.top<top+8||a.bottom>bot-8)sh.scrollTop+=a.top+a.height/2-want}

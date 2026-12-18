@@ -45,6 +45,13 @@ const check=async(pg,tag)=>{
         const s=await pg.$('.bk-ks');if(s){await pg.evaluate(()=>document.getElementById('bkp1').scrollIntoView());await s.click();await pg.waitForTimeout(400);
           await check(pg,`${tag} 문장 카드 창`);
           await pg.click('#bkCardSlot .acts .write').catch(()=>{});await pg.waitForTimeout(300);await check(pg,`${tag} 문장 카드 창 써보기`);
-          await pg.evaluate(()=>document.documentElement.classList.add('kb-up'));await pg.waitForTimeout(150);await check(pg,`${tag} 문장 카드 창 써보기·키보드`)}}}
+          await pg.evaluate(()=>document.documentElement.classList.add('kb-up'));await pg.waitForTimeout(150);await check(pg,`${tag} 문장 카드 창 써보기·키보드`);
+          /* 채점을 누르면 결과가 창 안 보이는 자리에 나와야 함 (창 맨 위로 튀면 실패) */
+          const ta=await pg.$('#bkCardSlot .wr textarea');if(ta){await ta.focus();await ta.fill('He would give you a warm smile and only say what needed to be said.');
+            /* 키보드가 올라와 창이 작아진 상태(--vvh 430)에서 채점 → 키보드가 내려감 */
+            await pg.evaluate(()=>document.documentElement.style.setProperty('--vvh','430px'));
+            await pg.click('#bkCardSlot .acts .wr-check');await pg.evaluate(()=>document.documentElement.classList.remove('kb-up'));await pg.waitForTimeout(1500);
+            const v=await pg.evaluate(()=>{const sh=document.querySelector('.bk-sheet'),res=sh&&sh.querySelector('#bkCardSlot .wr-res');if(!res)return 'none';const b=sh.getBoundingClientRect(),r=res.getBoundingClientRect(),h=sh.querySelector('.bk-sh-h').offsetHeight;return (r.top>=b.top+h-2&&r.top<b.bottom-30)?'ok':`top=${Math.round(r.top-b.top)} sheet=${Math.round(b.height)}`});
+            if(v==='ok')out.push(`✅ ${tag} 문장 카드 창 채점 결과 보임`);else{failed++;out.push(`❌ ${tag} 문장 카드 창 채점 결과가 안 보임 (${v})`)}}}}}
     await ctx.close()}
   await b.close();console.log(out.join('\n'));console.log(failed?`\n화면 모양 점검 ${failed}곳 실패`:`\n화면 모양 점검 모두 통과`);process.exit(failed?1:0)})();
