@@ -2171,6 +2171,7 @@ function bkCardMount(){if(bkCard==null||!bkOpen)return;const m=$('main');if(!m)r
 /* 창이 떠 있는 동안 뒤 교재 화면 위치를 고정하고, 닫으면 보던 자리 그대로 */
 let bkLockY=null;
 {const _r=render;render=function(){const sheet=(bkOpen&&(bkCard!=null||!!bkDet))||!!bkUp;if(sheet&&bkLockY==null)bkLockY=window.scrollY;const y=bkLockY;const x=_r.apply(this,arguments);try{bkCardMount()}catch(_){}
+  if(bkPendA&&bkOpen){const a=bkPendA,el=a.id?document.getElementById(a.id):null;if(el||!a.id){bkPendA=null;setTimeout(()=>scrollToAnchor(a),0)}}
   if(y!=null&&(bkOpen||bkUp||sheet===false)){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
 addEventListener('scroll',()=>{if(bkLockY!=null&&((bkOpen&&(bkCard!=null||bkDet))||bkUp)&&Math.abs(window.scrollY-bkLockY)>2)window.scrollTo(0,bkLockY)},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bkCard!=null){bkCard=null;render()}else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.bkcard!=null){e.target.click()}});
@@ -3272,6 +3273,9 @@ function applyWeeks(list){
    휴대폰은 다른 앱을 쓰는 동안 메모리가 모자라면 이 페이지를 지웠다가 돌아올 때 처음부터 다시 엶.
    그래서 화면을 떠날 때 보던 주차·일차·위치·쓰던 글·열어 둔 연습을 저장해 두고, 다시 열리면 그대로 되살림 (3시간 안) */
 const UI_KEY='uiState';let uiSaved=null;
+/* 교재 보기에서는 지금 보던 교재 쪽(073~078)과 그 위치를 기억 */
+var bkPendA=null;
+function bkAnchor(){for(const e of document.querySelectorAll('#main .bk-page')){const r=e.getBoundingClientRect();if(r.bottom>60)return{id:e.id,off:Math.round(r.top)}}return{y:Math.round(scrollY)}}
 function topAnchor(){const els=[...document.querySelectorAll('#main li.card,#main details.tool')];
   for(const e of els){const r=e.getBoundingClientRect();if(r.bottom>60)return{id:e.id,off:Math.round(r.top)}}return{y:Math.round(scrollY)}}
 function scrollToAnchor(a){if(!a)return;try{history.scrollRestoration='manual'}catch(_){}
@@ -3282,11 +3286,12 @@ function keepScroll(fn){let a=topAnchor();const lc=window.__lastCard,el=lc&&Date
   fn();scrollToAnchor(a)}
 function saveUi(){if(!loaded||!curId)return;try{
   if(mock){const ta=$('mockIn');if(ta&&!mock.res)mock.ans[mock.pos]=ta.value}
-  try{const mn=$('main');if(mn&&mn.querySelector('li.card'))localStorage.setItem('uiSnap',JSON.stringify({main:mn.innerHTML,week:($('weekRow')||{}).innerHTML||'',y:Math.round(scrollY)}))}catch(_){}
-  localStorage.setItem(UI_KEY,JSON.stringify({at:Date.now(),curId,view,a:topAnchor(),wo:[...writeOpen].filter(i=>{const d=writeDraft[curId+'|'+i];return d&&d.trim()&&!(writeRes[curId+'|'+i]||{}).perfect}),wd:writeDraft,to:toolOpen,mock,seqPos,seqAns,vo:[...openVoc],wbv:wbView}))}catch(_){}}
+  try{const mn=$('main');if(mn&&mn.querySelector('li.card'))localStorage.setItem('uiSnap',JSON.stringify({main:mn.innerHTML,cls:mn.className,week:($('weekRow')||{}).innerHTML||'',y:Math.round(scrollY)}))}catch(_){}
+  const bko=typeof bkOpen!=='undefined'&&bkOpen;localStorage.setItem(UI_KEY,JSON.stringify({at:Date.now(),curId,view,a:bko?bkAnchor():topAnchor(),bk:bko?{open:1,card:bkCard}:null,wo:[...writeOpen].filter(i=>{const d=writeDraft[curId+'|'+i];return d&&d.trim()&&!(writeRes[curId+'|'+i]||{}).perfect}),wd:writeDraft,to:toolOpen,mock,seqPos,seqAns,vo:[...openVoc],wbv:wbView}))}catch(_){}}
 function restoreUi(){try{const u=JSON.parse(localStorage.getItem(UI_KEY)||'null');
-  if(!u||Date.now()-u.at>3*3600e3||new Date(u.at).toDateString()!==new Date().toDateString()||!weeks.find(w=>w.id===u.curId))return false;
+  if(!u||Date.now()-u.at>7*864e5||!weeks.find(w=>w.id===u.curId))return false;   /* 일주일 안에 다시 열면 떠났던 자리 그대로 */
   uiSaved=u;curId=u.curId;view=u.view||view;wbView=!!u.wbv;
+  if(u.bk&&u.bk.open){bkOpen=true;bkCard=null;bkPendA=u.a}
   Object.assign(writeDraft,u.wd||{});(u.wo||[]).forEach(i=>{const d=writeDraft[u.curId+'|'+i];if(d&&d.trim())writeOpen.add(i)});Object.assign(toolOpen,u.to||{});
   if(u.mock&&u.mock.wid===curId)mock=u.mock;seqPos=u.seqPos||0;Object.assign(seqAns,u.seqAns||{});(u.vo||[]).forEach(i=>openVoc.add(i));
   return true}catch(_){return false}}
