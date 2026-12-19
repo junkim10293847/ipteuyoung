@@ -1,4 +1,67 @@
-설명이 없는 단어·숙어 0개 (이번에 최대 40개), 퀴즈가 없는 설명 0개
-교재 보기 설명이 없는 표현 0개
-단어 뜻이 없는 문장 0개
+설명이 없는 단어·숙어 38개 (이번에 최대 40개), 퀴즈가 없는 설명 0개
+교재 보기 설명이 없는 표현 11개
+  교재 flap one's wing: 완료 (6초)
+  교재 have an injury: 완료 (4초)
+  교재 such a thing: 완료 (4초)
+  교재 wait for help to arrive: 완료 (4초)
+  교재 animal lover: 완료 (4초)
+  → 2026-12-21 교재 설명 5개 저장 (모두 5개)
+  교재 injury: 완료 (4초)
+  교재 come to the rescue: 완료 (135초)
+  교재 expert: 완료 (48초)
+  교재 veterinarian: 완료 (57초)
+  교재 think fast: 완료 (98초)
+  → 2026-12-21 교재 설명 5개 저장 (모두 10개)
+  교재 ground vs. floor: 완료 (105초)
+  → 2026-12-21 교재 설명 1개 저장 (모두 11개)
+단어 뜻이 없는 문장 14개
+  단어 뜻 실패 invalid_json
+단어 뜻(눌러 보기) 13문장 저장
 품사·어원이 없는 설명 0개
+  2026-12-21 #0 operation: 완료 (4초)
+  2026-12-21 #0 rescue: 완료 (5초)
+  2026-12-21 #0 injured: 완료 (4초)
+  2026-12-21 #1 elementary school: 완료 (4초)
+  2026-12-21 #2 not long ago: 완료 (28초)
+  → 5개 저장
+  2026-12-21 #2 parking lot: 완료 (105초)
+  2026-12-21 #2 after work: 완료 (45초)
+  2026-12-21 #2 native English-speaking: 완료 (4초)
+  2026-12-21 #3 suddenly shout out: 완료 (4초)
+  2026-12-21 #3 one of them: 완료 (9초)
+  → 5개 저장
+  2026-12-21 #4 crawl along: 완료 (5초)
+  2026-12-21 #4 drag: 완료 (4초)
+  2026-12-21 #4 one of its wings: 완료 (3초)
+  2026-12-21 #5 be at a loss: 완료 (4초)
+  2026-12-21 #5 what to do: 완료 (4초)
+  → 5개 저장
+  2026-12-21 #5 place you can call: 완료 (5초)
+  2026-12-21 #5 situation like this: 완료 (5초)
+  2026-12-21 #6 animal rescue center: 완료 (4초)
+  2026-12-21 #6 give A the number for B: 완료 (4초)
+  2026-12-21 #7 call the number: 완료 (4초)
+  → 5개 저장
+  2026-12-21 #7 in 40 minutes: 완료 (4초)
+  2026-12-21 #8 hide under: 완료 (5초)
+  2026-12-21 #8 put A in B: 완료 (5초)
+  2026-12-21 #8 catch: 완료 (4초)
+  2026-12-21 #9 the next morning: 완료 (8초)
+  → 5개 저장
+  2026-12-21 #9 be contacted by: 완료 (5초)
+  2026-12-21 #10 take in: 완료 (9초)
+  2026-12-21 #10 make an appointment: 완료 (4초)
+  2026-12-21 #10 see a veterinarian: 완료 (5초)
+  2026-12-21 #10 for A to do: 완료 (4초)
+  → 5개 저장
+  2026-12-21 #11 surprisingly: 완료 (97초)
+  2026-12-21 #11 be called: 완료 (5초)
+  2026-12-21 #11 woodpecker: 완료 (4초)
+  2026-12-21 #12 lend a hand: 완료 (5초)
+  2026-12-21 #12 save a life: 완료 (4초)
+  → 5개 저장
+  2026-12-21 #12 had been able to do: 완료 (4초)
+  2026-12-21 #13 be grateful to: 완료 (8초)
+  2026-12-21 #13 lie down on the ground: 완료 (5초)
+  → 3개 저장
+설명 38개 저장
