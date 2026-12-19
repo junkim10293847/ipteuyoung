@@ -1,0 +1,249 @@
+{
+ "id": "2026-12-21",
+ "week": {
+  "title": "Operation: Rescue the Injured Bird",
+  "monday": "2026-12-21",
+  "sentences": [
+   {
+    "en": "Operation: Rescue the Injured Bird",
+    "ko": "다친 새 구조 작전",
+    "vocab": [
+     {
+      "t": "operation",
+      "m": "작전"
+     },
+     {
+      "t": "rescue",
+      "m": "구조하다; 구조"
+     },
+     {
+      "t": "injured",
+      "m": "다친, 부상을 입은"
+     }
+    ],
+    "isTitle": true
+   },
+   {
+    "en": "I am a teacher at an elementary school in Busan.",
+    "ko": "나는 부산에 있는 한 초등학교의 교사이다.",
+    "vocab": [
+     {
+      "t": "elementary school",
+      "m": "초등학교"
+     }
+    ]
+   },
+   {
+    "en": "Not long ago, I was walking to the parking lot after work with two native English-speaking teachers.",
+    "ko": "얼마 전, 나는 퇴근 후 영어가 모국어인 선생님 두 명과 함께 주차장으로 걸어가고 있었다.",
+    "vocab": [
+     {
+      "t": "not long ago",
+      "m": "얼마 전에"
+     },
+     {
+      "t": "parking lot",
+      "m": "주차장"
+     },
+     {
+      "t": "after work",
+      "m": "퇴근 후에"
+     },
+     {
+      "t": "native English-speaking",
+      "m": "영어가 모국어인, 원어민의"
+     }
+    ]
+   },
+   {
+    "en": "One of them suddenly shouted out that there was a bird.",
+    "ko": "그중 한 명이 갑자기 새가 있다고 소리쳤다.",
+    "vocab": [
+     {
+      "t": "suddenly shout out",
+      "m": "갑자기 소리치다"
+     },
+     {
+      "t": "one of them",
+      "m": "그들 중 한 명"
+     }
+    ]
+   },
+   {
+    "en": "A bird was crawling along, dragging one of its wings.",
+    "ko": "새 한 마리가 한쪽 날개를 끌며 기어가고 있었다.",
+    "vocab": [
+     {
+      "t": "crawl along",
+      "m": "기어가다"
+     },
+     {
+      "t": "drag",
+      "m": "(질질) 끌다"
+     },
+     {
+      "t": "one of its wings",
+      "m": "한쪽 날개"
+     }
+    ]
+   },
+   {
+    "en": "We were at a loss about what to do when a teacher from the UK said that there was a place you could call for situations like this in her country.",
+    "ko": "우리가 어떻게 해야 할지 몰라 당황하고 있을 때, 영국에서 온 선생님이 자기 나라에는 이런 상황에 전화할 수 있는 곳이 있다고 말했다.",
+    "vocab": [
+     {
+      "t": "be at a loss",
+      "m": "어찌할 바를 모르다"
+     },
+     {
+      "t": "what to do",
+      "m": "어떻게 해야 할지, 대처법"
+     },
+     {
+      "t": "place you can call",
+      "m": "연락할 수 있는 곳"
+     },
+     {
+      "t": "situation like this",
+      "m": "이런 상황"
+     }
+    ]
+   },
+   {
+    "en": "I asked AI, and it gave me the number for an animal rescue center.",
+    "ko": "내가 AI에게 물어보니, AI가 동물 보호 센터 전화번호를 알려 주었다.",
+    "vocab": [
+     {
+      "t": "animal rescue center",
+      "m": "동물 보호 센터"
+     },
+     {
+      "t": "give A the number for B",
+      "m": "A에게 B의 전화번호를 알려 주다"
+     }
+    ]
+   },
+   {
+    "en": "I called the number, and they said they would come in 40 minutes.",
+    "ko": "그 번호로 전화하자, 그들은 40분 뒤에 오겠다고 했다.",
+    "vocab": [
+     {
+      "t": "call the number",
+      "m": "그 번호로 전화하다"
+     },
+     {
+      "t": "in 40 minutes",
+      "m": "(지금부터) 40분 뒤에"
+     }
+    ]
+   },
+   {
+    "en": "The other teachers and I caught the bird hiding under a car and put it in a large box.",
+    "ko": "다른 선생님들과 나는 차 밑에 숨어 있던 새를 붙잡아 큰 상자에 넣었다.",
+    "vocab": [
+     {
+      "t": "hide under",
+      "m": "~ 밑에 숨다"
+     },
+     {
+      "t": "put A in B",
+      "m": "A를 B에 넣다"
+     },
+     {
+      "t": "catch",
+      "m": "붙잡다 (과거형 caught)"
+     }
+    ]
+   },
+   {
+    "en": "The next morning, we were contacted by the center.",
+    "ko": "다음 날 아침, 우리는 센터로부터 연락을 받았다.",
+    "vocab": [
+     {
+      "t": "the next morning",
+      "m": "다음 날 아침"
+     },
+     {
+      "t": "be contacted by",
+      "m": "~로부터 연락을 받다"
+     }
+    ]
+   },
+   {
+    "en": "They said they had safely taken the bird in and made an appointment for it to see a veterinarian.",
+    "ko": "그들은 새를 무사히 받아 주었고, 새가 수의사 진료를 받도록 예약해 두었다고 말했다.",
+    "vocab": [
+     {
+      "t": "take in",
+      "m": "(보호하려고) 받아들이다, 데려가다"
+     },
+     {
+      "t": "make an appointment",
+      "m": "예약을 하다"
+     },
+     {
+      "t": "see a veterinarian",
+      "m": "수의사 진료를 받다"
+     },
+     {
+      "t": "for A to do",
+      "m": "A가 ~하도록"
+     }
+    ]
+   },
+   {
+    "en": "Surprisingly, the bird was called a white-backed woodpecker.",
+    "ko": "놀랍게도 그 새는 큰오색딱따구리라는 새였다.",
+    "vocab": [
+     {
+      "t": "surprisingly",
+      "m": "놀랍게도"
+     },
+     {
+      "t": "be called",
+      "m": "~라고 불리다"
+     },
+     {
+      "t": "woodpecker",
+      "m": "딱따구리"
+     }
+    ]
+   },
+   {
+    "en": "I was happy that I had been able to lend a hand and save a life.",
+    "ko": "내가 도움을 주어 한 생명을 구할 수 있었다는 것이 기뻤다.",
+    "vocab": [
+     {
+      "t": "lend a hand",
+      "m": "도움을 주다"
+     },
+     {
+      "t": "save a life",
+      "m": "생명을 구하다"
+     },
+     {
+      "t": "had been able to do",
+      "m": "~할 수 있었다 (과거보다 앞선 일)"
+     }
+    ]
+   },
+   {
+    "en": "I was also very grateful to the teachers who lay down on the ground in the parking lot to help.",
+    "ko": "도우려고 주차장 바닥에 엎드렸던 선생님들께도 무척 감사했다.",
+    "vocab": [
+     {
+      "t": "be grateful to",
+      "m": "~에게 감사하다"
+     },
+     {
+      "t": "lie down on the ground",
+      "m": "바닥에 엎드리다[눕다] (lay는 lie의 과거형)"
+     }
+    ]
+   }
+  ],
+  "updated": 1797665178189,
+  "addedBy": "m",
+  "addedByName": "배라"
+ }
+}

@@ -1,0 +1,18 @@
+name: 새 주차 넣기
+
+# data/pending/ 의 주차를 서버에 등록 (이미 있으면 건너뜀). 등록 뒤 음성·설명 자동 작업이 이어서 채움
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  add:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: python scripts/add_week.py

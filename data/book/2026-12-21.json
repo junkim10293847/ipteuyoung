@@ -1,0 +1,303 @@
+{
+"lesson": "24",
+"day": "Thu.",
+"ko": "다친 새 구조 작전",
+"en": "Operation: Rescue the Injured Bird",
+"week": "Fourth WEEK",
+"pages": [
+127,
+128,
+129,
+130,
+131,
+132
+],
+"src": "장기 우상향하는 아들들을 둔 엄마 청취자님 신청 주제",
+"brain": [
+[
+"animal lover",
+"동물을 사랑하는 사람"
+],
+[
+"injury",
+"부상"
+],
+[
+"what to do",
+"대처법"
+],
+[
+"come to the rescue",
+"구조하러 출동하다"
+],
+[
+"animal rescue center",
+"동물 보호 센터"
+],
+[
+"expert",
+"전문가"
+],
+[
+"veterinarian",
+"수의사"
+],
+[
+"lend a hand",
+"도움을 주다"
+],
+[
+"think fast",
+"신속하게 대처하다"
+],
+[
+"save a life",
+"생명을 구하다"
+]
+],
+"brainG": [
+3,
+4,
+3
+],
+"koText": [
+"저는 부산의 한 초등학교에서 근무하는 교사입니다. 얼마 전 퇴근길에 원어민 영어 선생님 두 분과 주차장으로 걸어가고 있었습니다. 그때 한 분이 새가 있다고 소리치셨습니다. 새 한 마리가 한쪽 날개를 끌며 기어가고 있었습니다.",
+"어떻게 해야 할지 몰라 당황하고 있는데, 영국에서 온 선생님이 자기 나라에는 이런 경우 전화를 하는 곳이 있다고 말했습니다. AI에게 물어보니 동물 보호 센터 번호를 알려 주었습니다. 그 번호로 전화를 하니 40분 후에 온다고 했습니다. 다른 선생님들과 함께 차 밑에 숨은 새를 붙잡아 큰 상자에 담았습니다.",
+"다음 날 아침, 센터에서 연락이 왔습니다. 새를 무사히 데려왔고 수의사 진료도 예약해 놓았다고 했습니다. 놀랍게도 그 새 이름은 오색딱따구리였습니다. 한 생명을 구하는 데 도움이 될 수 있어 행복했습니다. 주차장 바닥에 엎드려 도와주신 선생님들께도 너무 감사했습니다."
+],
+"enText": [
+[
+"I am a teacher at an elementary school in Busan.",
+"Not long ago, I was walking to the parking lot after work with two native English-speaking teachers.",
+"One of them **suddenly shouted out** that there was a bird.",
+"A bird was **crawling along**, dragging one of its wings."
+],
+[
+"We **were at a loss** about what to do when a teacher from the UK said that there was a **place you could call** for **situations like this** in her country.",
+"I asked AI, and it gave me the number for an **animal rescue center**.",
+"I called the number, and they said they would come in 40 minutes.",
+"The other teachers and I caught the bird hiding under a car and put it in a large box."
+],
+[
+"The next morning, we **were contacted by** the center.",
+"They said they had safely taken the bird in and **made an appointment** for it to **see a veterinarian**.",
+"Surprisingly, the bird was called a white-backed woodpecker.",
+"I was happy that I had been able to **lend a hand** and save a life.",
+"I was also very grateful to the teachers who **lay down on the ground** in the parking lot to help."
+]
+],
+"keys": [
+[
+"suddenly shout out",
+"갑자기 소리치다"
+],
+[
+"crawl along",
+"기어가다"
+],
+[
+"be at a loss",
+"어찌할 바를 모르다"
+],
+[
+"place you can call",
+"연락할 수 있는 곳"
+],
+[
+"situation like this",
+"이런 상황"
+],
+[
+"animal rescue center",
+"동물 보호 센터"
+],
+[
+"be contacted by",
+"~로부터 연락을 받다"
+],
+[
+"make an appointment",
+"예약을 하다"
+],
+[
+"see a veterinarian",
+"수의사 진료를 받다"
+],
+[
+"lend a hand",
+"도움을 주다"
+],
+[
+"lie down on the ground",
+"바닥에 엎드리다[눕다]"
+]
+],
+"questions": [
+"What would you do if you came across an injured animal? How would you help it?",
+"What steps should you take when a person's life is in danger?",
+"Describe something you did recently that made you feel proud of yourself."
+],
+"patterns": [
+{
+"p": "situation like this",
+"ko": "이런 상황",
+"q": {
+"ko": "그녀는 이런 경우 전화를 하는 곳이 있다고 말했습니다.",
+"pre": "She said that there was a place you could call for",
+"blank": "situations like this",
+"post": "."
+},
+"ex": [
+[
+"I don't know what to do in a **situation like this**.",
+"이런 상황에서는 어떻게 해야 좋을지 모르겠다."
+],
+[
+"I have never been in a **situation like this** before.",
+"나는 이런 상황을 겪어 본 적이 없다."
+]
+]
+},
+{
+"p": "make an appointment",
+"ko": "예약을 하다",
+"q": {
+"ko": "그들은 새가 수의사 진료를 받도록 예약을 했습니다.",
+"pre": "They had",
+"blank": "made an appointment",
+"post": "for the bird to see a veterinarian."
+},
+"ex": [
+[
+"It's best to **make an appointment** before you go.",
+"가기 전에 미리 예약을 하는 것이 좋다."
+],
+[
+"Did you **make an appointment** already?",
+"벌써 예약을 해 놨어?"
+]
+]
+},
+{
+"p": "lend a hand",
+"ko": "도움을 주다",
+"q": {
+"ko": "한 생명을 구하는 데 도움이 될 수 있어 행복했습니다.",
+"pre": "I was happy that I had been able to",
+"blank": "lend a hand",
+"post": "and save a life."
+},
+"ex": [
+[
+"I can **lend a hand** if you want.",
+"네가 원하면 나도 도와줄 수 있어."
+],
+[
+"Everyone offered to **lend a hand**.",
+"모두가 돕겠다고 나섰다."
+]
+]
+}
+],
+"dialogue": [
+[
+"A",
+"Oh, there's a bird over there.",
+"어? 저기 새 한 마리 있다."
+],
+[
+"B",
+"Where? Oh, it can't **flap its wing**.",
+"어디? 어, 날갯짓을 못 하네."
+],
+[
+"A",
+"It looks like it **has an injury**. What should we do?",
+"어디 다쳤나 봐. 어떡하지?"
+],
+[
+"B",
+"Let's call an **animal rescue center**.",
+"동물 보호 센터에 전화해 보자."
+],
+[
+"A",
+"Is there **such a thing**?",
+"그런 데도 있어?"
+],
+[
+"B",
+"Of course. Let's put it in a box for now and **wait for help to arrive**.",
+"당연하지. 일단 상자에 담아 두고 도우러 올 때까지 기다리자."
+]
+],
+"dkeys": [
+[
+"flap one's wing",
+"날갯짓을 하다"
+],
+[
+"have an injury",
+"부상이 있다"
+],
+[
+"animal rescue center",
+"동물 보호 센터"
+],
+[
+"such a thing",
+"그런 것"
+],
+[
+"wait for help to arrive",
+"도움이 오기를 기다리다"
+]
+],
+"comp": [
+[
+"이런 상황을 예전에도 겪어 본 적이 있어요?",
+"situation like this",
+"Have you ever been in a situation like this before?",
+"Have you ever been in a **situation like this** before?"
+],
+[
+"나는 예약을 하지 않아서 기다려야 했다.",
+"make an appointment",
+"I didn't make an appointment, so I had to wait.",
+"I didn't **make an appointment**, so I had to wait."
+],
+[
+"나도 도움을 주고 싶다.",
+"lend a hand",
+"I would also like to lend a hand.",
+"I would also like to **lend a hand**."
+],
+[
+"그가 운동하다가 부상이 생긴 것 같아.",
+"have an injury",
+"I think he has an injury from working out.",
+"I think he **has an injury** from working out."
+],
+[
+"나는 그런 것이 있는 줄도 몰랐었다.",
+"such a thing",
+"I didn't even know there was such a thing.",
+"I didn't even know there was **such a thing**."
+]
+],
+"tip": {
+"w": "ground vs. floor",
+"sub": "땅바닥, 지면 vs. 실내 바닥",
+"body": "ground는 건물 밖의 '지면'을 뜻하는 반면, floor는 인공적으로 만든 실내의 '바닥'을 뜻하기 때문에, 이를 구분해서 말하지 않으면 부자연스럽게 들린다. 또한 floor는 건물의 '층'을 뜻하기도 하며, 고층 건물의 1층을 ground floor라고 부르기도 한다.",
+"ex": [
+[
+"I don't want to sit on the **ground**.",
+"맨땅에 그냥 앉고 싶지는 않다."
+],
+[
+"I spilled some milk on the **floor**.",
+"방 바닥에 우유를 조금 흘렸다."
+]
+]
+}
+}
