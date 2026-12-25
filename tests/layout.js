@@ -21,6 +21,7 @@ const check=async(pg,tag)=>{
       const l=Math.min(...t.map(x=>x.left)),rr=Math.max(...t.map(x=>x.right));if(l<br.left-1||rr>br.right+1)bad.push(`버튼 '${b.textContent.trim()}' 글씨가 버튼 밖으로 잘림`);
       if(/^(닫기|Close)$/.test(b.textContent.trim())&&b.closest('.card')&&b.closest('.card').querySelector('.wr'))bad.push('써보기 중인데 숨겨야 할 닫기 버튼이 보임')});
     const bt=document.getElementById('brandT');if(bt&&vis(bt)){const lh=parseFloat(getComputedStyle(bt).lineHeight)||40;if(bt.getBoundingClientRect().height>lh*2.2)bad.push('제목이 여러 줄로 쪼개짐')}
+    document.querySelectorAll('.bk-ic.go,.bk-ic.mic').forEach(b=>{if(!vis(b))return;const c=getComputedStyle(b);if(c.backgroundImage==='none'&&/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor))bad.push(`교재 버튼 '${b.getAttribute('aria-label')||b.textContent.trim()}' 배경이 사라져 안 보임`)});
     if(document.documentElement.scrollWidth>innerWidth+1)bad.push(`화면이 옆으로 ${document.documentElement.scrollWidth-innerWidth}px 넘침`);
     return bad});
   if(r.length){failed++;out.push(`❌ ${tag}: ${[...new Set(r)].join(' / ')}`)}else out.push(`✅ ${tag}`)};

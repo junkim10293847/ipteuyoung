@@ -384,6 +384,10 @@ def book_todo(weeks):
         w = weeks.get(wid)
         if not isinstance(w, dict):
             continue
+        if B.get('type') == 'gtv':   # 귀트영: PART 1~3 본문·KEY PHRASES를 입트영 모양으로
+            ps = [p for p in B.get('parts') or [] if p.get('en')]
+            B = {**B, 'enText': [p['en'] for p in ps], 'koText': [' '.join(p.get('ko') or []) for p in ps],
+                 'keys': [k for p in ps for k in p.get('keys') or []] + list(B.get('preview') or [])}
         B = {'enText': [], 'dialogue': [], 'patterns': [], 'comp': [], 'koText': [''], 'keys': [], 'dkeys': [], 'brain': [], 'lesson': '', 'en': '', 'ko': '', **B}
         B['tip'] = B.get('tip') or {'w': '', 'ex': []}
         voc = {bk_norm(v.get('t')) for s in w.get('sentences') or [] for v in s.get('vocab') or []}
