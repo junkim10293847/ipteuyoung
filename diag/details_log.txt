@@ -1,4 +1,32 @@
-설명이 없는 단어·숙어 0개 (이번에 최대 40개), 퀴즈가 없는 설명 0개
+설명이 없는 단어·숙어 20개 (이번에 최대 40개), 퀴즈가 없는 설명 0개
 교재 보기 설명이 없는 표현 0개
-단어 뜻이 없는 문장 0개
+단어 뜻이 없는 문장 10개
+  단어 뜻 실패 The read operation timed out
+  단어 뜻 실패 The read operation timed out
+  단어 뜻 실패 The read operation timed out
+  단어 뜻 실패 The read operation timed out
+단어 뜻(눌러 보기) 6문장 저장
 품사·어원이 없는 설명 0개
+  2027-01-03 cardio workouts: 실패 The read operation timed out
+  2027-01-03 stay fit: 실패 The read operation timed out
+  2027-01-03 #1 strength training: 완료 (52초)
+  2027-01-03 #2 aerobic exercise: 완료 (21초)
+  2027-01-03 #2 building muscle: 완료 (19초)
+  2027-01-03 #2 quality of life: 완료 (33초)
+  2027-01-03 #3 greatest health gains: 완료 (22초)
+  → 5개 저장
+  2027-01-03 carries the highest risk: 실패 The read operation timed out
+  2027-01-03 #4 getting started: 완료 (13초)
+  2027-01-03 #4 fancy equipment: 완료 (16초)
+  2027-01-03 #5 handy weights: 완료 (25초)
+  2027-01-03 #6 adding more resistance: 완료 (25초)
+  2027-01-03 as your body adapts: 실패 The read operation timed out
+  2027-01-03 #7 without overdoing it: 완료 (19초)
+  → 5개 저장
+  2027-01-03 #8 lower risks of: 완료 (5초)
+  2027-01-03 #8 heart disease: 완료 (8초)
+  2027-01-03 #8 diabetes: 완료 (8초)
+  2027-01-03 #8 combined with cardio: 완료 (8초)
+  2027-01-03 #9 calms the mind: 완료 (9초)
+  → 5개 저장
+  2027-01-03 #9 acts like a savings account: 완료 (5초)
