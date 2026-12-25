@@ -1,0 +1,232 @@
+{
+ "type": "gtv",
+ "lesson": "08",
+ "day": "Fri.",
+ "cat": [
+  "NEWS",
+  "HEALTH"
+ ],
+ "en": "Strength Training Helps You Stay Healthier as You Age",
+ "ko": "근력 운동, 나이 들수록 건강 유지에 도움",
+ "pages": [
+  43,
+  44,
+  45,
+  46,
+  47,
+  48
+ ],
+ "preview": [
+  [
+   "quality of life",
+   "삶의 질"
+  ],
+  [
+   "greatest health gains",
+   "건강상 가장 큰 효과"
+  ],
+  [
+   "carries the highest risk",
+   "가장 큰 위험을 안고 있다"
+  ],
+  [
+   "a pricey gym membership",
+   "비싼 헬스장 회원권"
+  ],
+  [
+   "as your body adapts",
+   "몸이 적응할수록"
+  ],
+  [
+   "without overdoing it",
+   "무리하지 않고"
+  ],
+  [
+   "combined with cardio",
+   "유산소 운동과 병행한"
+  ],
+  [
+   "acts like a savings account",
+   "저축 통장과 같은 역할을 한다"
+  ]
+ ],
+ "check": [
+  [
+   "Beginners gain the most health benefits from starting strength training.",
+   "T"
+  ],
+  [
+   "Bottles of water or cans of food can be used as weights at home.",
+   "T"
+  ],
+  [
+   "Experts recommend pushing yourself to exhaustion in every session for faster results.",
+   "F"
+  ]
+ ],
+ "parts": [
+  {
+   "en": [
+    "Many people focus on **cardio workouts** such as running and cycling to **stay fit**, but experts say **strength training** deserves far more attention.",
+    "While **aerobic exercise** helps us live longer, **building muscle** improves our **quality of life** as we grow older.",
+    "The **greatest health gains** go to complete beginners, since doing nothing at all **carries the highest risk**."
+   ],
+   "ko": [
+    "건강을 유지하려고 달리기나 자전거 타기 같은 유산소 운동에 집중하는 사람이 많지만, 전문가들은 근력 운동에 훨씬 더 많은 관심을 기울여야 한다고 말한다.",
+    "유산소 운동이 수명을 늘리는 데 도움이 된다면, 근육을 키우는 것은 나이가 들수록 삶의 질을 높여 준다.",
+    "건강상 가장 큰 효과를 얻는 사람은 운동을 전혀 하지 않던 초보자들이다. 아무런 운동도 하지 않는 상태가 가장 큰 위험을 안고 있기 때문이다."
+   ],
+   "keys": [
+    [
+     "cardio workouts",
+     "유산소 운동"
+    ],
+    [
+     "stay fit",
+     "건강을 유지하다"
+    ],
+    [
+     "strength training",
+     "근력 운동"
+    ],
+    [
+     "aerobic exercise",
+     "유산소 운동"
+    ],
+    [
+     "building muscle",
+     "근육을 키우는 것"
+    ],
+    [
+     "quality of life",
+     "삶의 질"
+    ],
+    [
+     "greatest health gains",
+     "건강상 가장 큰 효과"
+    ],
+    [
+     "carries the highest risk",
+     "가장 큰 위험을 안고 있다"
+    ]
+   ]
+  },
+  {
+   "en": [
+    "Fortunately, **getting started** does not require **a pricey gym membership** or any **fancy equipment**.",
+    "Simple moves like squats, wall push-ups and planks can be done at home, while bottles of water or cans of food make **handy weights**.",
+    "Researchers suggest two short sessions a week at first, gradually **adding more resistance** or repetitions **as your body adapts**."
+   ],
+   "ko": [
+    "다행히 근력 운동을 시작하는 데는 비싼 헬스장 회원권이나 특별한 장비가 필요하지 않다.",
+    "스쿼트와 벽을 짚고 하는 팔 굽혀 펴기, 플랭크 등 간단한 동작은 집에서도 할 수 있고, 물병이나 통조림은 간편한 아령이 된다.",
+    "연구진은 처음에는 일주일에 두 차례 짧게 운동하고, 몸이 적응할수록 저항 강도나 반복 횟수를 점차 늘릴 것을 권장한다."
+   ],
+   "keys": [
+    [
+     "getting started",
+     "시작하는 것"
+    ],
+    [
+     "a pricey gym membership",
+     "비싼 헬스장 회원권"
+    ],
+    [
+     "fancy equipment",
+     "특별한 장비"
+    ],
+    [
+     "handy weights",
+     "간편한 아령"
+    ],
+    [
+     "adding more resistance",
+     "저항 강도를 늘리는"
+    ],
+    [
+     "as your body adapts",
+     "몸이 적응할수록"
+    ]
+   ]
+  },
+  {
+   "en": [
+    "The key is to challenge yourself **without overdoing it**, since small improvements repeated over months bring the best results.",
+    "Regular muscle training is linked to **lower risks of** **heart disease**, **diabetes** and early death, especially when **combined with cardio**.",
+    "Many people also find it **calms the mind**, while extra muscle **acts like a savings account** for later life."
+   ],
+   "ko": [
+    "핵심은 무리하지 않고 자신의 한계에 도전하는 것이다. 몇 달에 걸쳐 작은 발전을 거듭하는 것이 가장 좋은 결과를 가져오기 때문이다.",
+    "규칙적인 근력 운동은 심장병과 당뇨병, 조기 사망 위험 감소와 관련이 있으며, 유산소 운동과 병행할 때 특히 그렇다.",
+    "또한 근력 운동이 마음을 안정시킨다고 느끼는 사람도 많으며, 여분의 근육은 노후를 위한 저축 통장과 같은 역할을 한다."
+   ],
+   "keys": [
+    [
+     "without overdoing it",
+     "무리하지 않고"
+    ],
+    [
+     "lower risks of",
+     "~의 위험 감소"
+    ],
+    [
+     "heart disease",
+     "심장병"
+    ],
+    [
+     "diabetes",
+     "당뇨병"
+    ],
+    [
+     "combined with cardio",
+     "유산소 운동과 병행한"
+    ],
+    [
+     "calms the mind",
+     "마음을 안정시킨다"
+    ],
+    [
+     "acts like a savings account",
+     "저축 통장과 같은 역할을 한다"
+    ]
+   ]
+  }
+ ],
+ "cq": [
+  {
+   "q": "How often should beginners aim to do strength training at first?",
+   "o": [
+    "every day for about an hour",
+    "once a month at a local gym",
+    "three long sessions every weekend",
+    "two short sessions each week"
+   ],
+   "a": 3
+  },
+  {
+   "q": "According to the passage, how does strength training differ from aerobic exercise?",
+   "o": [
+    "It mainly improves our quality of life as we age.",
+    "It is far less effective at reducing health risks.",
+    "It requires expensive equipment to be useful.",
+    "It only benefits people under a certain age."
+   ],
+   "a": 0
+  },
+  {
+   "q": "What does comparing extra muscle to a savings account suggest?",
+   "o": [
+    "Muscle can easily be built up quickly later in life.",
+    "Muscle provides reserves to draw on in older age.",
+    "Muscle grows faster when people spend more money.",
+    "Muscle disappears quickly once training stops."
+   ],
+   "a": 1
+  }
+ ],
+ "fill": [
+  "Many people focus on {{cardio}} **workouts** such as running and cycling to **stay fit**, but experts say **strength training** deserves far more attention. While {{aerobic}} **exercise** helps us live longer, **building muscle** improves our {{quality}} **of life** as we grow older. The **greatest health gains** go to complete beginners, since doing nothing at all {{carries}} **the highest risk**.",
+  "Fortunately, **getting started** does not require **a pricey gym membership** or any {{fancy}} **equipment**. Simple moves like squats, wall push-ups and planks can be done at home, while bottles of water or cans of food make {{handy}} **weights**. Researchers suggest two short sessions a week at first, gradually **adding more** {{resistance}} or repetitions **as your body** {{adapts}}.",
+  "The key is to challenge yourself **without** {{overdoing}} **it**, since small improvements repeated over months bring the best results. Regular muscle training is linked to **lower** {{risks}} **of heart disease, diabetes** and early death, especially when **combined with cardio**. Many people also find it {{calms}} **the mind**, while extra muscle **acts like a** {{savings}} **account** for later life."
+ ]
+}
