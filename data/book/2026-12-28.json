@@ -1,0 +1,328 @@
+{
+ "lesson": "01",
+ "day": "Fri.",
+ "ko": "우리 가족의 첫 마라톤 도전",
+ "en": "Our Family's First Marathon",
+ "week": "First WEEK",
+ "pages": [
+  7,
+  8,
+  9,
+  10,
+  11,
+  12
+ ],
+ "src": "용인에 사는 수호맘 청취자님 신청 주제",
+ "brain": [
+  [
+   "motivation",
+   "동기, 자극"
+  ],
+  [
+   "challenge",
+   "도전"
+  ],
+  [
+   "take on",
+   "~에 도전하다"
+  ],
+  [
+   "training",
+   "훈련"
+  ],
+  [
+   "practice",
+   "연습"
+  ],
+  [
+   "pace",
+   "페이스, 속도"
+  ],
+  [
+   "record",
+   "기록"
+  ],
+  [
+   "resilience",
+   "회복력, 저력"
+  ],
+  [
+   "determination",
+   "의지"
+  ],
+  [
+   "patience",
+   "인내심"
+  ]
+ ],
+ "brainG": [
+  3,
+  4,
+  3
+ ],
+ "koText": [
+  "저희 부부는 내년에 초등학교에 입학하는 일곱 살 아들과 특별한 추억을 만들고 싶었습니다. 그래서 5km 마라톤에 함께 도전하기로 했습니다. 준비 기간은 두 달이었습니다. AI의 도움을 받아 일주일에 세 번 5km를 달리는 계획을 세웠습니다.",
+  "아들은 자신만만했지만, 저희 부부는 아이가 끝까지 달릴 수 있을지 걱정이 앞섰습니다. 그래서 아이가 즐겁게 연습할 수 있도록 1km마다 상품 뽑기를 하게 했습니다. 편의점 상품권, 게임 이용권, 영상 추가 시청권 등 아이가 좋아하는 선물들로 준비했습니다. 효과는 기대 이상이었습니다.",
+  "아이는 저희보다 더 적극적으로 연습에 참여했고, 하루도 빠지지 않고 씩씩하게 달렸습니다. 힘들어도 포기하지 않는 아이의 모습이 참 기특하고 대견했습니다. 이제 우리 가족의 목표는 기록을 세우는 것이 아니라, 세 식구가 함께 웃으며 결승선을 통과하는 것입니다."
+ ],
+ "koMap": [
+  [],
+  [],
+  [
+   2,
+   1,
+   2
+  ]
+ ],
+ "enText": [
+  [
+   "My husband and I wanted to **make special memories** with our seven-year-old son, who will be starting grade school next year.",
+   "So, we **decided to take on** a 5K race together.",
+   "We had two months to prepare.",
+   "**With the help of AI**, we made a plan to run 5km **three times a week**."
+  ],
+  [
+   "Our son was **confident** he **could do it**, but my husband and I were worried that he might not be able to **make it to the end**.",
+   "So, to make practice fun for him, we let him **draw a prize** every kilometer.",
+   "We prepared things he would love, such as convenience store gift cards, game vouchers, and extra **screen time**.",
+   "It worked **even better than** we **had expected**."
+  ],
+  [
+   "Our son practiced even more enthusiastically than we did.",
+   "He ran cheerfully every time **without missing a single day**.",
+   "We were so proud of him for **not giving up** even when **things got tough**.",
+   "Our family's goal now isn't to **set a record**.",
+   "It's for all three of us to **cross the finish line** together **with smiles on** our **faces**."
+  ]
+ ],
+ "keys": [
+  [
+   "make special memories",
+   "특별한 추억을 만들다"
+  ],
+  [
+   "decide to take on",
+   "~에 도전하기로 하다"
+  ],
+  [
+   "with the help of AI",
+   "인공 지능의 도움을 받아"
+  ],
+  [
+   "three times a week",
+   "주 3회"
+  ],
+  [
+   "confident one can do it",
+   "할 수 있다고 확신하는"
+  ],
+  [
+   "make it to the end",
+   "끝까지 해내다"
+  ],
+  [
+   "draw a prize",
+   "상품 뽑기를 하다"
+  ],
+  [
+   "screen time",
+   "전자 기기 사용 시간"
+  ],
+  [
+   "even better than one had expected",
+   "기대를 뛰어넘는"
+  ],
+  [
+   "without missing a single day",
+   "하루도 빠짐없이"
+  ],
+  [
+   "not give up",
+   "포기하지 않다"
+  ],
+  [
+   "things get tough",
+   "상황이 힘들어지다"
+  ],
+  [
+   "set a record",
+   "기록을 세우다"
+  ],
+  [
+   "cross the finish line",
+   "결승선을 통과하다"
+  ],
+  [
+   "with a smile on one's face",
+   "미소를 지으며"
+  ]
+ ],
+ "questions": [
+  "Why has running become such a popular hobby? What makes it so appealing?",
+  "What can children learn from a difficult activity like running a marathon?",
+  "What do you do to motivate yourself when you take on a challenge?"
+ ],
+ "patterns": [
+  {
+   "p": "with the help of AI",
+   "ko": "인공 지능의 도움을 받아",
+   "q": {
+    "ko": "AI의 도움을 받아 일주일에 세 번 5km를 달리는 계획을 세웠습니다.",
+    "pre": "",
+    "blank": "With the help of AI",
+    "post": ", we made a plan to run 5km three times a week."
+   },
+   "ex": [
+    [
+     "I completed the project **with the help of AI**.",
+     "나는 인공 지능을 활용해 프로젝트를 완성했다."
+    ],
+    [
+     "**With the help of AI**, it's much easier to travel overseas these days.",
+     "요즘은 인공 지능 덕분에 해외여행이 훨씬 쉬워졌다."
+    ]
+   ]
+  },
+  {
+   "p": "even better than one had expected",
+   "ko": "기대를 뛰어넘는",
+   "q": {
+    "ko": "효과는 우리의 기대 이상이었습니다.",
+    "pre": "It worked",
+    "blank": "even better than we had expected",
+    "post": "."
+   },
+   "ex": [
+    [
+     "The movie was **even better than I had expected**.",
+     "영화가 나의 기대를 훌쩍 뛰어넘었다."
+    ],
+    [
+     "The food there was **even better than** we **had expected**.",
+     "그곳의 음식은 우리가 기대했던 것 이상으로 정말 맛있었다."
+    ]
+   ]
+  },
+  {
+   "p": "cross the finish line",
+   "ko": "결승선을 통과하다",
+   "q": {
+    "ko": "우리 가족의 목표는 세 식구가 함께 결승선을 통과하는 것입니다.",
+    "pre": "Our family's goal is for all three of us to",
+    "blank": "cross the finish line",
+    "post": "together."
+   },
+   "ex": [
+    [
+     "I was able to **cross the finish line** thanks to my friends.",
+     "나는 친구들 덕분에 결승선을 통과할 수 있었다."
+    ],
+    [
+     "We **crossed the finish line** by working with our partners.",
+     "우리는 파트너들과 협업을 해서 결승선을 통과했다."
+    ]
+   ]
+  }
+ ],
+ "dialogue": [
+  [
+   "A",
+   "What are you **doing over the weekend**?",
+   "주말에 뭐 해?"
+  ],
+  [
+   "B",
+   "I'm going to practice running for a marathon with my son.",
+   "아들이랑 마라톤 연습해."
+  ],
+  [
+   "A",
+   "Your seven-year-old son is **running a marathon**?",
+   "일곱 살 애가 마라톤을 뛴다고?"
+  ],
+  [
+   "B",
+   "Yes. We promised him a prize for every kilometer, so he **gets really excited about** it.",
+   "응. 1km마다 선물을 걸었더니 아주 신나서 뛰어."
+  ],
+  [
+   "A",
+   "Haha, that's a great idea!",
+   "하하, 아이디어 최고네."
+  ],
+  [
+   "B",
+   "Our goal isn't to **set a record**. We just want to **have fun as a family**.",
+   "기록보단 온 가족이 같이 재미있게 뛰는 게 목표야."
+  ]
+ ],
+ "dkeys": [
+  [
+   "do over the weekend",
+   "주말에 하다"
+  ],
+  [
+   "run a marathon",
+   "마라톤을 뛰다"
+  ],
+  [
+   "get really excited about",
+   "~에 대해 들뜨다"
+  ],
+  [
+   "set a record",
+   "기록을 세우다"
+  ],
+  [
+   "have fun as a family",
+   "가족이 함께 즐거운 시간을 보내다"
+  ]
+ ],
+ "comp": [
+  [
+   "나는 요즘 인공 지능의 도움을 받아 영어 공부를 하고 있다.",
+   "with the help of AI",
+   "I am studying English with the help of AI these days.",
+   "I am studying English **with the help of AI** these days."
+  ],
+  [
+   "여행이 기대했던 것 이상으로 정말 좋았다.",
+   "even better than one had expected",
+   "The trip was even better than I had expected.",
+   "The trip was **even better than I had expected**."
+  ],
+  [
+   "나는 결승선을 통과한 후에도 컨디션이 괜찮았다.",
+   "cross the finish line",
+   "I felt fine even after I crossed the finish line.",
+   "I felt fine even after I **crossed the finish line**."
+  ],
+  [
+   "주말에는 뭘 하고 싶어?",
+   "do over the weekend",
+   "What do you want to do over the weekend?",
+   "What do you want to **do over the weekend**?"
+  ],
+  [
+   "우리는 주말에는 온 가족이 함께 즐기려고 노력한다.",
+   "have fun as a family",
+   "We try to have fun as a family on weekends.",
+   "We try to **have fun as a family** on weekends."
+  ]
+ ],
+ "tip": {
+  "w": "tough",
+  "sub": "어려운, 힘든 vs. 강인한 vs. 질긴",
+  "body": "tough는 수식하는 대상에 따라 다양한 의미로 사용된다. 본문에서와 같이 문제나 상황이 '어려운' 것뿐만 아니라, 사람의 성격이 '강인한' 것, 물건의 품질이 '튼튼한' 것이나 음식의 식감이 '질긴' 것을 모두 tough하다고 표현할 수 있다.",
+  "ex": [
+   [
+    "He's very **tough**, so I'm not worried.",
+    "그는 매우 강인하기 때문에 나는 걱정을 안 한다."
+   ],
+   [
+    "The meat was a bit **tough** because I overcooked it.",
+    "내가 너무 오래 익히는 바람에 고기가 조금 질겼다."
+   ]
+  ]
+ }
+}

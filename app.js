@@ -2232,7 +2232,7 @@ let bkCard=null;
 const bkKoSplit=t=>String(t).split(/(?<=[.!?])\s+(?=\S)/).filter(Boolean);
 const bkSentIdx=w=>w.sentences.map((s,i)=>s.isTitle?-1:i).filter(i=>i>=0);
 function bkKoHtml(w,B){const ids=bkSentIdx(w);let k=0;
-  return B.koText.map(p=>`<p class="bk-kp">${bkKoSplit(p).map(s=>{const i=ids[k++];return i==null?esc(s):`<span class="bk-ks${bkCard===i?' on':''}" role="button" tabindex="0" data-bkcard="${i}">${esc(s)}</span>`}).join(' ')}</p>`).join('')}
+  return B.koText.map((p,pi)=>`<p class="bk-kp">${bkKoSplit(p).map((s,j)=>{const i=ids[k];k+=Math.max(1,+(((B.koMap||[])[pi]||[])[j])||1);return i==null?esc(s):`<span class="bk-ks${bkCard===i?' on':''}" role="button" tabindex="0" data-bkcard="${i}">${esc(s)}</span>`}).join(' ')}</p>`).join('')}
 function bkCardSheetHtml(w){if(bkCard==null)return '';const ids=bkSentIdx(w),n=ids.indexOf(bkCard);if(n<0)return '';
   const nav=(d,lbl,arw)=>{const x=ids[n+d];return `<button type="button" class="bk-cnav" ${x==null?'disabled':`data-bkcard="${x}"`} aria-label="${lbl}">${arw}</button>`};
   return `<div class="bk-shade" data-bkcx="1"></div><div class="bk-sheet bk-csheet" role="dialog" aria-label="문장 ${n+1} 카드">
