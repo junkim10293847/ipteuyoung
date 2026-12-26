@@ -1530,7 +1530,7 @@ function gmNext(){const P=gm.pool;
   if(ds.length<3)ds.push(...gmShuf(P.map((_,k)=>k).filter(k=>k!==qi&&!ds.includes(k)&&lab(P[k])!==lab(v))).slice(0,3-ds.length));
   gm.q={i:qi,v,ty,o:gmShuf([qi,...ds]).map(k=>({k,txt:lab(P[k])})),pick:-1,t0:Date.now()};
   if(ty==='ear'||ty==='en')setTimeout(()=>gmSay(v),180)}
-function gmSay(v){try{stop();speak(v.t,1,v.a||'')}catch(_){}}
+function gmSay(v){try{stop();speak(v.t,1,wordUrl(v.a,v.t))}catch(_){}}
 function gmSfx(ok){try{bellAC=bellAC||new (window.AudioContext||window.webkitAudioContext)();const ac=bellAC;if(ac.state==='suspended')ac.resume();const t=ac.currentTime+.01;
   (ok?[[988,0],[1480,.07]]:[[196,0],[147,.09]]).forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ok?'sine':'triangle';o.frequency.value=f;
     g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(ok?.16:.12,t+d+.012);g.gain.exponentialRampToValueAtTime(.0008,t+d+(ok?.32:.22));o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.36)})}catch(_){}}
@@ -2013,6 +2013,11 @@ async function playOne(s,i,rate,my,noScroll){
   for(let r=0;r<rep;r++){if(my!==token)return;if(T){await speak(T.en,rate,tu);if(my!==token)return;await wait(0.4)}await speak(s.en,rate,url);if(my!==token)return;await wait(gap)}
 }
 const cleanTerm=t=>t.replace(/\(.*?\)/g,'').replace(/[가-힣~]+/g,'').replace(/\+.*$/,'').trim();
+/* 단어 발음 파일: 목소리 고르기(미국 여자·미국 남자·영국 여자)에 맞는 파일이 있으면 그것으로 */
+const vKey=t=>cleanTerm(String(t||'')).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'x';
+const ixHas=n=>!!(window.__ixHas&&window.__ixHas(n));
+function wordUrl(url,t){let base=url?String(url).split('/').pop():'v-'+vKey(t)+'.mp3';if(!ixHas(base))return url||'';
+  const vs=(($('voiceSel')||{}).value)||'af',alt=base.replace(/\.mp3$/,'-'+vs+'.mp3');return 'audio/'+(vs!=='af'&&ixHas(alt)?alt:base)}
 
 /* ---------- 기능 사용 횟수 (회원별 숫자만 저장 → 관리자 👥 회원 현황에서 봄) ---------- */
 const USE_K={book:'교재 모드',wtap:'단어 눌러 뜻',play:'듣기',show:'영어 보기',write:'써보기',say:'말하기',check:'채점',all:'연속 듣기',voc:'단어 듣기',quiz:'1 퀴즈',expl:'2 설명',mine:'3 내 문장',dq:'4 질문',sum:'5 요약',dlg:'6 그림 대화',vb:'7 빈칸',game:'8 게임',ask:'묻기'};
@@ -2028,7 +2033,8 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 /* ---------- 단어 눌러 뜻 보기: 영어 문장(카드·전체 지문)의 단어를 누르면 작은 창에 발음·품사·이 문장에서의 뜻 ---------- */
 const glMem={};   /* 주차|문장 → [[뜻,품사,기본형],...] (미리 만든 s.gl 이 없을 때 AI로 바로 찾은 것) */
 const wpClean=t=>String(t||'').replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g,'');
-function wpSay(t){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;
+function wpSay(t){const u0=wordUrl('',t);if(u0){try{stop();speak(t,1,u0)}catch(_){}return}wpSay0(t)}
+function wpSay0(t){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;
   const v=ss.getVoices().find(x=>/^en[-_]US/i.test(x.lang)&&/female|samantha|google us|zira|aria|jenny/i.test(x.name))||ss.getVoices().find(x=>/^en[-_]US/i.test(x.lang));if(v)u.voice=v;ss.speak(u)}catch(_){}}
 function wpLookup(w,i,k){const s=w.sentences[i],g=s.gl||glMem[w.id+'|'+i],word=wpClean(s.en.split(' ')[k]);
   if(g&&g[k])return {ko:g[k][0]||'',pos:g[k][1]||'',base:g[k][2]||''};
@@ -2074,9 +2080,13 @@ addEventListener('scroll',()=>{if(wpEl)wpClose()},{passive:true});addEventListen
 /* ---------- 📘 교재 그대로 보기 (모든 기기·회원): 입트영 교재 한 과를 교재 쪽 순서·모양 그대로 — 073 브레인스토밍 · 074 스피치 · 075 본문 · 076 패턴 · 077 대화 · 078 영작 ---------- */
 const BOOK={},bkTry={};let bkOpen=false;const bkRes={},bkVal={};
 function bkLoad(id){const wk=weeks.find(x=>x.id===id);if(wk&&wk.book&&typeof wk.book==='object'){if(BOOK[id]&&BOOK[id].__src===wk.book)return;BOOK[id]=bkFix(wk.book);BOOK[id].__src=wk.book;return}if(bkTry[id])return;bkTry[id]=1;fetch('data/book/'+encodeURIComponent(id)+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&!BOOK[id]){BOOK[id]=bkFix(d);if(id===curId)render()}}).catch(()=>{})}
-function bkSay(t,who){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;
+let bkPlayTok=0;
+function bkSay(t,who){const vs=who==='B'?'am':who==='A'?'af':((($('voiceSel')||{}).value)||'af'),n='b-'+fnv(vs+'|'+String(t).trim())+'.mp3';
+  if(ixHas(n)){try{stop()}catch(_){}return speak(t,1,'audio/'+n)}
+  return new Promise(res=>{const ss=window.speechSynthesis;if(!ss)return res();bkSay0(t,who,res)})}
+function bkSay0(t,who,res){try{const ss=window.speechSynthesis;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;
   const vs=ss.getVoices().filter(x=>/^en[-_](US|GB)/i.test(x.lang));const f=vs.find(x=>/female|samantha|zira|aria|jenny|google us english/i.test(x.name)),m=vs.find(x=>/male|david|guy|daniel|alex|fred|google uk english male/i.test(x.name)&&!/female/i.test(x.name));
-  u.voice=(who==='B'?(m||vs[1]):(f||vs[0]))||null;if(who==='B'&&!m)u.pitch=.8;ss.speak(u)}catch(_){}}
+  u.voice=(who==='B'?(m||vs[1]):(f||vs[0]))||null;if(who==='B'&&!m)u.pitch=.8;u.onend=u.onerror=()=>res();ss.speak(u)}catch(_){res()}}
 const bkB=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),bkP=s=>String(s).replace(/\*\*/g,'');
 const BKI={"hp":"<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 15v-3a8 8 0 0 1 16 0v3\"/><rect x=\"3\" y=\"14\" width=\"4.5\" height=\"6.5\" rx=\"1.6\"/><rect x=\"16.5\" y=\"14\" width=\"4.5\" height=\"6.5\" rx=\"1.6\"/></svg>","mic": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21\"/></svg>", "ok": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>", "stop": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"2.5\" fill=\"currentColor\" stroke=\"none\"/></svg>", "play": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 5.5v13l10.5-6.5z\" fill=\"currentColor\"/></svg>", "sp": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16v11H10l-5 4v-4H4z\"/><path d=\"M8 9.5h8M8 12.5h5\"/></svg>", "pt": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3.5l8.5 4.7L12 13 3.5 8.2z\"/><path d=\"M3.5 12.5L12 17.3l8.5-4.8M3.5 16.4L12 21.2l8.5-4.8\"/></svg>", "dl": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 4.5h11v8h-7l-4 3.2z\"/><path d=\"M10 15.5v1.5h6.5l4 3.2V9.5h-3\"/></svg>", "cp": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20h4.2L19.5 8.7l-4.2-4.2L4 15.8z\"/><path d=\"M13.6 6.2l4.2 4.2\"/></svg>"};
 const bkSec=(ic,a,b)=>`<div class="bk-sec"><i aria-hidden="true"><span>${BKI[ic]||ic}</span></i><h3><b>${a}</b> ${b}</h3></div>`;
@@ -2339,8 +2349,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.bkansw){t.classList.toggle('open');return}
   if(t.dataset.bksent!=null){const s=w.sentences.filter(x=>!x.isTitle)[+t.dataset.bksent];if(!s)return;document.querySelectorAll('.bk-s.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');await speak(s.en,1,s.audio||undefined);t.classList.remove('on');return}
   if(t.dataset.bkall){const ss=w.sentences.filter(x=>!x.isTitle),rg=String(t.dataset.bkall).match(/^(\d+)-(\d+)$/),i0=rg?+rg[1]:0,i1=rg?Math.min(+rg[2],ss.length-1):ss.length-1,els=[...document.querySelectorAll('.bk-s')];for(let i=i0;i<=i1;i++){if(!bkOpen)break;els.forEach(x=>x.classList.remove('on'));if(els[i])els[i].classList.add('on');await speak(ss[i].en,1,ss[i].audio||undefined)}els.forEach(x=>x.classList.remove('on'));return}
-  if(t.dataset.bks){bkSay(t.dataset.bks,t.dataset.who);return}
-  if(t.dataset.bkplay){let n=0;const ss=window.speechSynthesis;const next=()=>{if(n>=B.dialogue.length)return;const [who,en]=B.dialogue[n++];bkSay(bkP(en),who);const iv=setInterval(()=>{if(!ss.speaking){clearInterval(iv);setTimeout(next,450)}},200)};next();return}
+  if(t.dataset.bks){bkPlayTok++;bkSay(t.dataset.bks,t.dataset.who);return}
+  if(t.dataset.bkplay){const my=++bkPlayTok;for(const [who,en] of B.dialogue){if(my!==bkPlayTok)return;await bkSay(bkP(en),who);if(my!==bkPlayTok)return;await new Promise(r=>setTimeout(r,450))}return}
   if(t.dataset.bkc){const key=t.dataset.bkc,ta=$('bk-'+key),u=(ta&&ta.value||'').trim();if(!u){toast('먼저 쓰거나 🎤로 말해 보세요');return}
     const r=gradeText(t.dataset.ans,u,!!t.dataset.sp);bkRes[key]={u,ok:r.perfect||r.almost,score:r.score,diff:diffHtml(r)};delete t.dataset.sp;
     const box=$('bkr-'+key);if(box){box.innerHTML=bkResHtml(key,t.dataset.ans);if(bkRes[key].ok){const rb=box.querySelector('.bk-res');if(rb)celebrateBox(rb)}}useCount('check');return}
@@ -2380,7 +2390,7 @@ document.addEventListener('click',async e=>{
     const pin=()=>{const el=document.querySelector(`.vmore[data-k="${k}"]:not(.vfold)`);if(!el)return;const d=el.getBoundingClientRect().top-y0;if(Math.abs(d)>2)window.scrollBy(0,d)};
     pin();requestAnimationFrame(pin);setTimeout(pin,120);
     return}
-  if(t.classList.contains('vplay')){stop();speak(cleanTerm(t.dataset.t)||t.dataset.t,0.9,t.dataset.a||'');return}
+  if(t.classList.contains('vplay')){stop();speak(cleanTerm(t.dataset.t)||t.dataset.t,0.9,wordUrl(t.dataset.a,t.dataset.t));return}
   if(t.id==='todoGo'){
     const tv0=todayView(w),days0=plan(w),bi=w.sentences.map((_,k)=>k).filter(k=>!w.sentences[k].isTitle);
     const tIdx=tv0==='sat'?bi:tv0[0]==='d'?(days0[+tv0.slice(1)]||[]):bi,dn0=doneOf(w.id),first=tIdx.find(j=>!dn0[j]);
@@ -2919,7 +2929,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest&&e.target.closest('#mkSay,#mkCheck,#mkRetry,#mkPrev,#mkNext,#mkHintBtn,#mkPlay');if(!t)return;
   e.preventDefault();e.stopPropagation();
   const w=weeks.find(x=>x.id===curId);if(!w)return;const L=mkItems(w),p=Math.max(0,Math.min(mkPos,L.length-1)),it=L[p];if(!it)return;const k=mkKey(w,it),s=w.sentences[it.i];
-  if(t.id==='mkSay'){stop();speak(cleanTerm(it.v.t)||it.v.t,0.9,it.v.audio||'');return}
+  if(t.id==='mkSay'){stop();speak(cleanTerm(it.v.t)||it.v.t,0.9,wordUrl(it.v.audio,it.v.t));return}
   if(t.id==='mkPlay'){if(mkRes&&mkRes.fixed){stop();ttsSpeak(mkRes.fixed,+$('rate').value)}return}
   if(t.id==='mkHintBtn'){mkHint=!mkHint;mkPatch();return}
   if(t.id==='mkRetry'){micStop();mkDraft[k]='';mkRes=null;mkErr='';mkPatch();return}

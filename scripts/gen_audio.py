@@ -87,6 +87,27 @@ def book_terms(wid, w):
     return res
 
 
+def book_lines(wid, w):
+    """교재 보기에서 🔊로 읽는 문장 — 화면(app.js bkSay)과 같은 글자로"""
+    B = w.get('book') if isinstance(w.get('book'), dict) else None
+    if B is None:
+        try:
+            B = json.load(open(os.path.join(os.path.dirname(AUDIO), 'data', 'book', wid + '.json'), encoding='utf-8'))
+        except Exception:
+            return []
+    P = lambda s: str(s or '').replace('**', '').strip()
+    ALL = ('af', 'am', 'bf')
+    out = [(P(q), ALL) for q in B.get('questions') or []]
+    for p in B.get('patterns') or []:
+        if not isinstance(p, dict):
+            continue
+        out += [(P((p.get('q') or {}).get('blank')), ALL)] + [(P(e[0]), ALL) for e in p.get('ex') or [] if e]
+    out += [(P(c[2]), ALL) for c in B.get('comp') or [] if len(c) > 2]
+    out += [(P(e[0]), ALL) for e in (B.get('tip') or {}).get('ex') or [] if e]
+    out += [(P(d[1]), ('am',) if d[0] == 'B' else ('af',)) for d in B.get('dialogue') or [] if len(d) > 1]
+    return [(t, v) for t, v in out if t]
+
+
 def vkey(t):
     return re.sub(r'[^a-z0-9]+', '-', clean(t).lower()).strip('-') or 'x'
 
@@ -242,12 +263,23 @@ def plan(weeks, have, texts=None):
                     jobs[n] = (t, 'af')
                 elif n not in texts:
                     texts[n] = tkey(t)
+                for v2 in ('am', 'bf'):   # 목소리 고르기(미국 남자·영국 여자)를 단어 발음에도
+                    n2 = f'v-{vkey(vc.get("t"))}-{v2}.mp3'
+                    if n2 not in have and n2 not in jobs:
+                        jobs[n2] = (t, v2)
         # 📘 교재 그대로 보기의 단어(브레인스토밍·KEY EXPRESSIONS·패턴·귀트영 KEY PHRASES)도 원어민 음성으로
         #    (없으면 휴대폰 기계 음성으로 읽어서, 처음 누를 때와 다시 누를 때 소리 크기가 달랐음)
         for t in book_terms(wid, w):
-            n = f'v-{vkey(t)}.mp3'
-            if n not in have and n not in jobs:
-                jobs[n] = (clean(t), 'af')
+            for v2 in ('af', 'am', 'bf'):
+                n = f'v-{vkey(t)}.mp3' if v2 == 'af' else f'v-{vkey(t)}-{v2}.mp3'
+                if n not in have and n not in jobs:
+                    jobs[n] = (clean(t), v2)
+        # 📘 교재 문장(스터디 질문·패턴 예문·대화·영작 정답·팁 예문): 대화는 A 여자·B 남자, 나머지는 고른 목소리
+        for text, vs in book_lines(wid, w):
+            for v2 in vs:
+                n = 'b-' + fnv(v2 + '|' + text) + '.mp3'
+                if n not in have and n not in jobs:
+                    jobs[n] = (text, v2)
         dlg = w.get('dlg') or {}          # 🎭 그림 속 대화: 인물마다 다른 목소리
         cast = {'a': DLG_VOICE.get(dlg.get('a'), 'af_bella'), 'b': DLG_VOICE.get(dlg.get('b'), 'am_michael')}
         for ln_ in dlg.get('lines') or []:
