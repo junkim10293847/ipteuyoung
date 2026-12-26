@@ -65,6 +65,28 @@ def clean(t):
     return x or t
 
 
+def book_terms(wid, w):
+    """교재 파일(data/book/<주차>.json) 또는 앱에서 올린 교재(w.book)에 나오는 단어·숙어"""
+    B = w.get('book') if isinstance(w.get('book'), dict) else None
+    if B is None:
+        p = os.path.join(os.path.dirname(AUDIO), 'data', 'book', wid + '.json')
+        try:
+            B = json.load(open(p, encoding='utf-8'))
+        except Exception:
+            return []
+    L = list(B.get('brain') or []) + list(B.get('keys') or []) + list(B.get('dkeys') or []) + list(B.get('preview') or [])
+    for p in B.get('parts') or []:
+        L += list(p.get('keys') or [])
+    out = [x[0] for x in L if isinstance(x, (list, tuple)) and x and x[0]]
+    out += [p.get('p') for p in B.get('patterns') or [] if isinstance(p, dict) and p.get('p')]
+    seen, res = set(), []
+    for t in out:
+        k = vkey(t)
+        if k != 'x' and k not in seen:
+            seen.add(k); res.append(t)
+    return res
+
+
 def vkey(t):
     return re.sub(r'[^a-z0-9]+', '-', clean(t).lower()).strip('-') or 'x'
 
@@ -220,6 +242,12 @@ def plan(weeks, have, texts=None):
                     jobs[n] = (t, 'af')
                 elif n not in texts:
                     texts[n] = tkey(t)
+        # 📘 교재 그대로 보기의 단어(브레인스토밍·KEY EXPRESSIONS·패턴·귀트영 KEY PHRASES)도 원어민 음성으로
+        #    (없으면 휴대폰 기계 음성으로 읽어서, 처음 누를 때와 다시 누를 때 소리 크기가 달랐음)
+        for t in book_terms(wid, w):
+            n = f'v-{vkey(t)}.mp3'
+            if n not in have and n not in jobs:
+                jobs[n] = (clean(t), 'af')
         dlg = w.get('dlg') or {}          # 🎭 그림 속 대화: 인물마다 다른 목소리
         cast = {'a': DLG_VOICE.get(dlg.get('a'), 'af_bella'), 'b': DLG_VOICE.get(dlg.get('b'), 'am_michael')}
         for ln_ in dlg.get('lines') or []:

@@ -2188,7 +2188,7 @@ function bkCtx(w,B,t){const ws=bkNorm(t).split(' ').filter(x=>x.length>2&&!/^(th
   const L=[...B.enText.flat().map(s=>[bkP(s),ko[n++]||'']),...B.dialogue.map(d=>[bkP(d[1]),d[2]]),...B.patterns.flatMap(p=>p.ex.map(e=>[bkP(e[0]),e[1]])),...B.comp.map(c=>[bkP(c[2]),c[0]]),...(B.tip.ex||[]).map(e=>[bkP(e[0]),e[1]])];
   const f=ws.length&&L.find(([e])=>ws.every(x=>e.toLowerCase().includes(st(x))));
   return f?{en:f[0],ko:f[1]}:{en:`${bkP((B.enText[0]||[B.en])[0]||'')} (교재 ${B.lesson}과 "${B.en}"의 브레인스토밍 단어 '${t}' — 이 주제에서 쓰는 말로 설명)`,ko:`${B.ko} — ${String(B.koText[0]||'').split('. ')[0]}.`}}
-function bkLoc(w,t,m){const L=bkVocLoc(w,t);if(L)return {k:L.i+'-'+L.j,d:L.v.detail,t:L.v.t,m:L.v.m,a:L.v.audio||'',L};const k=bkKey(t);return {k,d:(w.bookDet||{})[k],t,m,a:''}}
+function bkLoc(w,t,m){const L=bkVocLoc(w,t);if(L)return {k:L.i+'-'+L.j,d:L.v.detail,t:L.v.t,m:L.v.m,a:L.v.audio||'',L};const k=bkKey(t),vn='v-'+(cleanTerm(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'x')+'.mp3';return {k,d:(w.bookDet||{})[k],t,m,a:window.__ixHas&&window.__ixHas(vn)?'audio/'+vn:''}}
 async function bkGen(w,B,t,m,quiet){const k=bkKey(t);if(detBusy[k]||(w.bookDet||{})[k])return;
   if(!sample||readOnly){if(!quiet){detErr[k]='아직 만들어진 설명이 없습니다.';bkSheetRefresh()}return}
   detBusy[k]=Date.now();delete detErr[k];if(!quiet)bkSheetRefresh();
