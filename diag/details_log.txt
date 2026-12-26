@@ -1,4 +1,44 @@
-설명이 없는 단어·숙어 0개 (이번에 최대 40개), 퀴즈가 없는 설명 0개
-교재 보기 설명이 없는 표현 0개
-단어 뜻이 없는 문장 0개
+설명이 없는 단어·숙어 24개 (이번에 최대 40개), 퀴즈가 없는 설명 0개
+교재 보기 설명이 없는 표현 15개
+  교재 do over the weekend: 완료 (7초)
+  교재 run a marathon: 완료 (7초)
+  교재 get really excited about: 완료 (7초)
+  교재 have fun as a family: 완료 (7초)
+  교재 motivation: 완료 (6초)
+  → 2026-12-28 교재 설명 5개 저장 (모두 5개)
+  교재 challenge: 완료 (7초)
+  교재 take on: 완료 (7초)
+  교재 training: 완료 (7초)
+  교재 practice: 완료 (8초)
+  교재 pace: 실패 The read operation timed out
+  교재 record: 완료 (4초)
+  → 2026-12-28 교재 설명 5개 저장 (모두 10개)
+  교재 resilience: 완료 (7초)
+  교재 determination: 완료 (4초)
+  교재 patience: 완료 (7초)
+  교재 tough: 완료 (4초)
+  → 2026-12-28 교재 설명 4개 저장 (모두 14개)
+단어 뜻이 없는 문장 14개
+  단어 뜻 실패 The read operation timed out
+  단어 뜻 실패 The read operation timed out
+단어 뜻(눌러 보기) 12문장 저장
 품사·어원이 없는 설명 0개
+  2026-12-28 #0 marathon: 완료 (13초)
+  2026-12-28 #0 first: 완료 (5초)
+  2026-12-28 #1 make special memories: 완료 (7초)
+  2026-12-28 grade school: 실패 invalid_json
+  2026-12-28 #2 decide to take on: 완료 (4초)
+  2026-12-28 5K race: 실패 The read operation timed out
+  2026-12-28 #3 prepare: 완료 (23초)
+  → 5개 저장
+  2026-12-28 #4 with the help of AI: 완료 (37초)
+  2026-12-28 #4 three times a week: 완료 (16초)
+  2026-12-28 #5 confident one can do it: 완료 (43초)
+  2026-12-28 make it to the end: 실패 The read operation timed out
+  2026-12-28 draw a prize: 실패 The read operation timed out
+  2026-12-28 #7 convenience store gift card: 완료 (7초)
+  2026-12-28 #7 voucher: 완료 (10초)
+  → 5개 저장
+  2026-12-28 #7 screen time: 완료 (25초)
+  2026-12-28 #8 even better than one had expected: 완료 (8초)
+  2026-12-28 enthusiastically: 실패 The read operation timed out
