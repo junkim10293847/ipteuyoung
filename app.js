@@ -225,7 +225,9 @@ function enApply(){const b=$('enBtn'),on=ls.get('uiEn',false)===true;if(b){b.hid
   if(on&&!window.__enL){window.__enL=1;const sc=document.createElement('script'),v=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';sc.src='en.js?v='+(v.split('v=')[1]||Date.now());document.head.appendChild(sc)}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#enBtn');if(!t)return;e.preventDefault();const on=ls.get('uiEn',false)===true;ls.set('uiEn',!on);if(on)location.reload();else{enApply();toast('English menus on (test)')}});
 /* 화면이 옆으로 밀려 있으면 바로 제자리로 (일부 폰 브라우저가 입력칸으로 스크롤하며 가로로 밀어 버림) */
-(()=>{const fix=()=>{const se=document.scrollingElement||document.documentElement;if(se.scrollLeft)se.scrollLeft=0;if(document.body.scrollLeft)document.body.scrollLeft=0;if(window.scrollX)window.scrollTo(0,window.scrollY)};addEventListener('scroll',fix,{passive:true});addEventListener('resize',fix);
+(()=>{const fix=()=>{const se=document.scrollingElement||document.documentElement;if(se.scrollLeft)se.scrollLeft=0;if(document.body.scrollLeft)document.body.scrollLeft=0;if(window.scrollX)window.scrollTo(0,window.scrollY)};
+  /* 스크롤하는 도중에 되돌리면(특히 아이패드) 손가락 스크롤이 끊기며 화면이 떨림 → 스크롤이 멈춘 뒤에만 한 번 */
+  let hx=0;addEventListener('scroll',()=>{if(!window.scrollX&&!(document.scrollingElement||{}).scrollLeft)return;clearTimeout(hx);hx=setTimeout(fix,160)},{passive:true});addEventListener('resize',fix);
   /* 화면 속 상자(전체 지문 등)가 옆으로 밀린 경우도 제자리로: 가로 스크롤이 없는 상자인데 옆으로 밀렸으면 0으로 */
   const fixEl=el=>{if(!el||el===document||!el.scrollLeft)return;const ox=getComputedStyle(el).overflowX;if(ox==='auto'||ox==='scroll')return;el.scrollLeft=0};
   document.addEventListener('scroll',e=>fixEl(e.target),{capture:true,passive:true});
@@ -2256,7 +2258,20 @@ let bkLockY=null;
 {const _r=render;render=function(){const sheet=(bkOpen&&(bkCard!=null||!!bkDet))||!!bkUp;if(sheet&&bkLockY==null)bkLockY=window.scrollY;const y=bkLockY;const x=_r.apply(this,arguments);try{bkCardMount()}catch(_){}
   if(bkPendA&&bkOpen){const a=bkPendA,el=a.id?document.getElementById(a.id):null;if(el||!a.id){bkPendA=null;setTimeout(()=>scrollToAnchor(a),0)}}
   if(y!=null&&(bkOpen||bkUp||sheet===false)){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
-addEventListener('scroll',()=>{if(bkLockY!=null&&((bkOpen&&(bkCard!=null||bkDet))||bkUp)&&Math.abs(window.scrollY-bkLockY)>2)window.scrollTo(0,bkLockY)},{passive:true});
+const bkSheetOn=()=>bkLockY!=null&&((bkOpen&&(bkCard!=null||bkDet))||bkUp);
+let bkSnapT=0;addEventListener('scroll',()=>{if(!bkSheetOn()||Math.abs(window.scrollY-bkLockY)<=2)return;clearTimeout(bkSnapT);bkSnapT=setTimeout(()=>{if(bkSheetOn()&&Math.abs(window.scrollY-bkLockY)>2)window.scrollTo(0,bkLockY)},180)},{passive:true});
+/* 창이 떠 있을 때 뒤 화면이 손가락에 끌려 움직이지 않게(아이패드·아이폰): 창 바깥을 끌거나, 창 안이 더 움직일 곳이 없을 때의 끌기만 막음.
+   애플 펜슬 손글씨(stylus)와 창 안 스크롤·쓰기 칸 스크롤은 그대로 */
+{let y0=0,x0=0,tgt=null;
+ document.addEventListener('touchstart',e=>{if(!bkSheetOn())return;const t=e.touches[0];y0=t?t.clientY:0;x0=t?t.clientX:0;tgt=e.target},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!bkSheetOn()||e.touches.length!==1)return;const t=e.touches[0];if(t.touchType==='stylus')return;
+   const sh=document.querySelector('.bk-sheet');if(!sh)return;const dy=t.clientY-y0,dx=t.clientX-x0;
+   let el=tgt&&tgt.nodeType===1?tgt:null;if(!el||!sh.contains(el)){e.preventDefault();return}
+   if(Math.abs(dx)>Math.abs(dy))return;   /* 옆으로 넘기는 건 그대로 */
+   for(;el&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1){
+       const atTop=el.scrollTop<=0,atBot=el.scrollTop+el.clientHeight>=el.scrollHeight-1;if((dy>0&&!atTop)||(dy<0&&!atBot))return}
+     if(el===sh)break}
+   e.preventDefault()},{passive:false})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bkCard!=null){bkCard=null;render()}else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.bkcard!=null){e.target.click()}});
 /* ---------- 📷 교재 사진 올리기: 교재 6쪽 사진 → AI가 쪽마다 글을 그대로 옮김 → 이 주차의 '교재 그대로 보기'로 저장 (모두 함께 봄) ---------- */
 function bkFix(d){const B=Object.assign({},d||{}),A=x=>Array.isArray(x)?x:[];
@@ -2327,7 +2342,8 @@ function bkUpClick(t,w,e){
   return false}
 /* 창 안에서 글을 쓸 때: 휴대폰 키보드가 올라오면 창을 키보드 위 보이는 곳에 맞추고, 쓰는 칸을 창 가운데로 */
 (function(){const vv=window.visualViewport,R=document.documentElement.style;if(!vv)return;
-  const set=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));R.setProperty('--kb',kb+'px');R.setProperty('--vvh',Math.round(vv.height)+'px');document.documentElement.classList.toggle('kb-up',kb>Math.max(80,window.innerHeight*.22))};   /* 아이패드 펜 손글씨 때 아래에 뜨는 작은 도구 줄은 키보드로 보지 않음 */
+  let pk=-1,pv=-1,raf=0;const set=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;set0()})};
+  const set0=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop)),vh=Math.round(vv.height);if(Math.abs(kb-pk)<3&&Math.abs(vh-pv)<3)return;pk=kb;pv=vh;R.setProperty('--kb',kb+'px');R.setProperty('--vvh',vh+'px');document.documentElement.classList.toggle('kb-up',kb>Math.max(80,window.innerHeight*.22))};   /* 아이패드 펜 손글씨 때 아래에 뜨는 작은 도구 줄은 키보드로 보지 않음 */
   vv.addEventListener('resize',set);vv.addEventListener('scroll',set);addEventListener('resize',set);document.addEventListener('focusout',()=>[150,450,900].forEach(ms=>setTimeout(set,ms)));set()})();   /* 키보드가 내려간 뒤 창 높이가 작게 남지 않게 여러 번 다시 잼 */
 function bkShowField(t){const sh=t&&t.closest&&t.closest('.bk-sheet');if(!sh)return;
   const a=t.getBoundingClientRect(),b=sh.getBoundingClientRect(),vv=window.visualViewport,vb=vv?vv.height+vv.offsetTop:innerHeight,head=(sh.querySelector('.bk-sh-h')||{}).offsetHeight||0;
