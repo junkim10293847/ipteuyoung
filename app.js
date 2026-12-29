@@ -776,7 +776,7 @@ document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('t
   window.addEventListener('resize',()=>{if(window.innerWidth!==ow){ow=window.innerWidth;H0=window.innerHeight;return}if(!typingNow())H0=Math.max(window.innerHeight,vv.height)});
   const kbOpen=()=>vv.height<H0*0.85;
   const rkey=()=>'kbVis:'+Math.round(window.innerWidth/50);   // 접은 화면·펼친 화면·가로 화면마다 따로 기억
-  function fit(){if(!el||document.activeElement!==el||!kbOpen())return;
+  function fit(){if(!el||document.activeElement!==el||!kbOpen()||(typeof penNow==='function'&&penNow()))return;
     ls.set(rkey(),Math.round((vv.offsetTop+vv.height)/H0*1000)/1000);
     /* 쓰기 칸 바로 아래 채점 버튼 줄까지 키보드 위에 보이게 (단, 쓰기 칸 윗부분은 가리지 않는 범위에서) */
     const bt=(el.closest('.wr')&&el.closest('.wr').querySelector('.wr-btns'))||el,rt=el.getBoundingClientRect(),r=bt.getBoundingClientRect(),gap=vv.offsetTop+vv.height-12-r.bottom;
@@ -2327,13 +2327,17 @@ function bkUpClick(t,w,e){
   return false}
 /* 창 안에서 글을 쓸 때: 휴대폰 키보드가 올라오면 창을 키보드 위 보이는 곳에 맞추고, 쓰는 칸을 창 가운데로 */
 (function(){const vv=window.visualViewport,R=document.documentElement.style;if(!vv)return;
-  const set=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));R.setProperty('--kb',kb+'px');R.setProperty('--vvh',Math.round(vv.height)+'px');document.documentElement.classList.toggle('kb-up',kb>80)};
+  const set=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));R.setProperty('--kb',kb+'px');R.setProperty('--vvh',Math.round(vv.height)+'px');document.documentElement.classList.toggle('kb-up',kb>Math.max(80,window.innerHeight*.22))};   /* 아이패드 펜 손글씨 때 아래에 뜨는 작은 도구 줄은 키보드로 보지 않음 */
   vv.addEventListener('resize',set);vv.addEventListener('scroll',set);addEventListener('resize',set);document.addEventListener('focusout',()=>[150,450,900].forEach(ms=>setTimeout(set,ms)));set()})();   /* 키보드가 내려간 뒤 창 높이가 작게 남지 않게 여러 번 다시 잼 */
 function bkShowField(t){const sh=t&&t.closest&&t.closest('.bk-sheet');if(!sh)return;
   const a=t.getBoundingClientRect(),b=sh.getBoundingClientRect(),vv=window.visualViewport,vb=vv?vv.height+vv.offsetTop:innerHeight,head=(sh.querySelector('.bk-sh-h')||{}).offsetHeight||0;
   const top=b.top+head,bot=Math.min(b.bottom,vb),want=top+(bot-top)*.42;if(a.top<top+8||a.bottom>bot-8)sh.scrollTop+=a.top+a.height/2-want}
-document.addEventListener('focusin',e=>{const t=e.target;if(!t||!/^(TEXTAREA|INPUT)$/.test(t.tagName)||!t.closest('.bk-sheet'))return;[60,350,700].forEach(ms=>setTimeout(()=>{if(document.activeElement===t)bkShowField(t)},ms))});
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='TEXTAREA'&&t.closest&&t.closest('.bk-sheet'))bkShowField(t)});
+/* 아이패드 펜(애플 펜슬 손글씨 입력): 글자가 들어올 때마다 칸을 옮기면 쓰는 도중 화면이 펜 아래에서 올라감
+   → 화면 키보드가 실제로 올라와 칸을 가릴 때만 맞추고, 펜으로 누른 직후에는 움직이지 않음 */
+let penAt=0;document.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penAt=Date.now()},true);
+const penNow=()=>Date.now()-penAt<4000,kbUp=()=>document.documentElement.classList.contains('kb-up');
+document.addEventListener('focusin',e=>{const t=e.target;if(!t||!/^(TEXTAREA|INPUT)$/.test(t.tagName)||!t.closest('.bk-sheet'))return;if(penNow())return;[60,350,700].forEach(ms=>setTimeout(()=>{if(document.activeElement===t&&!penNow())bkShowField(t)},ms))});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='TEXTAREA'&&t.closest&&t.closest('.bk-sheet')&&kbUp()&&!penNow())bkShowField(t)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.bk-sheet .acts .write');if(!b)return;setTimeout(()=>{const ta=document.querySelector('#bkCardSlot textarea');if(ta)bkShowField(ta)},120)});
 function bkPatch(){render()}
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.bkv){bkVal[t.dataset.bkv]=t.value;t.style.height='auto';t.style.height=t.scrollHeight+'px'}});
