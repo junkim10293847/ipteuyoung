@@ -2,41 +2,32 @@
 교재 보기 설명이 없는 표현 0개
 단어 뜻이 없는 문장 0개
 품사·어원이 없는 설명 0개
-영어 메뉴용 설명이 없는 표현 110개
-  2027-01-03 0-0 strength training: 영어 설명 완료
-  2027-01-03 0-1 stay healthier: 영어 설명 완료
-  2027-01-03 0-2 as you age: 영어 설명 완료
-  2027-01-03 1-0 cardio workouts: 영어 설명 완료
-  2027-01-03 1-1 stay fit: 영어 설명 완료
-  2027-01-03 1-2 strength training: 영어 설명 완료
-  2027-01-03 2-0 aerobic exercise: 영어 설명 완료
-  2027-01-03 2-1 building muscle: 영어 설명 완료
-  → 2027-01-03 영어 설명 8개 저장
-  2027-01-03 quality of life: 실패 The read operation timed out
-  2027-01-03 greatest health gains: 실패 The read operation timed out
-  2027-01-03 3-1 carries the highest risk: 영어 설명 완료
-  2027-01-03 4-0 getting started: 영어 설명 완료
-  2027-01-03 4-1 a pricey gym membership: 영어 설명 완료
-  2027-01-03 4-2 fancy equipment: 영어 설명 완료
-  2027-01-03 5-0 handy weights: 영어 설명 완료
-  2027-01-03 6-0 adding more resistance: 영어 설명 완료
-  2027-01-03 6-1 as your body adapts: 영어 설명 완료
-  2027-01-03 7-0 without overdoing it: 영어 설명 완료
-  → 2027-01-03 영어 설명 8개 저장
-  2027-01-03 lower risks of: 실패 The read operation timed out
-  2027-01-03 8-1 heart disease: 영어 설명 완료
-  2027-01-03 8-2 diabetes: 영어 설명 완료
-  2027-01-03 8-3 combined with cardio: 영어 설명 완료
-  2027-01-03 9-0 calms the mind: 영어 설명 완료
-  2027-01-03 acts like a savings account: 실패 The read operation timed out
-  2026-12-28 0-0 marathon: 영어 설명 완료
-  2026-12-28 0-1 first: 영어 설명 완료
-  2026-12-28 1-0 make special memories: 영어 설명 완료
-  2026-12-28 1-1 grade school: 영어 설명 완료
-  → 2027-01-03 영어 설명 4개 저장
-  → 2026-12-28 영어 설명 4개 저장
-  2026-12-28 decide to take on: 실패 The read operation timed out
+영어 메뉴용 설명이 없는 표현 86개
+  2026-12-28 2-0 decide to take on: 영어 설명 완료
   2026-12-28 2-1 5K race: 영어 설명 완료
-  2026-12-28 3-0 prepare: 영어 설명 완료
+  2026-12-28 prepare: 실패 The read operation timed out
   2026-12-28 4-0 with the help of AI: 영어 설명 완료
   2026-12-28 4-1 three times a week: 영어 설명 완료
+  2026-12-28 5-0 confident one can do it: 영어 설명 완료
+  2026-12-28 5-1 make it to the end: 영어 설명 완료
+  2026-12-28 6-0 draw a prize: 영어 설명 완료
+  2026-12-28 7-0 convenience store gift card: 영어 설명 완료
+  → 2026-12-28 영어 설명 8개 저장
+  2026-12-28 7-1 voucher: 영어 설명 완료
+  2026-12-28 screen time: 실패 The read operation timed out
+  2026-12-28 8-0 even better than one had expected: 영어 설명 완료
+  2026-12-28 9-0 enthusiastically: 영어 설명 완료
+  2026-12-28 cheerfully: 실패 The read operation timed out
+  2026-12-28 10-1 without missing a single day: 영어 설명 완료
+  2026-12-28 not give up: 실패 invalid_json
+  2026-12-28 11-1 things get tough: 영어 설명 완료
+  2026-12-28 12-0 set a record: 영어 설명 완료
+  2026-12-28 13-0 cross the finish line: 영어 설명 완료
+  2026-12-28 13-1 with a smile on one's face: 영어 설명 완료
+  → 2026-12-28 영어 설명 8개 저장
+  2026-12-28 motivation: 실패 upstream_error: busy
+  2026-12-28 bkchallenge challenge: 영어 설명 완료
+  2026-12-28 bktake_on take on: 영어 설명 완료
+  2026-12-28 bktraining training: 영어 설명 완료
+  2026-12-28 bkpractice practice: 영어 설명 완료
+  → 2026-12-28 영어 설명 4개 저장
