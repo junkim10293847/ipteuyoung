@@ -2,32 +2,34 @@
 교재 보기 설명이 없는 표현 0개
 단어 뜻이 없는 문장 0개
 품사·어원이 없는 설명 0개
-영어 메뉴용 설명이 없는 표현 86개
-  2026-12-28 2-0 decide to take on: 영어 설명 완료
-  2026-12-28 2-1 5K race: 영어 설명 완료
-  2026-12-28 prepare: 실패 The read operation timed out
-  2026-12-28 4-0 with the help of AI: 영어 설명 완료
-  2026-12-28 4-1 three times a week: 영어 설명 완료
-  2026-12-28 5-0 confident one can do it: 영어 설명 완료
-  2026-12-28 5-1 make it to the end: 영어 설명 완료
-  2026-12-28 6-0 draw a prize: 영어 설명 완료
-  2026-12-28 7-0 convenience store gift card: 영어 설명 완료
-  → 2026-12-28 영어 설명 8개 저장
-  2026-12-28 7-1 voucher: 영어 설명 완료
-  2026-12-28 screen time: 실패 The read operation timed out
-  2026-12-28 8-0 even better than one had expected: 영어 설명 완료
-  2026-12-28 9-0 enthusiastically: 영어 설명 완료
+영어 메뉴용 설명이 없는 표현 66개
+  2026-12-28 3-0 prepare: 영어 설명 완료
+  2026-12-28 7-2 screen time: 영어 설명 완료
   2026-12-28 cheerfully: 실패 The read operation timed out
-  2026-12-28 10-1 without missing a single day: 영어 설명 완료
-  2026-12-28 not give up: 실패 invalid_json
-  2026-12-28 11-1 things get tough: 영어 설명 완료
-  2026-12-28 12-0 set a record: 영어 설명 완료
-  2026-12-28 13-0 cross the finish line: 영어 설명 완료
-  2026-12-28 13-1 with a smile on one's face: 영어 설명 완료
+  2026-12-28 11-0 not give up: 영어 설명 완료
+  2026-12-28 bkmotivation motivation: 영어 설명 완료
+  2026-12-28 bkpace pace: 영어 설명 완료
+  2026-12-28 bkrecord record: 영어 설명 완료
+  2026-12-28 bkresilience resilience: 영어 설명 완료
+  2026-12-28 bkdetermination determination: 영어 설명 완료
   → 2026-12-28 영어 설명 8개 저장
-  2026-12-28 motivation: 실패 upstream_error: busy
-  2026-12-28 bkchallenge challenge: 영어 설명 완료
-  2026-12-28 bktake_on take on: 영어 설명 완료
-  2026-12-28 bktraining training: 영어 설명 완료
-  2026-12-28 bkpractice practice: 영어 설명 완료
-  → 2026-12-28 영어 설명 4개 저장
+  2026-12-28 bkpatience patience: 영어 설명 완료
+  2026-12-28 bkdo_over_the_weekend do over the weekend: 영어 설명 완료
+  2026-12-28 bkrun_a_marathon run a marathon: 영어 설명 완료
+  2026-12-28 bkget_really_excited_about get really excited about: 영어 설명 완료
+  2026-12-28 bkhave_fun_as_a_family have fun as a family: 영어 설명 완료
+  2027-01-03 2-2 quality of life: 영어 설명 완료
+  2027-01-03 3-0 greatest health gains: 영어 설명 완료
+  2027-01-03 8-0 lower risks of: 영어 설명 완료
+  → 2026-12-28 영어 설명 5개 저장
+  → 2027-01-03 영어 설명 3개 저장
+  2027-01-03 9-1 acts like a savings account: 영어 설명 완료
+  2026-12-21 0-0 operation: 영어 설명 완료
+  2026-12-21 0-1 rescue: 영어 설명 완료
+  2026-12-21 0-2 injured: 영어 설명 완료
+  2026-12-21 elementary school: 실패 The read operation timed out
+  2026-12-21 2-0 not long ago: 영어 설명 완료
+  2026-12-21 2-1 parking lot: 영어 설명 완료
+  2026-12-21 2-2 after work: 영어 설명 완료
+  → 2027-01-03 영어 설명 1개 저장
+  → 2026-12-21 영어 설명 6개 저장
