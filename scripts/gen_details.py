@@ -515,6 +515,9 @@ def en_todo(weeks):
                 k = bk_key(t)
                 if k not in have and bk_norm(t) not in vt:   # 문장 단어와 같은 말은 문장 단어 설명을 씀
                     out.append((wid, k, bk_ctx(w, B, t), {'t': t, 'm': m}))
+    today = datetime.date.today().isoformat()
+    cur = max([x[0] for x in out if x[0] <= today] or [''])
+    out.sort(key=lambda x: (x[0] != cur, x[0] < today, x[0]))   # 이번 주 먼저, 그다음 다음 주
     seen, res = set(), []
     for x in out:
         if (x[0], x[1]) not in seen:
@@ -592,7 +595,7 @@ def main():
     ejobs = en_todo(weeks)
     print(f'영어 메뉴용 설명이 없는 표현 {len(ejobs)}개')
     if ejobs and '--no-en' not in sys.argv:
-        make_en(url, ejobs[:int(os.environ.get('MAX_EN', '60'))])
+        make_en(url, ejobs[:int(os.environ.get('MAX_EN', '25'))])
     if not jobs:
         return
     ex = example()
