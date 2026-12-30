@@ -936,7 +936,7 @@ function render(){
 ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은 이 기기에 저장되고, 새 주차 추가는 Claude에 로그인한 멤버가 할 수 있습니다.</p>`:''}
    <p class="hint press"><span>💡 ▶ 듣기·연속 듣기를 <b>1초 누르면</b> 계속 반복합니다</span><button class="alllink" id="hideAll">${idx.every(j=>hiddenEn.has(j))?"영어 모두 보기":"영어 모두 가리기"}</button></p>
    <ol id="list">
-    ${listIdx.map(i=>{if(i==='__H')return `<li class="revhead"><b>📖 오늘 ${idx.length}문장${nRev?` · 🔁 어제 복습 ${nRev}`:''}${nSkip?` · ✓ 이미 외움 ${nSkip}`:''}</b><span>번호 순서대로 이어서 보여 줘요.${nRev?' 어제 복습 문장은 영어를 가려 두었어요.':''}${behind?` 앞에서 아직 못 외운 ${behind}문장도 오늘 분량에 넣었어요.`:''}</span></li>`;if(i==='__R')return `<li class="revhead"><b>🔁 어제 복습 · ${rev.length}문장</b><span>영어를 가려 두었어요. 한글만 보고 말해 본 뒤 '영어 보기'로 확인하세요.</span></li>`;if(i==='__S')return skipHtml;if(i==='__T'){const behind=idx.filter(j=>j<prevMax).length;return `<li class="revhead today"><b>📖 오늘 문장 · ${idx.length}문장</b>${behind?`<span>앞에서 아직 못 외운 ${behind}문장을 먼저 넣었어요.</span>`:''}</li>`+skipHtml};const s=w.sentences[i];const v=s.vocab||[];return `
+    ${listIdx.map(i=>{if(i==='__H')return `<li class="revhead"><b>📖 오늘 ${idx.length}문장${nRev?` · 🔁 어제 복습 ${nRev}`:''}${nSkip?` · ✓ 이미 외움 ${nSkip}`:''}</b><span>번호 순서대로 이어서 보여 줘요.${nRev?' 어제 복습 문장은 영어를 가려 두었어요.':''}${behind?` 앞에서 아직 못 외운 ${behind}문장도 오늘 분량에 넣었어요.`:''}</span></li>`;if(i==='__R')return `<li class="revhead"><b>🔁 어제 복습 · ${rev.length}문장</b><span>영어를 가려 두었어요. 한글만 보고 말해 본 뒤 '영어 보기'로 확인하세요.</span></li>`;if(i==='__S')return '';if(i==='__T'){const behind=idx.filter(j=>j<prevMax).length;return `<li class="revhead today"><b>📖 오늘 문장 · ${idx.length}문장</b>${behind?`<span>앞에서 아직 못 외운 ${behind}문장을 먼저 넣었어요.</span>`:''}</li>`+skipHtml};const s=w.sentences[i];const v=s.vocab||[];return `
      <li class="card${done[i]?' done':''}" id="c${i}">
        <span class="num" data-ri="${i}">${numLabel(w,i)}${todaySet.has(i)?`<i class="tdot${done[i]?' got':''}" title="${done[i]?'오늘 외울 문장 · 외움 완료':'오늘 외울 문장'}"></i>`:''}</span>
        ${(view&&view[0]==='d'&&listIdx[0]==='__H')?(r=>r==='rev'?'<span class="ctag rev">🔁 어제 복습</span>':r==='skip'?'<span class="ctag skip">✓ 이미 외움</span>':'<span class="ctag today">📖 오늘</span>')(roleOf(i)):''}${(T=>T?`<div class="enw">${ttlHtml(T,i)}<div class="en" data-i="${i}">${wordsHtml(s.en,i)}</div></div>`:`<div class="en" data-i="${i}">${wordsHtml(s.en,i)}</div>`)(ttlOf(w,i))}
@@ -1315,8 +1315,8 @@ let scRaf=0;
 /* 입 움직임을 실제 목소리에 맞춤: 음성 파일의 소리 크기(0.04초 단위)를 미리 재 두고, 소리가 클 때만 '말하기' 영상을 섞어 보여 줌 */
 const dlgEnvC={};let dlgAC=null,dlgSpk=null,dlgSyn=0;
 async function dlgEnv(url){if(!url||dlgEnvC[url])return;dlgEnvC[url]='x';
-  try{const u=await window.__resolveAudio(url);const b=await (await fetch(u)).arrayBuffer();dlgAC=dlgAC||new (window.AudioContext||window.webkitAudioContext)();
-    const buf=await new Promise((ok,no)=>dlgAC.decodeAudioData(b,ok,no));const d=buf.getChannelData(0),st=Math.round(buf.sampleRate*.04),n=Math.ceil(d.length/st),e=new Float32Array(n);let mx=1e-4;
+  try{const u=await window.__resolveAudio(url);const r=await fetch(u);if(!r.ok)throw 0;const b=await r.arrayBuffer();dlgAC=dlgAC||new (window.AudioContext||window.webkitAudioContext)();
+    const buf=await new Promise((ok,no)=>{const p=dlgAC.decodeAudioData(b,ok,no);if(p&&p.catch)p.catch(no)});   /* 읽을 수 없는 파일이면 조용히 넘어감(예전엔 처리 안 된 오류가 남음) */const d=buf.getChannelData(0),st=Math.round(buf.sampleRate*.04),n=Math.ceil(d.length/st),e=new Float32Array(n);let mx=1e-4;
     for(let i=0;i<n;i++){let q=0;const a=i*st,z=Math.min(d.length,a+st);for(let j=a;j<z;j+=4)q+=d[j]*d[j];e[i]=Math.sqrt(q/Math.max(1,(z-a)/4));if(e[i]>mx)mx=e[i]}
     for(let i=0;i<n;i++)e[i]/=mx;dlgEnvC[url]=e}catch(_){}}
 function dlgMouth(k){if(!dlgSpk||dlgSpk.k!==k)return 0;const e=dlgSpk.url&&dlgEnvC[dlgSpk.url];
