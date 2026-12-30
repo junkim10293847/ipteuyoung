@@ -1089,8 +1089,10 @@ document.addEventListener('submit',async e=>{
   const sp=qaSplit(k),w=weeks.find(x=>x.id===sp.wid);if(!w)return;
   const prev=((prog.qa&&prog.qa[key])||[]).slice(-4);
   if(k==='all'){askAll(w,k,key,q,prev);return}
-  const [i,j]=sp.k.split('-').map(Number),s=w.sentences[i],v=s.vocab[j],d=v.detail||{};
-  const rc=()=>{if(wbView)wbPatch();else renderCard(i)};
+  /* 교재 단어(브레인스토밍 등, 문장 단어 목록에 없는 것): 교재 속 문장을 바탕으로 답하고 '자세히' 창을 새로 그림 */
+  let s,v,d,rc;const bkW=/^bk/.test(sp.k)&&bkDet&&BOOK[w.id];
+  if(bkW){const B=BOOK[w.id],c=bkCtx(w,B,bkDet.t);s={en:c.en,ko:c.ko};v={t:bkDet.t,m:bkDet.m||''};d=(w.bookDet||{})[sp.k]||{};rc=()=>{try{bkSheetRefresh()}catch(_){}}}
+  else{const [i,j]=sp.k.split('-').map(Number);s=w.sentences[i];v=s&&s.vocab&&s.vocab[j];if(!v)return;d=v.detail||{};rc=()=>{if(wbView)wbPatch();else renderCard(i);if(bkDet)try{bkSheetRefresh()}catch(_){}}}
   const prompt=`너는 한국 성인 학습자의 영어 암기를 20년 넘게 도와 온 노련한 영어 강사다. 학습자는 아래 지문 문장을 토요일 테스트 전까지 통째로 외워야 한다.
 
 [지문 문장] ${s.en}
