@@ -2,34 +2,33 @@
 교재 보기 설명이 없는 표현 0개
 단어 뜻이 없는 문장 0개
 품사·어원이 없는 설명 0개
-영어 메뉴용 설명이 없는 표현 66개
-  2026-12-28 3-0 prepare: 영어 설명 완료
-  2026-12-28 7-2 screen time: 영어 설명 완료
-  2026-12-28 cheerfully: 실패 The read operation timed out
-  2026-12-28 11-0 not give up: 영어 설명 완료
-  2026-12-28 bkmotivation motivation: 영어 설명 완료
-  2026-12-28 bkpace pace: 영어 설명 완료
-  2026-12-28 bkrecord record: 영어 설명 완료
-  2026-12-28 bkresilience resilience: 영어 설명 완료
-  2026-12-28 bkdetermination determination: 영어 설명 완료
-  → 2026-12-28 영어 설명 8개 저장
-  2026-12-28 bkpatience patience: 영어 설명 완료
-  2026-12-28 bkdo_over_the_weekend do over the weekend: 영어 설명 완료
-  2026-12-28 bkrun_a_marathon run a marathon: 영어 설명 완료
-  2026-12-28 bkget_really_excited_about get really excited about: 영어 설명 완료
-  2026-12-28 bkhave_fun_as_a_family have fun as a family: 영어 설명 완료
-  2027-01-03 2-2 quality of life: 영어 설명 완료
-  2027-01-03 3-0 greatest health gains: 영어 설명 완료
-  2027-01-03 8-0 lower risks of: 영어 설명 완료
-  → 2026-12-28 영어 설명 5개 저장
-  → 2027-01-03 영어 설명 3개 저장
-  2027-01-03 9-1 acts like a savings account: 영어 설명 완료
-  2026-12-21 0-0 operation: 영어 설명 완료
-  2026-12-21 0-1 rescue: 영어 설명 완료
-  2026-12-21 0-2 injured: 영어 설명 완료
-  2026-12-21 elementary school: 실패 The read operation timed out
-  2026-12-21 2-0 not long ago: 영어 설명 완료
-  2026-12-21 2-1 parking lot: 영어 설명 완료
-  2026-12-21 2-2 after work: 영어 설명 완료
-  → 2027-01-03 영어 설명 1개 저장
-  → 2026-12-21 영어 설명 6개 저장
+영어 메뉴용 설명이 없는 표현 43개
+  2026-12-28 10-0 cheerfully: 영어 설명 완료
+  2026-12-21 1-0 elementary school: 영어 설명 완료
+  2026-12-21 2-3 native English-speaking: 영어 설명 완료
+  2026-12-21 3-0 suddenly shout out: 영어 설명 완료
+  2026-12-21 3-1 one of them: 영어 설명 완료
+  2026-12-21 4-0 crawl along: 영어 설명 완료
+  2026-12-21 4-1 drag: 영어 설명 완료
+  2026-12-21 4-2 one of its wings: 영어 설명 완료
+  → 2026-12-28 영어 설명 1개 저장
+  → 2026-12-21 영어 설명 7개 저장
+  2026-12-21 5-0 be at a loss: 영어 설명 완료
+  2026-12-21 5-1 what to do: 영어 설명 완료
+  2026-12-21 5-2 place you can call: 영어 설명 완료
+  2026-12-21 5-3 situation like this: 영어 설명 완료
+  2026-12-21 6-0 animal rescue center: 영어 설명 완료
+  2026-12-21 6-1 give A the number for B: 영어 설명 완료
+  2026-12-21 7-0 call the number: 영어 설명 완료
+  2026-12-21 7-1 in 40 minutes: 영어 설명 완료
+  → 2026-12-21 영어 설명 8개 저장
+  2026-12-21 8-0 hide under: 영어 설명 완료
+  2026-12-21 put A in B: 실패 The read operation timed out
+  2026-12-21 8-2 catch: 영어 설명 완료
+  2026-12-21 9-0 the next morning: 영어 설명 완료
+  2026-12-21 9-1 be contacted by: 영어 설명 완료
+  2026-12-21 10-0 take in: 영어 설명 완료
+  2026-12-21 10-1 make an appointment: 영어 설명 완료
+  2026-12-21 10-2 see a veterinarian: 영어 설명 완료
+  2026-12-21 10-3 for A to do: 영어 설명 완료
+  → 2026-12-21 영어 설명 8개 저장
