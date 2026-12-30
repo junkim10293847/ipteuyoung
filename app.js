@@ -2256,6 +2256,15 @@ function bkCardSheetHtml(w){if(bkCard==null)return '';const ids=bkSentIdx(w),n=i
 function bkVocClose(i){if(i==null)return;openVoc.delete(i);[...openDet].forEach(k=>{if(+String(k).split('-')[0]===i)openDet.delete(k)})}
 function bkCardMount(){if(bkCard==null||!bkOpen)return;const m=$('main');if(!m)return;const slot=m.querySelector('#bkCardSlot'),c=m.querySelector('#list>#c'+bkCard);if(slot&&c&&c.parentNode!==slot){slot.innerHTML='';slot.appendChild(c)}}
 /* 창이 떠 있는 동안 뒤 교재 화면 위치를 고정하고, 닫으면 보던 자리 그대로 */
+/* 교재 본문 이어 듣기 상태 */
+const bkAll={tok:0,key:''};
+const BK_STOP='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2" fill="currentColor"/></svg>';
+function bkAllBtn(key,on){document.querySelectorAll(`[data-bkall="${key}"]`).forEach(b=>{if(on&&!b.classList.contains('playing')){b._h=b.innerHTML;b.innerHTML=b.innerHTML.replace(/<svg[\s\S]*?<\/svg>/,BK_STOP).replace('전체 듣기','멈춤');b.classList.add('playing');b.setAttribute('aria-label','멈춤')}
+  else if(!on&&b.classList.contains('playing')){b.innerHTML=b._h||b.innerHTML;b.classList.remove('playing');b.setAttribute('aria-label','듣기')}})}
+function bkAllStop(){const k=bkAll.key;bkAll.tok=0;bkAll.key='';try{stop()}catch(_){}document.querySelectorAll('.bk-s.on').forEach(x=>x.classList.remove('on'));if(k)bkAllBtn(k,false)}
+/* 읽는 문장이 화면 위(고정 목차 아래)나 아래쪽 1/4로 나가면 부드럽게 따라감 — 화면 안에 있으면 움직이지 않음 */
+function bkFollow(el){try{const nav=document.querySelector('.bk-nav'),top=(nav?nav.getBoundingClientRect().bottom:0)+16,r=el.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;
+  if(r.top<top||r.bottom>H*.78)window.scrollTo({top:window.scrollY+r.top-Math.max(top,H*.3),behavior:'smooth'})}catch(_){}}
 let bkLockY=null;
 {const _r=render;render=function(){const sheet=(bkOpen&&(bkCard!=null||!!bkDet))||!!bkUp;if(sheet&&bkLockY==null)bkLockY=window.scrollY;const y=bkLockY;const x=_r.apply(this,arguments);try{bkCardMount()}catch(_){}
   if(bkPendA&&bkOpen){const a=bkPendA,el=a.id?document.getElementById(a.id):null;if(el||!a.id){bkPendA=null;setTimeout(()=>scrollToAnchor(a),0)}}
@@ -2369,8 +2378,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.bkx){bkDet=null;render();return}
   if(t.dataset.bkko!=null){t.classList.toggle('open');return}
   if(t.dataset.bkansw){t.classList.toggle('open');return}
-  if(t.dataset.bksent!=null){const s=w.sentences.filter(x=>!x.isTitle)[+t.dataset.bksent];if(!s)return;document.querySelectorAll('.bk-s.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');await speak(s.en,1,s.audio||undefined);t.classList.remove('on');return}
-  if(t.dataset.bkall){const ss=w.sentences.filter(x=>!x.isTitle),rg=String(t.dataset.bkall).match(/^(\d+)-(\d+)$/),i0=rg?+rg[1]:0,i1=rg?Math.min(+rg[2],ss.length-1):ss.length-1,els=[...document.querySelectorAll('.bk-s')];for(let i=i0;i<=i1;i++){if(!bkOpen)break;els.forEach(x=>x.classList.remove('on'));if(els[i])els[i].classList.add('on');await speak(ss[i].en,1,ss[i].audio||undefined)}els.forEach(x=>x.classList.remove('on'));return}
+  /* 본문 듣는 중에 문장을 누르면 멈춤, 멈춰 있을 때 누르면 그 문장만 듣기 */
+  if(t.dataset.bksent!=null){if(bkAll.tok){bkAllStop();return}const s=w.sentences.filter(x=>!x.isTitle)[+t.dataset.bksent];if(!s)return;try{stop()}catch(_){}document.querySelectorAll('.bk-s.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');await speak(s.en,1,s.audio||undefined);t.classList.remove('on');return}
+  /* ▶ 본문 듣기: 다시 누르면 멈춤(■), 읽는 문장을 화면이 따라감 */
+  if(t.dataset.bkall){const key=String(t.dataset.bkall);if(bkAll.tok){const same=bkAll.key===key;bkAllStop();if(same)return}
+    const ss=w.sentences.filter(x=>!x.isTitle),rg=key.match(/^(\d+)-(\d+)$/),i0=rg?+rg[1]:0,i1=rg?Math.min(+rg[2],ss.length-1):ss.length-1;
+    try{stop()}catch(_){}const my=bkAll.tok=Date.now(),tk=token;bkAll.key=key;
+    for(let i=i0;i<=i1;i++){if(!bkOpen||bkAll.tok!==my)break;bkAllBtn(key,true);const els=document.querySelectorAll('.bk-s');els.forEach(x=>x.classList.remove('on'));const el=els[i];if(el){el.classList.add('on');bkFollow(el)}
+      await speak(ss[i].en,1,ss[i].audio||undefined);if(bkAll.tok!==my)return;if(token!==tk)break;   /* 다른 듣기를 눌러 멈춘 경우 */if(i<i1)await new Promise(r=>setTimeout(r,250))}
+    if(bkAll.tok===my)bkAllStop();return}
   if(t.dataset.bks){bkPlayTok++;bkSay(t.dataset.bks,t.dataset.who);return}
   if(t.dataset.bkplay){const my=++bkPlayTok;for(const [who,en] of B.dialogue){if(my!==bkPlayTok)return;await bkSay(bkP(en),who);if(my!==bkPlayTok)return;await new Promise(r=>setTimeout(r,450))}return}
   if(t.dataset.bkc){const key=t.dataset.bkc,ta=$('bk-'+key),u=(ta&&ta.value||'').trim();if(!u){toast('먼저 쓰거나 🎤로 말해 보세요');return}
