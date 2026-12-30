@@ -355,18 +355,18 @@ def bk_ctx(w, B, t):
     st = lambda x: x[:max(3, len(x) - 2)]
     ko = [x.get('ko') or '' for x in w.get('sentences') or [] if not x.get('isTitle')]
     L, n = [], 0
-    for s in [s for par in B['enText'] for s in par]:
+    for s in [s for par in B.get('enText') or [] for s in par]:
         L.append((bk_p(s), ko[n] if n < len(ko) else '')); n += 1
-    L += [(bk_p(d[1]), d[2]) for d in B['dialogue']]
-    L += [(bk_p(e[0]), e[1]) for p in B['patterns'] for e in p['ex']]
-    L += [(bk_p(c[2]), c[0]) for c in B['comp']]
+    L += [(bk_p(d[1]), d[2]) for d in B.get('dialogue') or [] if len(d) > 2]
+    L += [(bk_p(e[0]), e[1]) for p in B.get('patterns') or [] for e in p.get('ex') or [] if len(e) > 1]
+    L += [(bk_p(c[2]), c[0]) for c in B.get('comp') or [] if len(c) > 2]
     L += [(bk_p(e[0]), e[1]) for e in (B.get('tip') or {}).get('ex') or []]
     for e, k in L:
         if ws and all(st(x) in e.lower() for x in ws):
             return {'en': e, 'ko': k}
-    first = bk_p(B['enText'][0][0]) if B['enText'] and B['enText'][0] else B.get('en', '')
-    return {'en': f"{first} (교재 {B['lesson']}과 \"{B['en']}\"의 브레인스토밍 단어 '{t}' — 이 주제에서 쓰는 말로 설명)",
-            'ko': f"{B['ko']} — {(B['koText'] or [''])[0].split('. ')[0]}."}
+    first = bk_p(B['enText'][0][0]) if B.get('enText') and B['enText'][0] else B.get('en', '')
+    return {'en': f"{first} (교재 {B.get('lesson', '')}과 \"{B.get('en', '')}\"의 브레인스토밍 단어 '{t}' — 이 주제에서 쓰는 말로 설명)",
+            'ko': f"{B.get('ko', '')} — {(B.get('koText') or [''])[0].split('. ')[0]}."}
 
 
 def book_todo(weeks):
@@ -442,6 +442,128 @@ def make_book(url, weeks, jobs):
     save()
     return n
 
+# ---------- 🇬🇧 영어 메뉴용 '자세히': 영영사전(학습자 사전) 방식의 영어 설명을 주차의 detEn 에 저장 ----------
+#  키는 앱과 같음: 문장 단어 '문장번호-단어번호', 교재 단어 bookDet 의 키
+def prompt_en(s, v):
+    return f"""You are an experienced ESL teacher writing an entry in a learner's English-English dictionary (in the spirit of Oxford Learner's, Cambridge and Longman learner dictionaries, but entirely in your own words) for an intermediate adult learner who is memorizing the passage sentence below.
+
+[Passage sentence] {s.get('en', '')}
+[Expression to explain] {v.get('t', '')}
+[Short Korean gloss, for your reference only] {v.get('m', '')}
+
+Rules
+- Write everything in clear, simple English (CEFR B1 defining vocabulary). No Korean at all.
+- Fill every field: pos, short, forms, core, usage, examples, similar, tip, etym, senses.
+- pos: part of speech, short (e.g. "noun", "verb (transitive)", "phrasal verb (verb + adverb)", "idiom", "grammar pattern").
+- short: a dictionary-style gloss of 3-10 words for the meaning used in the passage.
+- forms: 2-4 word-family forms [{{"p":"verb","w":"motivate","m":"to make someone want to do something"}}]; leave out the expression itself; include irregular past forms of a verb as {{"p":"past / past participle","w":"went / gone","m":""}}; [] if none.
+- core: a learner's-dictionary definition of the meaning used in the passage, plus when people typically use it, in 2 sentences.
+- usage: how it works in THIS passage sentence: quote part of the sentence in single quotes and explain the structure and meaning, in 2 sentences.
+- examples: 3 short, natural example sentences from daily life or work [{{"en":"..."}}].
+- similar: up to 3 similar expressions [{{"t":"...","m":"meaning and how it differs (nuance, formality, usage) in 1-2 sentences"}}].
+- tip: a memory tip and a common learner mistake, in 2 sentences.
+- etym: word origin in 1-2 sentences (roots and original meaning); empty string if unsure.
+- senses: 1-3 OTHER meanings of the expression or its key word [{{"m":"definition","en":"short example"}}]; exclude the passage meaning; [] if none.
+Answer with one JSON object only."""
+
+
+def norm_en(d):
+    if isinstance(d, list):
+        d = d[0] if d else {}
+    if not isinstance(d, dict):
+        return {}
+    st = lambda x: str(x or '').strip()
+    o = {'pos': st(d.get('pos')), 'short': st(d.get('short')), 'core': st(d.get('core')), 'usage': st(d.get('usage')), 'tip': st(d.get('tip')), 'etym': st(d.get('etym')),
+         'examples': [{'en': st(x.get('en')), 'ko': ''} for x in (d.get('examples') or [])[:3] if isinstance(x, dict) and x.get('en')],
+         'similar': [{'t': st(x.get('t')), 'm': st(x.get('m'))} for x in (d.get('similar') or [])[:3] if isinstance(x, dict) and x.get('t')],
+         'forms': [{'p': st(x.get('p')), 'w': st(x.get('w')), 'm': st(x.get('m'))} for x in (d.get('forms') or [])[:5] if isinstance(x, dict) and x.get('w')],
+         'senses': [{'m': st(x.get('m')), 'en': st(x.get('en')), 'ko': ''} for x in (d.get('senses') or [])[:3] if isinstance(x, dict) and x.get('m')],
+         'lang': 'en'}
+    return o
+
+
+def good_en(d):
+    hangul = re.compile(r'[가-힣]')
+    txt = json.dumps(d, ensure_ascii=False)
+    return len(d.get('core', '')) >= 20 and len(d.get('usage', '')) >= 20 and len(d.get('examples') or []) >= 2 and not hangul.search(txt)
+
+
+def en_todo(weeks):
+    since = (datetime.date.today() - datetime.timedelta(days=14)).isoformat()
+    out = []
+    for wid, w in sorted(weeks.items(), reverse=True):
+        if not isinstance(w, dict) or wid < since:
+            continue
+        have = w.get('detEn') or {}
+        for i, s in enumerate(w.get('sentences') or []):
+            for j, v in enumerate(s.get('vocab') or []):
+                k = f'{i}-{j}'
+                if v.get('t') and k not in have:
+                    out.append((wid, k, s, v))
+        B = w.get('book') if isinstance(w.get('book'), dict) else None
+        if B is None:
+            try:
+                B = json.load(open(os.path.join(ROOT, 'data', 'book', wid + '.json'), encoding='utf-8'))
+            except Exception:
+                B = None
+        if B:
+            if B.get('type') == 'gtv':
+                ps = [p for p in B.get('parts') or [] if p.get('en')]
+                B = {**B, 'enText': [p['en'] for p in ps], 'koText': [' '.join(p.get('ko') or []) for p in ps]}
+            vt = {bk_norm(v.get('t', '')) for s in w.get('sentences') or [] for v in s.get('vocab') or []}
+            for t, m in book_terms_all(B):
+                k = bk_key(t)
+                if k not in have and bk_norm(t) not in vt:   # 문장 단어와 같은 말은 문장 단어 설명을 씀
+                    out.append((wid, k, bk_ctx(w, B, t), {'t': t, 'm': m}))
+    seen, res = set(), []
+    for x in out:
+        if (x[0], x[1]) not in seen:
+            seen.add((x[0], x[1])); res.append(x)
+    return res
+
+
+def book_terms_all(B):
+    L = list(B.get('brain') or []) + list(B.get('keys') or []) + list(B.get('dkeys') or []) + list(B.get('preview') or [])
+    for p in B.get('parts') or []:
+        L += list(p.get('keys') or [])
+    L += [[p.get('p'), p.get('ko', '')] for p in B.get('patterns') or [] if isinstance(p, dict) and p.get('p')]
+    return [(x[0], x[1] if len(x) > 1 else '') for x in L if isinstance(x, (list, tuple)) and x and x[0]]
+
+
+def make_en(url, jobs):
+    pend = {}
+    def save():
+        if not pend:
+            return
+        fresh = call(url, 'getWeeks') or {}
+        for wid, add in pend.items():
+            cur = dict((fresh.get(wid) or {}).get('detEn') or {})
+            cur.update({k: v for k, v in add.items() if k not in cur})
+            call(url, 'saveWeek', wid, {'detEn': cur}, True)
+            print(f'  → {wid} 영어 설명 {len(add)}개 저장')
+        pend.clear()
+    n = 0
+    for wid, k, s, v in jobs:
+        try:
+            d = norm_en(call(url, 'aiJson', prompt_en(s, v)))
+            if not good_en(d):
+                d2 = norm_en(call(url, 'aiJson', prompt_en(s, v) + '\n\n[Note] Your last answer missed some fields or contained Korean. Fill every field, in English only.'))
+                d = d2 if good_en(d2) else d
+        except Exception as e:
+            print(f'  {wid} {v.get("t")}: 실패 {e}')
+            if 'rate_limited' in str(e):
+                break
+            continue
+        if not (d.get('core') and d.get('usage')):
+            continue
+        pend.setdefault(wid, {})[k] = d; n += 1
+        print(f'  {wid} {k} {v.get("t")}: 영어 설명 완료')
+        if sum(len(x) for x in pend.values()) >= 8:
+            save()
+    save()
+    return n
+
+
 def main():
     sys.stdout.reconfigure(line_buffering=True)
     url = api_url()
@@ -467,6 +589,10 @@ def main():
     print(f'품사·어원이 없는 설명 {len(wjobs)}개')
     if wjobs:
         make_winfo(url, weeks, wjobs[:60])
+    ejobs = en_todo(weeks)
+    print(f'영어 메뉴용 설명이 없는 표현 {len(ejobs)}개')
+    if ejobs and '--no-en' not in sys.argv:
+        make_en(url, ejobs[:int(os.environ.get('MAX_EN', '60'))])
     if not jobs:
         return
     ex = example()
