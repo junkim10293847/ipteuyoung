@@ -60,7 +60,7 @@ const check=async(pg,tag)=>{
             const v=await pg.evaluate(()=>{const sh=document.querySelector('.bk-sheet'),res=sh&&sh.querySelector('#bkCardSlot .wr-res');if(!res)return 'none';const b=sh.getBoundingClientRect(),r=res.getBoundingClientRect(),h=sh.querySelector('.bk-sh-h').offsetHeight;return (r.top>=b.top+h-2&&r.top<b.bottom-30)?'ok':`top=${Math.round(r.top-b.top)} sheet=${Math.round(b.height)}`});
             if(v==='ok')out.push(`✅ ${tag} 문장 카드 창 채점 결과 보임`);else{failed++;out.push(`❌ ${tag} 문장 카드 창 채점 결과가 안 보임 (${v})`)}}}}}
     await ctx.close()}
-  /* 아이패드 모양: 세로는 떠 있는 카드가 좌우 가득, 가로는 문장 카드가 교재 오른쪽에 나란히 */
+  /* 아이패드 모양: 세로·가로 모두 떠 있는 카드가 좌우 가득 */
   const TW=Object.keys(weeks).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&weeks[k].prog!=='gtv'&&(fs.existsSync(path.join(ROOT,'data/book/'+k+'.json'))||weeks[k].book)).sort().pop();
   if(TW){for(const [W,H,tag] of [[820,1180,'아이패드 세로'],[1180,820,'아이패드 가로']]){
     const ctx=await b.newContext({viewport:{width:W,height:H},isMobile:true,hasTouch:true});const pg=await ctx.newPage();
@@ -71,7 +71,7 @@ const check=async(pg,tag)=>{
     await pg.evaluate(w=>{curId=w;full()},TW);await pg.waitForTimeout(500);await pg.click('.bk-open');await pg.waitForTimeout(500);
     await pg.evaluate(()=>{const e=document.querySelectorAll('.bk-ks')[1]||document.querySelector('.bk-ks');e.scrollIntoView({block:'center'});e.click()});await pg.waitForTimeout(700);
     const r=await pg.evaluate(()=>{const s=document.querySelector('.bk-sheet');if(!s)return null;const b=s.getBoundingClientRect();return {l:Math.round(b.left),r:Math.round(b.right),w:Math.round(b.width)}});
-    const ok=r&&(W<1000?(r.w>=W-30):(r.r>=W-24&&r.l>W*.5));
-    if(ok)out.push(`✅ ${tag} 문장 카드 ${W<1000?'좌우 가득':'교재 오른쪽 나란히'} (${r.l}~${r.r})`);else{failed++;out.push(`❌ ${tag} 문장 카드 모양이 다름 ${JSON.stringify(r)}`)}
+    const ok=r&&r.w>=W-40;
+    if(ok)out.push(`✅ ${tag} 문장 카드 좌우 가득 (${r.l}~${r.r})`);else{failed++;out.push(`❌ ${tag} 문장 카드 모양이 다름 ${JSON.stringify(r)}`)}
     await ctx.close()}}
   await b.close();console.log(out.join('\n'));console.log(failed?`\n화면 모양 점검 ${failed}곳 실패`:`\n화면 모양 점검 모두 통과`);process.exit(failed?1:0)})();

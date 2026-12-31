@@ -2317,7 +2317,7 @@ function bkAllStop(){const k=bkAll.key;bkAll.tok=0;bkAll.key='';try{stop()}catch
 /* 읽는 문장이 화면 위(고정 목차 아래)나 아래쪽 1/4로 나가면 부드럽게 따라감 — 화면 안에 있으면 움직이지 않음 */
 function bkFollow(el){try{const nav=document.querySelector('.bk-nav'),top=(nav?nav.getBoundingClientRect().bottom:0)+16,r=el.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;
   if(r.top<top||r.bottom>H*.78)window.scrollTo({top:window.scrollY+r.top-Math.max(top,H*.3),behavior:'smooth'})}catch(_){}}
-const BK_SIDE_MQ=window.matchMedia?matchMedia('(min-width:1100px) and (hover:none) and (pointer:coarse) and (orientation:landscape)'):{matches:false};
+const BK_SIDE_MQ={matches:false};   /* 아이패드 가로 나란히 보기는 끔 — 가로도 세로처럼 카드를 좌우 가득 (다시 켜려면 미디어 조건으로 되돌림) */
 const bkSide=()=>BK_SIDE_MQ.matches&&bkOpen&&bkCard!=null&&!bkDet&&!bkUp;   /* 아이패드 가로: 문장 카드를 교재 옆에 두고 교재는 계속 스크롤 */
 let bkLockY=null;
 /* 아이패드·아이폰: 창이 떠 있는 동안 뒤 화면(body)을 제자리에 '고정'
