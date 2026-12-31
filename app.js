@@ -2318,7 +2318,11 @@ function bkAllStop(){const k=bkAll.key;bkAll.tok=0;bkAll.key='';try{stop()}catch
 function bkFollow(el){try{const nav=document.querySelector('.bk-nav'),top=(nav?nav.getBoundingClientRect().bottom:0)+16,r=el.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;
   if(r.top<top||r.bottom>H*.78)window.scrollTo({top:window.scrollY+r.top-Math.max(top,H*.3),behavior:'smooth'})}catch(_){}}
 let bkLockY=null;
-{const _r=render;render=function(){const sheet=(bkOpen&&(bkCard!=null||!!bkDet))||!!bkUp;if(sheet&&bkLockY==null)bkLockY=window.scrollY;const y=bkLockY;const x=_r.apply(this,arguments);try{bkCardMount()}catch(_){}
+{const _r=render;render=function(){const sheet=(bkOpen&&(bkCard!=null||!!bkDet))||!!bkUp;if(sheet&&bkLockY==null)bkLockY=window.scrollY;const y=bkLockY;
+  /* 창이 이미 떠 있는 채로 화면을 다시 그릴 때: 올라오는 효과를 다시 틀지 않고, 창 안 스크롤 위치도 그대로(아이패드에서 창이 들썩이던 원인) */
+  const old=document.querySelector('.bk-sheet'),oldKey=old&&old.getAttribute('aria-label'),oldTop=old?old.scrollTop:0;
+  const x=_r.apply(this,arguments);try{bkCardMount()}catch(_){}
+  const nw=document.querySelector('.bk-sheet');if(old&&nw){nw.classList.add('still');const sh=document.querySelector('.bk-shade');if(sh)sh.classList.add('still');if(nw.getAttribute('aria-label')===oldKey)nw.scrollTop=oldTop}
   if(bkPendA&&bkOpen){const a=bkPendA,el=a.id?document.getElementById(a.id):null;if(el||!a.id){bkPendA=null;setTimeout(()=>scrollToAnchor(a),0)}}
   if(y!=null&&(bkOpen||bkUp||sheet===false)){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
 const bkSheetOn=()=>bkLockY!=null&&((bkOpen&&(bkCard!=null||bkDet))||bkUp);
