@@ -2336,6 +2336,17 @@ let bkWasSide=false;
   if(bkPendA&&bkOpen){const a=bkPendA,el=a.id?document.getElementById(a.id):null;if(el||!a.id){bkPendA=null;setTimeout(()=>scrollToAnchor(a),0)}}
   if(IS_IOS){const lockNow=sheet&&!bkSide();if(lockNow){bkBodyLock(true,y);return x}if(bkLockedY!=null){bkBodyLock(false);if(!sheet)bkLockY=null;return x}}
   if(y!=null&&(bkOpen||bkUp||sheet===false)){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
+/* 아이패드 가로: 문장 카드가 교재 옆에 붙거나 떨어질 때 교재 폭이 바뀌어도, 누른 문장(또는 보던 쪽)이 화면의 같은 자리에 그대로 있게 */
+let bkLastSideCard=null;
+const bkSideDom=()=>BK_SIDE_MQ.matches&&!!document.querySelector('#main .bk-sheet.bk-csheet');   /* 화면에 실제로 나란히 보기가 그려져 있는지 */
+{const _r2=render;render=function(){const before=bkSideDom(),card=bkCard!=null?bkCard:bkLastSideCard;let sel=null,top0=0;
+  if(BK_SIDE_MQ.matches&&bkOpen){let el=card!=null&&document.querySelector(`#main .bk-ks[data-bkcard="${card}"]`);
+    if(el){const r=el.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)el=null}
+    if(!el)el=[...document.querySelectorAll('#main .bk-page')].find(e=>e.getBoundingClientRect().bottom>60);
+    if(el){sel=el.matches('.bk-ks')?`#main .bk-ks[data-bkcard="${el.dataset.bkcard}"]`:'#'+el.id;top0=el.getBoundingClientRect().top}}
+  const x=_r2.apply(this,arguments);const after=bkSideDom();if(after)bkLastSideCard=bkCard;else if(before)bkLastSideCard=null;
+  if(sel&&before!==after){const el=document.querySelector(sel);if(el){const d=el.getBoundingClientRect().top-top0;if(Math.abs(d)>2){window.scrollBy(0,d);if(bkLockY!=null&&after)bkLockY=window.scrollY}}}
+  return x}}
 const bkSheetOn=()=>bkLockY!=null&&((bkOpen&&(bkCard!=null||bkDet))||bkUp)&&!bkSide();
 let bkSnapT=0;addEventListener('scroll',()=>{if(bkLockedY!=null||!bkSheetOn()||Math.abs(window.scrollY-bkLockY)<=2)return;clearTimeout(bkSnapT);bkSnapT=setTimeout(()=>{if(bkSheetOn()&&Math.abs(window.scrollY-bkLockY)>2)window.scrollTo(0,bkLockY)},180)},{passive:true});
 /* 창이 떠 있을 때 뒤 화면이 손가락에 끌려 움직이지 않게(아이패드·아이폰): 창 바깥을 끌거나, 창 안이 더 움직일 곳이 없을 때의 끌기만 막음.

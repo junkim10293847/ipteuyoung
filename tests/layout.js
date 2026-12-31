@@ -10,6 +10,11 @@ const weeks=JSON.parse(fs.readFileSync(path.join(ROOT,'data/weeks.json'),'utf8')
 const WID=Object.keys(weeks).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().pop();
 const hasBook=fs.existsSync(path.join(ROOT,'data/book/'+WID+'.json'))||!!weeks[WID].book;
 let failed=0;const out=[];
+/* 스타일 주석(별표 주석)이 닫히지 않으면 그 뒤 화면 규칙이 통째로 꺼짐 (v304에서 아이패드 가로 나란히 보기가 꺼졌던 원인) */
+{const h=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');let bad=0;
+ for(const m of h.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)){const css=m[1],base=m.index+m[0].indexOf(css);let i=0;
+   while((i=css.indexOf('/*',i))>=0){const j=css.indexOf('*/',i+2),k=css.indexOf('/*',i+2);if(j<0||(k>=0&&k<j)){bad++;out.push(`❌ 스타일 주석이 닫히지 않음 (index.html ${h.slice(0,base+i).split('\n').length}번째 줄) — 뒤쪽 화면 규칙이 꺼짐`);break}i=j+2}}
+ if(bad)failed+=bad;else out.push('✅ 스타일 주석 모두 닫힘')}
 const check=async(pg,tag)=>{
   const r=await pg.evaluate(()=>{const bad=[];
     const vis=e=>{const s=getComputedStyle(e);const b=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&b.width>0&&b.height>0};
@@ -55,4 +60,18 @@ const check=async(pg,tag)=>{
             const v=await pg.evaluate(()=>{const sh=document.querySelector('.bk-sheet'),res=sh&&sh.querySelector('#bkCardSlot .wr-res');if(!res)return 'none';const b=sh.getBoundingClientRect(),r=res.getBoundingClientRect(),h=sh.querySelector('.bk-sh-h').offsetHeight;return (r.top>=b.top+h-2&&r.top<b.bottom-30)?'ok':`top=${Math.round(r.top-b.top)} sheet=${Math.round(b.height)}`});
             if(v==='ok')out.push(`✅ ${tag} 문장 카드 창 채점 결과 보임`);else{failed++;out.push(`❌ ${tag} 문장 카드 창 채점 결과가 안 보임 (${v})`)}}}}}
     await ctx.close()}
+  /* 아이패드 모양: 세로는 떠 있는 카드가 좌우 가득, 가로는 문장 카드가 교재 오른쪽에 나란히 */
+  const TW=Object.keys(weeks).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&weeks[k].prog!=='gtv'&&(fs.existsSync(path.join(ROOT,'data/book/'+k+'.json'))||weeks[k].book)).sort().pop();
+  if(TW){for(const [W,H,tag] of [[820,1180,'아이패드 세로'],[1180,820,'아이패드 가로']]){
+    const ctx=await b.newContext({viewport:{width:W,height:H},isMobile:true,hasTouch:true});const pg=await ctx.newPage();
+    await pg.route(/\.mp3(\?|$)/,r=>r.fulfill({status:404,body:''}));await pg.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,body:''}));
+    await pg.route(/script\.google/,async r=>{let body={};try{body=JSON.parse(r.request().postData()||'{}')}catch(_){}const res=body.fn==='getWeeks'?weeks:body.fn==='getProgress'?{exists:false}:true;r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({res})})});
+    await pg.goto(`http://localhost:${PORT}/index.html`);await pg.waitForTimeout(1400);
+    if(await pg.isVisible('#nickInput')){await pg.fill('#nickInput','홍길동');await pg.press('#nickInput','Enter');await pg.waitForTimeout(1200)}
+    await pg.evaluate(w=>{curId=w;full()},TW);await pg.waitForTimeout(500);await pg.click('.bk-open');await pg.waitForTimeout(500);
+    await pg.evaluate(()=>{const e=document.querySelectorAll('.bk-ks')[1]||document.querySelector('.bk-ks');e.scrollIntoView({block:'center'});e.click()});await pg.waitForTimeout(700);
+    const r=await pg.evaluate(()=>{const s=document.querySelector('.bk-sheet');if(!s)return null;const b=s.getBoundingClientRect();return {l:Math.round(b.left),r:Math.round(b.right),w:Math.round(b.width)}});
+    const ok=r&&(W<1000?(r.w>=W-30):(r.r>=W-24&&r.l>W*.5));
+    if(ok)out.push(`✅ ${tag} 문장 카드 ${W<1000?'좌우 가득':'교재 오른쪽 나란히'} (${r.l}~${r.r})`);else{failed++;out.push(`❌ ${tag} 문장 카드 모양이 다름 ${JSON.stringify(r)}`)}
+    await ctx.close()}}
   await b.close();console.log(out.join('\n'));console.log(failed?`\n화면 모양 점검 ${failed}곳 실패`:`\n화면 모양 점검 모두 통과`);process.exit(failed?1:0)})();
