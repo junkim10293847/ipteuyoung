@@ -2,26 +2,6 @@
 교재 보기 설명이 없는 표현 0개
 단어 뜻이 없는 문장 0개
 품사·어원이 없는 설명 0개
-영어 메뉴용 설명이 없는 표현 19개
-  2026-12-21 8-1 put A in B: 영어 설명 완료
-  2026-12-21 11-0 surprisingly: 영어 설명 완료
-  2026-12-21 11-1 be called: 영어 설명 완료
-  2026-12-21 11-2 woodpecker: 영어 설명 완료
-  2026-12-21 12-0 lend a hand: 영어 설명 완료
-  2026-12-21 12-1 save a life: 영어 설명 완료
-  2026-12-21 12-2 had been able to do: 영어 설명 완료
-  2026-12-21 13-0 be grateful to: 영어 설명 완료
-  → 2026-12-21 영어 설명 8개 저장
-  2026-12-21 13-1 lie down on the ground: 영어 설명 완료
-  2026-12-21 bkanimal_lover animal lover: 영어 설명 완료
-  2026-12-21 bkinjury injury: 영어 설명 완료
-  2026-12-21 bkcome_to_the_rescue come to the rescue: 영어 설명 완료
-  2026-12-21 bkexpert expert: 영어 설명 완료
-  2026-12-21 bkveterinarian veterinarian: 영어 설명 완료
-  2026-12-21 bkthink_fast think fast: 영어 설명 완료
-  2026-12-21 bkflap_wing flap one's wing: 영어 설명 완료
-  → 2026-12-21 영어 설명 8개 저장
-  2026-12-21 bkhave_an_injury have an injury: 영어 설명 완료
-  2026-12-21 such a thing: 실패 The read operation timed out
-  2026-12-21 bkwait_for_help_to_arrive wait for help to arrive: 영어 설명 완료
-  → 2026-12-21 영어 설명 2개 저장
+영어 메뉴용 설명이 없는 표현 1개
+  2026-12-21 bksuch_a_thing such a thing: 영어 설명 완료
+  → 2026-12-21 영어 설명 1개 저장
