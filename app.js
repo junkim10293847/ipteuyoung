@@ -1121,7 +1121,9 @@ Measure out two cups of flour. (밀가루 두 컵을 계량해 덜어 두세요.
 퀴즈 정답: Measure out a spoonful of sugar.
 
 위 예시처럼 질문에 정확히 답하되, 예시의 내용을 그대로 베끼지 않는다.
-확인 퀴즈를 냈다면 맨 마지막 줄에 '퀴즈 정답: '과 모범 답 영어 한 문장을 쓴다(화면에는 숨겨 채점에만 씀).`;
+확인 퀴즈를 냈다면 맨 마지막 줄에 '퀴즈 정답: '과 모범 답 영어 한 문장을 쓴다(화면에는 숨겨 채점에만 씀).${uiEnOn()?`
+
+[IMPORTANT] The learner is using the English menus. Write the whole answer in clear, simple English (CEFR B1), like a learner's English-English dictionary. Do not use Korean and do not add Korean translations in brackets. Keep the same line structure; if you give a quiz, start that line with 'Quiz: ' and still end with the line '퀴즈 정답: ' + the model answer.`:''}`;
   delete detErr['qa'+key];const t0=Date.now();qaLive[key]={q,a:'',t0};qaDraft[key]='';rc();
   try{
     const onText=({text})=>{text=qzSplit(text).a;qaLive[key].a=text;const el=$('qaLive-'+k);if(el)el.textContent=text};
@@ -1760,6 +1762,13 @@ JSON만: {"pos":"...","forms":[{"p":"...","w":"...","m":"..."}],"etym":"...","se
     try{await db.doc('weeks/'+L.w.id).update({sentences:JSON.parse(JSON.stringify((cur||L.w).sentences))})}catch(_){}
     const ae=document.activeElement;if(!(ae&&ae.classList&&ae.classList.contains('qz-in')))dqRefresh(wbQ||k)}catch(_){}}
 function detHtml(d,k,wb,wbQ){
+  /* 영어 메뉴: 영영사전 방식의 영어 설명(detEn)이 있으면 그것으로, 없으면 뒤에서 만들며 잠시 한국어 설명 */
+  let enNote='';if(d&&uiEnOn()&&!wb&&/^(\d+-\d+|bk.+)$/.test(k)){const w=weeks.find(x=>x.id===curId),de=w&&(w.detEn||{})[k];
+    if(de&&de.core){d=Object.assign({},d,{pos:de.pos,forms:de.forms||[],core:de.core,usage:de.usage,senses:de.senses||[],etym:de.etym,examples:de.examples||[],similar:de.similar||[],tip:de.tip})}
+    else if(w){if(!enBusy[k]&&!enErr[k])setTimeout(()=>enGen(w,k),0);enNote=enErr[k]?`<p class="load">${esc(enErr[k])}</p>`:`<p class="load">Writing the English explanation… (usually 20–40 seconds). Showing the Korean one for now.</p>`}}
+  if(d&&enNote)return enNote+detHtml0(d,k,wb,wbQ);
+  return detHtml0(d,k,wb,wbQ)}
+function detHtml0(d,k,wb,wbQ){
   if(!d){
     if(detBusy[k])return `<p class="load">자세한 설명을 만드는 중… <span class="det-t" data-t0="${detBusy[k]}"></span> (보통 20~60초)</p>`;
     if(detErr[k])return `<p class="load">${esc(detErr[k])}</p>`;
@@ -1826,6 +1835,49 @@ ${items.map((x,n)=>`${n+1}. ${x.t}`).join('\n')}
   if(wbView)wbPatch();else if(w.id===curId){const is=new Set([...openDet].map(k=>+String(k).split('-')[0]));is.forEach(i=>renderCard(i))}
 }
 /* 단어·숙어 '자세히' 만들기 규칙(카드와 교재 보기가 함께 씀) */
+
+/* ---------- 영어 메뉴용 '자세히' (영영 학습자 사전 방식) — 서버 scripts/gen_details.py prompt_en 과 같은 내용 ---------- */
+const uiEnOn=()=>{try{return ls.get('uiEn',false)===true}catch(_){return false}};
+const enBusy={},enErr={};
+function enPromptOf(s,v){return `You are an experienced ESL teacher writing an entry in a learner's English-English dictionary (in the spirit of Oxford Learner's, Cambridge and Longman learner dictionaries, but entirely in your own words) for an intermediate adult learner who is memorizing the passage sentence below.
+
+[Passage sentence] ${s.en||''}
+[Expression to explain] ${v.t||''}
+[Short Korean gloss, for your reference only] ${v.m||''}
+
+Rules
+- Write everything in clear, simple English (CEFR B1 defining vocabulary). No Korean at all.
+- Fill every field: pos, short, forms, core, usage, examples, similar, tip, etym, senses.
+- pos: part of speech, short (e.g. "noun", "verb (transitive)", "phrasal verb (verb + adverb)", "idiom", "grammar pattern").
+- short: a dictionary-style gloss of 3-10 words for the meaning used in the passage.
+- forms: 2-4 word-family forms [{"p":"verb","w":"motivate","m":"to make someone want to do something"}]; leave out the expression itself; include irregular past forms of a verb as {"p":"past / past participle","w":"went / gone","m":""}; [] if none.
+- core: a learner's-dictionary definition of the meaning used in the passage, plus when people typically use it, in 2 sentences.
+- usage: how it works in THIS passage sentence: quote part of the sentence in single quotes and explain the structure and meaning, in 2 sentences.
+- examples: 3 short, natural example sentences from daily life or work [{"en":"..."}].
+- similar: up to 3 similar expressions [{"t":"...","m":"meaning and how it differs (nuance, formality, usage) in 1-2 sentences"}].
+- tip: a memory tip and a common learner mistake, in 2 sentences.
+- etym: word origin in 1-2 sentences (roots and original meaning); empty string if unsure.
+- senses: 1-3 OTHER meanings of the expression or its key word [{"m":"definition","en":"short example"}]; exclude the passage meaning; [] if none.
+Answer with one JSON object only.`}
+function normEn(d){if(Array.isArray(d))d=d[0]||{};if(!d||typeof d!=='object')return {};const st=x=>String(x||'').trim(),A=x=>Array.isArray(x)?x:[];
+  return {pos:st(d.pos),short:st(d.short),core:st(d.core),usage:st(d.usage),tip:st(d.tip),etym:st(d.etym),lang:'en',
+    examples:A(d.examples).filter(x=>x&&x.en).slice(0,3).map(x=>({en:st(x.en),ko:''})),similar:A(d.similar).filter(x=>x&&x.t).slice(0,3).map(x=>({t:st(x.t),m:st(x.m)})),
+    forms:A(d.forms).filter(x=>x&&x.w).slice(0,5).map(x=>({p:st(x.p),w:st(x.w),m:st(x.m)})),senses:A(d.senses).filter(x=>x&&x.m).slice(0,3).map(x=>({m:st(x.m),en:st(x.en),ko:''}))}}
+const enGood=d=>d.core.length>=20&&d.usage.length>=20&&d.examples.length>=2&&!/[가-힣]/.test(JSON.stringify(d));
+async function enGen(w,k){if(enBusy[k]||enErr[k]||(w.detEn||{})[k])return;
+  let s,v;const m=k.match(/^(\d+)-(\d+)$/);
+  if(m){s=w.sentences[+m[1]];v=s&&(s.vocab||[])[+m[2]]}else if(bkDet&&BOOK[w.id]&&bkKey(bkDet.t)===k){s=bkCtx(w,BOOK[w.id],bkDet.t);v={t:bkDet.t,m:bkDet.m||''}}
+  if(!s||!v)return;
+  const redraw=()=>{try{if(bkDet)bkSheetRefresh()}catch(_){}if(m)try{renderCard(+m[1])}catch(_){}};
+  if(!sample||readOnly){enErr[k]='The English explanation is not ready yet.';redraw();return}
+  enBusy[k]=Date.now();
+  try{const pr=enPromptOf(s,v);let d=normEn(await sample.json(pr,{modelTier:'default'}));
+    if(!enGood(d)){const d2=normEn(await sample.json(pr+'\n\n[Note] Your last answer missed some fields or contained Korean. Fill every field, in English only.',{modelTier:'default'}).catch(()=>({})));if(enGood(d2)||!d.core)d=d2}
+    if(!d.core)throw{code:'invalid_json'};
+    const cur=weeks.find(x=>x.id===w.id)||w,de=Object.assign({},cur.detEn||{},w.detEn||{},{[k]:d});w.detEn=de;cur.detEn=de;
+    try{if(db&&canWrite)await db.doc('weeks/'+w.id).update({detEn:de})}catch(_){}
+  }catch(e){enErr[k]=e&&e.code==='rate_limited'?'Too many requests. Please try again in a moment.':'Could not write the English explanation. Close and open it again.';setTimeout(()=>{delete enErr[k]},60000)}
+  delete enBusy[k];redraw()}
 function detPromptOf(s,v){return `너는 한국 성인 학습자(중급)의 영어 암기를 돕는 노련한 강사다. 학습자가 아래 지문 문장을 통째로 외우고 있다. 문장 속 표현 하나를 깊이 이해하도록 설명한다.
 
 [지문 문장] ${s.en}
@@ -2219,7 +2271,7 @@ function bkSheetBody(w){const o=bkLoc(w,bkDet.t,bkDet.m);return detHtml(o.d,o.k)
 function bkSheetHtml(w){if(!bkDet)return '';const o=bkLoc(w,bkDet.t,bkDet.m);
   return `<div class="bk-shade" data-bkx="1"></div><div class="bk-sheet" role="dialog" aria-label="${esc(o.t)} 자세히">
     <div class="bk-sh-h"><button type="button" class="vplay" data-t="${esc(o.t)}" data-a="${esc(o.a)}" aria-label="${esc(o.t)} 듣기">🔊</button>
-      <div class="bk-sh-t"><b>${esc(o.t)}</b><span>${esc(o.m)}</span></div>
+      <div class="bk-sh-t"><b>${esc(o.t)}</b><span>${esc((uiEnOn()&&((w.detEn||{})[o.k]||{}).short)||o.m)}</span></div>
       ${o.L?`<button class="wbstar${wbHas(o.t)?' on':''}" data-wb="${o.k}" aria-pressed="${wbHas(o.t)}" aria-label="내 단어장에 담기">${wbHas(o.t)?'★':'☆'}</button>`:''}
       <button type="button" class="bk-x" data-bkx="1" aria-label="닫기">✕</button></div>
     <div class="bk-sh-b vdet" id="bkSheetB">${detHtml(o.d,o.k)}</div></div>`}
