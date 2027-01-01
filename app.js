@@ -869,7 +869,7 @@ function render(){
   if(!loaded){if(window.__snap)return;main.innerHTML=`<div class="empty-state"><b>주차 목록을 불러오는 중</b>잠시만 기다려 주세요.</div>`;return}
   if(dbFailed){main.innerHTML=`<div class="empty-state"><b>저장된 주차를 불러올 수 없습니다</b>잠시 후 다시 열어 주세요. 계속 안 되면 관리자에게 알려 주세요.</div>`;return}
   if(wbView){main.innerHTML=`<section class="wbpage"><h2>⭐ 내 단어장</h2><p class="meta">모든 주차에서 ☆로 담은 단어·숙어를 한곳에 모았어요. 최근에 담은 것부터 보여요.</p><div id="hlBody">${hlHtml()}</div><div id="wbBody">${wbHtml()}</div></section>`;return}
-  const w=weeks.find(x=>x.id===curId);if(w){bkLoad(w.id);main.classList.toggle('bk-on',!!BOOK[w.id]&&bkOpen)}else main.classList.remove('bk-on');
+  const w=weeks.find(x=>x.id===curId);if(w){bkLoad(w.id);main.classList.toggle('bk-on',!!BOOK[w.id]&&bkOpen&&!kpgOn())}else main.classList.remove('bk-on');
   {const on=!!w&&kpgOn();main.classList.toggle('kpg-on',on);document.documentElement.classList.toggle('kpg',on)}   /* 문장 카드 페이지 */
   if(!w){main.innerHTML=`<div class="empty-state"><b>아직 등록된 주차가 없습니다</b>위의 '+ 새 주차'를 눌러 지문을 붙여 넣으면 월~금 분량이 자동으로 나뉩니다.</div>`;return}
   const days=plan(w), start=startOf(w), sat=studyOf(w), prev=prevStudyOf(w), tv=todayView(w), pace=paceOf(w), per=perDay(w);
@@ -981,9 +981,9 @@ ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은
    (창은 키보드가 올라오면 좁아져 위가 가려졌음 — 페이지는 화면 전체를 쓰고, 쓰기·키보드는 예전 카드 목록과 똑같이 동작)
    위 고정 줄: ‹ 전체 글 · 문장 n / 전체 · 이전 ‹ › 다음. 휴대폰 '뒤로'도 전체 글로 돌아감 */
 let kpgCard=null,kpgW=null,kpgY=0,kpgLast=null;   /* kpgLast: 전체 글로 돌아왔을 때 방금 본 문장을 살짝 표시 */
-const kpgOn=()=>!bkOpen&&kpgCard!=null&&kpgW===curId;
+const kpgOn=()=>kpgCard!=null&&kpgW===curId;   /* 앱 화면·교재 화면 모두 */
 function kpgBarHtml(w){const ids=bkSentIdx(w),n=ids.indexOf(kpgCard),p=ids[n-1],q=ids[n+1];
-  return `<div class="kpg-bar" id="kpgBar"><button type="button" class="kpg-back" data-kpgx="1" aria-label="전체 글로">‹ 전체 글</button>
+  return `<div class="kpg-bar" id="kpgBar"><button type="button" class="kpg-back" data-kpgx="1" aria-label="${bkOpen?'교재로':'전체 글로'}">${bkOpen?'‹ 교재':'‹ 전체 글'}</button>
     <div class="kpg-t"><b>문장 ${n+1}</b> <small>/ ${ids.length}</small></div>
     <button type="button" class="kpg-nav" ${p==null?'disabled':`data-kpg="${p}"`} aria-label="이전 문장">‹</button><button type="button" class="kpg-nav" ${q==null?'disabled':`data-kpg="${q}"`} aria-label="다음 문장">›</button></div>`}
 function kpgOpen(i,fromList){try{stop()}catch(_){}if(fromList){kpgY=window.scrollY;try{history.pushState({kpg:1},'')}catch(_){}}
@@ -2213,12 +2213,13 @@ const BK_DAYS=[['M','Mon.','Monday'],['T','Tue.','Tuesday'],['W','Wed.','Wednesd
 const bkDayIdx=B=>{const d=String(B.day||'Mon').toLowerCase().slice(0,2);const i=['mo','tu','we','th','fr','sa'].indexOf(d);return i<0?0:i};
 const bkFoot=(n,B,left)=>!n?'':`<footer class="bk-foot ${left?'l':'r'}">${left?`<b>${String(n).padStart(3,'0')}</b><span>입이 트이는 영어</span>`:`<span>${esc(BK_DAYS[bkDayIdx(B)][2])} ${B.lesson}</span><b>${String(n).padStart(3,'0')}</b>`}</footer>`;
 function bkResHtml(key,ans){const r=bkRes[key];if(!r)return '';if(r.busy)return '<div class="bk-res">첨삭 중…</div>';if(r.fb)return `<div class="bk-res fb">${r.fb}</div>`;
-  return `<div class="bk-res ${r.ok?'ok':''}"><b>${r.ok?'🎉 맞았어요':r.score+'점 · 정답과 비교'}</b>${r.ok?'':r.diff}<div class="bk-ans">정답 · <button type="button" class="bk-say" data-bks="${esc(ans)}">${esc(ans)} 🔊</button></div></div>`}
+  return `<div class="bk-res ${r.ok?'ok':''}"><b>${r.ok?'🎉 맞았어요':r.score+'점'}</b><div class="bk-ans">정답 · <button type="button" class="bk-say" data-bks="${esc(ans)}">${esc(ans)} 🔊</button></div></div>`}
 /* 교재의 빈 줄 = 바로 쓰는 칸. 🎤로 말하면 자동 채점 */
-function bkLine(key,ans,ph,ai){return `<div class="bk-ln"><textarea id="bk-${key}" rows="1" data-bkv="${key}" placeholder="${esc(ph||'')}">${esc(bkVal[key]||'')}</textarea>${bkBtns(key,ans,ai)}</div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
+const bkClr=key=>`<button type="button" class="bk-clr" data-bkclr="${key}" aria-label="모두 지우기" title="모두 지우기">✕</button>`;   /* 쓴 글 모두 지우기 (글이 있을 때만 칸 안 오른쪽에) */
+function bkLine(key,ans,ph,ai){return `<div class="bk-ln"><span class="bk-tw${bkVal[key]?' has-txt':''}"><textarea id="bk-${key}" rows="1" data-bkv="${key}" placeholder="${esc(ph||'')}">${esc(bkVal[key]||'')}</textarea>${bkClr(key)}</span>${bkBtns(key,ans,ai)}</div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
 const bkBtns=(key,ans,ai)=>`<button type="button" class="bk-ic mic" data-ico="1" data-mic="bk-${key}" aria-label="말하기">${BKI.mic}</button>${ai?`<button type="button" class="bk-ic go txt" data-bkq="${key.slice(1)}" aria-label="첨삭">첨삭</button>`:`<button type="button" class="bk-ic go" data-bkc="${key}" data-ans="${esc(ans)}" aria-label="채점">${BKI.ok}</button>`}`;
 /* 패턴 빈칸: 문장 속 빈칸 자리가 바로 쓰는 칸 (줄을 따로 늘리지 않음) */
-function bkInline(key,ans,pre,post){return `<div class="bk-fill">${pre?`<span class="bk-ft">${esc(pre)}</span>`:''}<span class="bk-inw"><textarea id="bk-${key}" class="bk-inl" rows="1" data-bkv="${key}" placeholder="빈칸" aria-label="빈칸에 들어갈 말">${esc(bkVal[key]||'')}</textarea>${post&&/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft p">${esc(post.trim())}</span>`:''}</span>${post&&!/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft">${esc(post)}</span>`:''}<span class="bk-btns">${bkBtns(key,ans)}</span></div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
+function bkInline(key,ans,pre,post){return `<div class="bk-fill">${pre?`<span class="bk-ft">${esc(pre)}</span>`:''}<span class="bk-inw"><span class="bk-tw${bkVal[key]?' has-txt':''}"><textarea id="bk-${key}" class="bk-inl" rows="1" data-bkv="${key}" placeholder="빈칸" aria-label="빈칸에 들어갈 말">${esc(bkVal[key]||'')}</textarea>${bkClr(key)}</span>${post&&/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft p">${esc(post.trim())}</span>`:''}</span>${post&&!/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft">${esc(post)}</span>`:''}<span class="bk-btns">${bkBtns(key,ans)}</span></div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
 function bookBarHtml(w){const B=BOOK[w.id];if(!B)return bkCanUp()?`<button type="button" class="bk-open up" data-bkup="1">📷 교재 사진 올리기 <small>교재 그대로 보기 만들기</small></button>${bkUpHtml(w)}`:'';if(!bkOpen&&bkUp)return bookBarHtml0(w,B)+bkUpHtml(w);return bookBarHtml0(w,B)}
 function bookBarHtml0(w,B){
   return `<button type="button" class="bk-open${bkOpen?' on':''}" data-bkopen="1">${bkOpen?'← 앱 화면으로':`📘 교재 그대로 보기 <small>${B.type==='gtv'?esc(BK_DAYS[bkDayIdx(B)][2])+' '+esc(B.lesson):B.lesson+'과'} · p.${String(B.pages[0]).padStart(3,'0')}–${String(B.pages[B.pages.length-1]).padStart(3,'0')}</small>`}</button>`}
@@ -2270,7 +2271,7 @@ function gtvPaneHtml(w,B){const pg=B.pages||[],parts=(B.parts||[]).filter(p=>p&&
     return `<article class="bk-page gt" id="bkp${i+1}">${gtvHead('Listening <b>PRACTICE</b>')}${i===0?`<h2 class="gt-t2">${esc(B.en)}</h2>`:''}
     <div class="gt-part"><span><b>PART</b> ${String(i+1).padStart(2,'0')}</span><button type="button" class="bk-ic go" data-bkall="${a}-${z}" aria-label="PART ${i+1} 듣기">${BKI.play}</button></div>
     <p class="gt-en">${gtvEn(p,b0)}</p>
-    <p class="gt-ko">${p.ko.map((k,j)=>{const ci=ids[b0+j];return ci==null?esc(k):`<span class="bk-ks${bkCard===ci?' on':''}" role="button" tabindex="0" data-bkcard="${ci}">${esc(k)}</span>`}).join(' ')}</p>
+    <p class="gt-ko">${p.ko.map((k,j)=>{const ci=ids[b0+j];return ci==null?esc(k):`<span class="bk-ks${(bkCard===ci||kpgLast===ci)?' on':''}" role="button" tabindex="0" data-bkcard="${ci}">${esc(k)}</span>`}).join(' ')}</p>
     <small class="bk-tipln">영어 문장을 누르면 듣기 · 한글 문장을 누르면 문장 카드</small>
     <div class="gt-kp"><div class="gt-kph"><b>KEY</b> PHRASES</div><ol>${(p.keys||[]).map(x=>`<li>${kw(x)}</li>`).join('')}</ol></div>${gtvFoot(pg[i+1],B)}</article>`};
   return `<section class="bk-book gtv">
@@ -2360,7 +2361,7 @@ let bkCard=null;
 const bkKoSplit=t=>String(t).split(/(?<=[.!?])\s+(?=\S)/).filter(Boolean);
 const bkSentIdx=w=>w.sentences.map((s,i)=>s.isTitle?-1:i).filter(i=>i>=0);
 function bkKoHtml(w,B){const ids=bkSentIdx(w);let k=0;
-  return B.koText.map((p,pi)=>`<p class="bk-kp">${bkKoSplit(p).map((s,j)=>{const i=ids[k];k+=Math.max(1,+(((B.koMap||[])[pi]||[])[j])||1);return i==null?esc(s):`<span class="bk-ks${bkCard===i?' on':''}" role="button" tabindex="0" data-bkcard="${i}">${esc(s)}</span>`}).join(' ')}</p>`).join('')}
+  return B.koText.map((p,pi)=>`<p class="bk-kp">${bkKoSplit(p).map((s,j)=>{const i=ids[k];k+=Math.max(1,+(((B.koMap||[])[pi]||[])[j])||1);return i==null?esc(s):`<span class="bk-ks${(bkCard===i||kpgLast===i)?' on':''}" role="button" tabindex="0" data-bkcard="${i}">${esc(s)}</span>`}).join(' ')}</p>`).join('')}
 function bkCardSheetHtml(w){if(bkCard==null)return '';const ids=bkSentIdx(w),n=ids.indexOf(bkCard);if(n<0)return '';
   const nav=(d,lbl,arw)=>{const x=ids[n+d];return `<button type="button" class="bk-cnav" ${x==null?'disabled':`data-bkcard="${x}"`} aria-label="${lbl}">${arw}</button>`};
   return `<div class="bk-shade" data-bkcx="1"></div><div class="bk-sheet bk-csheet" role="dialog" aria-label="문장 ${n+1} 카드">
@@ -2418,7 +2419,7 @@ function bkHeadVar(){const sh=document.querySelector('#main .bk-sheet'),h=sh&&sh
   try{bkHeadVar();const h=document.querySelector('#main .bk-sheet .bk-sh-h');if(bkHeadRO&&h){bkHeadRO.disconnect();bkHeadRO.observe(h)}}catch(_){}return x}}
 /* 앱 화면(교재 아님): 한글 글의 문장을 누르면 그 문장 카드 페이지로, 위 줄의 ‹ 전체 글 · ‹ › 로 돌아가기·넘기기 */
 let bkCardW=null;
-document.addEventListener('click',e=>{if(bkOpen)return;const t=e.target.closest&&e.target.closest('[data-bkcard],[data-kpg],[data-kpgx]');if(!t||!t.closest('#main'))return;
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bkcard],[data-kpg],[data-kpgx]');if(!t||!t.closest('#main'))return;   /* 교재 화면의 한글 문장도 페이지로 */
   e.preventDefault();e.stopImmediatePropagation();
   if(t.dataset.kpgx){kpgExit(true);return}
   const i=+(t.dataset.kpg!=null?t.dataset.kpg:t.dataset.bkcard);if(i>=0)kpgOpen(i,t.dataset.kpg==null)},true);
@@ -2437,7 +2438,7 @@ let bkSnapT=0;addEventListener('scroll',()=>{if(bkLockedY!=null||!bkSheetOn()||M
        const atTop=el.scrollTop<=0,atBot=el.scrollTop+el.clientHeight>=el.scrollHeight-1;if((dy>0&&!atTop)||(dy<0&&!atBot))return}
      if(el===sh)break}
    e.preventDefault()},{passive:false})}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&kpgCard!=null&&!bkOpen){kpgExit(true);return}if(e.key==='Escape'&&bkCard!=null){bkCard=null;render()}else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.bkcard!=null){e.target.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&kpgCard!=null){kpgExit(true);return}if(e.key==='Escape'&&bkCard!=null){bkCard=null;render()}else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.bkcard!=null){e.target.click()}});
 /* ---------- 📷 교재 사진 올리기: 교재 6쪽 사진 → AI가 쪽마다 글을 그대로 옮김 → 이 주차의 '교재 그대로 보기'로 저장 (모두 함께 봄) ---------- */
 function bkFix(d){const B=Object.assign({},d||{}),A=x=>Array.isArray(x)?x:[];
   if(B.type==='gtv'){const ps=A(B.parts).filter(p=>p&&A(p.en).length),seen={};B.parts=ps;B.enText=ps.map(p=>A(p.en));B.koText=ps.map(p=>A(p.ko).join(' '));B.keys=[...ps.flatMap(p=>A(p.keys)),...A(B.preview)].filter(x=>Array.isArray(x)&&x[0]&&!seen[bkNorm(x[0])]&&(seen[bkNorm(x[0])]=1));B.day=B.day||'Fri.'}
@@ -2522,7 +2523,17 @@ document.addEventListener('focusin',e=>{const t=e.target;if(!t||!/^(TEXTAREA|INP
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='TEXTAREA'&&t.closest&&t.closest('.bk-sheet')&&kbUp()&&!penNow())bkShowField(t)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.bk-sheet .acts .write');if(!b)return;setTimeout(()=>{const ta=document.querySelector('#bkCardSlot textarea');if(ta)bkShowField(ta)},120)});
 function bkPatch(){render()}
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.bkv){bkVal[t.dataset.bkv]=t.value;t.style.height='auto';t.style.height=t.scrollHeight+'px'}});
+/* 교재 쓰는 칸: 글자만큼만 커짐 — 패턴 빈칸은 폭·높이 모두(지원 안 하는 브라우저는 글자 폭을 재서), 줄 칸은 높이만 */
+const BK_FS=!!(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'));let bkCv=null;
+function bkFit(t){if(!t)return;if(t.classList.contains('bk-inl')){if(BK_FS)return;const cs=getComputedStyle(t),f=t.closest('.bk-fill');bkCv=bkCv||document.createElement('canvas');const c=bkCv.getContext('2d');c.font=cs.font;
+    const w=Math.ceil(c.measureText(t.value||t.placeholder||'').width)+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+6,max=f?f.clientWidth-16:9999;t.style.width=Math.max(parseFloat(cs.fontSize)*5.5,Math.min(max,w))+'px'}
+  t.style.height='auto';t.style.height=(t.scrollHeight+(parseFloat(getComputedStyle(t).borderBottomWidth)||0))+'px'}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.bkv){bkVal[t.dataset.bkv]=t.value;const tw=t.closest('.bk-tw');if(tw)tw.classList.toggle('has-txt',!!t.value);bkFit(t)}});
+/* ✕ 모두 지우기: 쓴 글·채점 결과를 지우고 바로 다시 쓰게 칸에 커서 */
+['pointerdown','mousedown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('[data-bkclr]'))e.preventDefault()},true));   /* 누를 때 쓰는 칸에서 커서가 빠지지 않게(키보드 유지) */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bkclr]');if(!b)return;e.preventDefault();e.stopPropagation();const key=b.dataset.bkclr,t=$('bk-'+key);
+  bkVal[key]='';delete bkRes[key];const r=$('bkr-'+key);if(r)r.innerHTML='';if(t){t.value='';t.style.height='';if(!BK_FS||!t.classList.contains('bk-inl'))t.style.width='';bkFit(t);const tw=t.closest('.bk-tw');if(tw)tw.classList.remove('has-txt');try{t.focus({preventScroll:true})}catch(_){t.focus()}}},true);
+{const _r5=render;render=function(){const x=_r5.apply(this,arguments);if(!BK_FS&&!document.getElementById('main__real'))try{document.querySelectorAll('#main .bk-inl').forEach(bkFit)}catch(_){}return x}}
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bkup],[data-bkupx],[data-bkupgo],[data-bkuprm],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
   const w=weeks.find(x=>x.id===curId);if(w&&bkUpClick(t,w,e))return;const B=w&&BOOK[w.id];if(!B)return;e.preventDefault();
   if(t.dataset.bkopen){bkOpen=!bkOpen;bkDet=null;bkCard=null;render();if(bkOpen){useCount('book');bkPrewarm(w,B)}window.scrollTo({top:0});return}

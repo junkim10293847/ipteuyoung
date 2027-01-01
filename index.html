@@ -1274,12 +1274,19 @@ html:has(.bk-sheet){overflow:hidden}
 .bk-ln textarea{background:var(--k1s);box-shadow:inset 0 0 0 1.5px var(--k1l)}.bk-ln textarea:focus{box-shadow:inset 0 0 0 2px var(--k1)}
 .bk-answ{border-top-color:var(--k1)}.bk-answ .bk-keyh b{color:var(--k1)}
 /* 패턴: 문장 속 빈칸이 바로 쓰는 칸 */
-.bk-fill{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;padding-left:10px;font-size:1.12rem;line-height:1.5}
-.bk-ft{white-space:normal}
-.bk-inw{flex:1 1 12em;min-width:11em;display:flex;align-items:flex-end;gap:3px}.bk-ft.p{padding-bottom:4px}
-.bk-inl{flex:1;min-width:0;box-sizing:border-box;resize:none;overflow:hidden;font:inherit;font-size:1.12rem;line-height:1.5;color:var(--fg);padding:5px 12px;border:0;border-bottom:2.5px solid var(--k1);border-radius:10px 10px 3px 3px;background:var(--k1s);min-height:2.1em}
+/* 패턴 빈칸: 문장이 한 줄 글처럼 흐르고, 빈칸은 쓴 글자만큼만 커지며, 🎤·✓는 문장 끝에 같은 줄로 */
+.bk-fill{display:block;padding-left:10px;font-size:1.12rem;line-height:2.15}
+.bk-ft{display:inline;white-space:normal}
+.bk-inw{display:inline-flex;align-items:flex-end;gap:3px;vertical-align:middle;max-width:100%}.bk-ft.p{padding-bottom:4px}
+.bk-inl{flex:none;field-sizing:content;width:auto;min-width:5.5em;max-width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:inherit;font-size:1.12rem;line-height:1.5;color:var(--fg);padding:5px 12px;border:0;border-bottom:2.5px solid var(--k1);border-radius:10px 10px 3px 3px;background:var(--k1s);min-height:0;vertical-align:middle}
 .bk-inl::placeholder{color:color-mix(in srgb,var(--k1) 45%,transparent);font-size:.95rem}.bk-inl:focus{outline:none;background:color-mix(in srgb,var(--k1) 16%,var(--surface))}
-.bk-btns{display:inline-flex;gap:6px;margin-left:auto}
+.bk-btns{display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle;line-height:1}
+/* 쓰는 칸 안 ✕: 글이 있을 때만 오른쪽에 — 누르면 쓴 글과 채점 결과를 모두 지움 */
+.bk-tw{position:relative;display:flex;flex:1;min-width:0}
+.bk-inw .bk-tw{display:inline-flex;flex:none;max-width:100%}
+.bk-clr{position:absolute;top:6px;right:6px;z-index:1;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--fg) 14%,transparent);color:var(--fg);font-size:.78rem;line-height:1;display:none;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bk-tw.has-txt .bk-clr{display:grid}
+.bk-tw.has-txt textarea{padding-right:38px}
 .bk-fill+.bk-r{padding-left:10px}
 .bk-pat li small,.bk-ch,.bk-kop{font-size:.95rem}
 
@@ -1393,7 +1400,7 @@ html:has(.bk-sheet){overflow:hidden}
   </form>
 </div>
 <div class="wrap">
-  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v313</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
+  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v314</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
   <header class="brand"><span class="progsw" id="progSw"><button type="button" class="brand-mark" data-prog="ipt" aria-pressed="true" title="입트영">입</button><button type="button" class="brand-mark" data-prog="gtv" aria-pressed="false" title="귀트영">귀</button></span><div><div class="brand-t" id="brandT">입트영 스터디</div><div class="brand-s" id="brandS">EBS 입이 트이는 영어 · 듣고 쓰고 외우기</div></div><button type="button" class="xmas-btn en-btn" id="enBtn" title="English menus" aria-label="English menus" hidden>EN</button><button type="button" class="xmas-btn" id="xmasBtn" title="크리스마스 테마 켜기/끄기 (베타 · 나만 보임)" aria-label="크리스마스 테마" hidden>🎄</button><button type="button" class="pal-btn" id="palBtn" aria-label="색 고르기" title="색 고르기">🎨</button></header>
   <div class="pal-pop" id="palPop" hidden></div>
   <div class="install-slot"></div>
@@ -1422,7 +1429,7 @@ html:has(.bk-sheet){overflow:hidden}
     try{history.scrollRestoration='manual'}catch(_){}window.scrollTo(0,x.y||0);window.__snap=true}catch(_){}})();</script>
   <p class="adminfoot"><button type="button" id="adminBtn">🔐 관리자</button> <button type="button" id="membersBtn" hidden>👥 회원 현황</button></p>
   <section class="panel members" id="membersPanel" hidden></section>
-  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v313</button></p>
+  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v314</button></p>
 </div>
 
 <div class="mkbar" id="mkbar" hidden role="toolbar" aria-label="표시하기">
@@ -1441,7 +1448,7 @@ html:has(.bk-sheet){overflow:hidden}
 </div>
 
 
-<script src="app.js?v=313"></script>
+<script src="app.js?v=314"></script>
 
 
 </body>
