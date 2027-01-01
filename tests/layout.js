@@ -75,4 +75,32 @@ const check=async(pg,tag)=>{
     const ok=r&&r.w>=r.inner-24;
     if(ok)out.push(`✅ ${tag} 문장 카드 페이지 좌우 가득 (${r.l}~${r.r})`);else{failed++;out.push(`❌ ${tag} 문장 카드 페이지 모양이 다름 ${JSON.stringify(r)}`)}
     await ctx.close()}}
+  /* 아이패드 화면 움직임: 교재 패턴 빈칸을 눌러도 화면이 들썩이지 않아야 함 (v316)
+     아이패드처럼 키보드가 화면 크기는 그대로 두고 보이는 영역만 줄이는 방식을 흉내 냄 */
+  if(TW){const ctx=await b.newContext({viewport:{width:820,height:1050},isMobile:true,hasTouch:true});
+    await ctx.addInitScript(()=>{const f=new EventTarget();let kb=0;
+      Object.defineProperties(f,{width:{get:()=>innerWidth},height:{get:()=>innerHeight-kb},offsetTop:{get:()=>0},offsetLeft:{get:()=>0},pageTop:{get:()=>scrollY},pageLeft:{get:()=>0},scale:{get:()=>1}});
+      Object.defineProperty(window,'visualViewport',{configurable:true,get:()=>f});window.__kb=h=>{kb=h;f.dispatchEvent(new Event('resize'))};
+      window.__ys=[];addEventListener('scroll',()=>window.__ys.push(Math.round(scrollY)),{passive:true})});
+    const pg=await ctx.newPage();
+    await pg.route(/\.mp3(\?|$)/,r=>r.fulfill({status:404,body:''}));await pg.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,body:''}));
+    await pg.route(/script\.google/,async r=>{let body={};try{body=JSON.parse(r.request().postData()||'{}')}catch(_){}const res=body.fn==='getWeeks'?weeks:body.fn==='getProgress'?{exists:false}:true;r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({res})})});
+    await pg.goto(`http://localhost:${PORT}/index.html`);await pg.waitForTimeout(1400);
+    if(await pg.isVisible('#nickInput')){await pg.fill('#nickInput','홍길동');await pg.press('#nickInput','Enter');await pg.waitForTimeout(1200)}
+    await pg.evaluate(w=>{curId=w;full()},TW);await pg.waitForTimeout(500);await pg.click('.bk-open');await pg.waitForTimeout(600);
+    const S='#main .bk-inl';
+    if(await pg.$(S)){
+      const tapAt=async(pos,pen)=>{await pg.evaluate(([S,p])=>{const e=document.querySelector(S);scrollBy(0,e.getBoundingClientRect().top-innerHeight*p)},[S,pos]);await pg.waitForTimeout(400);
+        const t0=await pg.evaluate(S=>{window.__ys.length=0;return Math.round(document.querySelector(S).getBoundingClientRect().top)},S);
+        if(pen)await pg.evaluate(S=>{const e=document.querySelector(S),r=e.getBoundingClientRect(),o={bubbles:true,pointerType:'pen',clientX:r.left+6,clientY:r.top+6,isPrimary:true};e.dispatchEvent(new PointerEvent('pointerdown',o));e.dispatchEvent(new PointerEvent('pointerup',o));e.focus()},S);
+        else{await pg.tap(S);await pg.waitForTimeout(280);await pg.evaluate(()=>__kb(330));await pg.waitForTimeout(420);await pg.evaluate(()=>__kb(375))}
+        await pg.waitForTimeout(3000);
+        const r=await pg.evaluate(S=>{const e=document.querySelector(S).getBoundingClientRect(),ys=window.__ys.slice();let turns=0;for(let k=2;k<ys.length;k++)if((ys[k]-ys[k-1])*(ys[k-1]-ys[k-2])<0)turns++;return{top:Math.round(e.top),bot:Math.round(e.bottom),vb:Math.round(visualViewport.height),n:ys.length,turns}},S);
+        await pg.evaluate(()=>{const a=document.activeElement;if(a&&a.blur)a.blur();__kb(0)});await pg.waitForTimeout(400);return{t0,...r}};
+      for(const [k,lab] of [[1,'처음'],[2,'두 번째']]){const r=await tapAt(.25);const ok=Math.abs(r.top-r.t0)<=4;
+        if(ok)out.push(`✅ 아이패드 위쪽 패턴 빈칸을 눌러도 화면 그대로 (${lab})`);else{failed++;out.push(`❌ 아이패드 위쪽 패턴 빈칸을 누르면 화면이 움직임 (${lab}: ${r.t0}→${r.top}px, ${r.n}번)`)}}
+      {const r=await tapAt(.3,true);if(Math.abs(r.top-r.t0)<=4)out.push('✅ 아이패드 애플 펜슬로 빈칸을 눌러도 화면 그대로');else{failed++;out.push(`❌ 아이패드 펜슬로 누르면 화면이 움직임 (${r.t0}→${r.top}px)`)}}
+      {const r=await tapAt(.85);const ok=r.bot<=r.vb-4&&r.turns===0;
+        if(ok)out.push(`✅ 아이패드 아래쪽 빈칸은 키보드 위로 한 번에 올라옴 (${r.t0}→${r.top}px)`);else{failed++;out.push(`❌ 아이패드 아래쪽 빈칸 맞춤이 이상함 ${JSON.stringify(r)}`)}}}
+    await ctx.close()}
   await b.close();console.log(out.join('\n'));console.log(failed?`\n화면 모양 점검 ${failed}곳 실패`:`\n화면 모양 점검 모두 통과`);process.exit(failed?1:0)})();

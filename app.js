@@ -771,35 +771,50 @@ function writeHtml(w,i){
   </div>`;
 }
 document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('textarea,.qa-form input'))document.body.classList.add('typing');const c=e.target.closest&&e.target.closest('li.card,details.tool');if(c&&c.id)window.__lastCard={id:c.id,at:Date.now()}});
-/* 쓰기 칸을 누르면 휴대폰이 너무 많이 올려서 다음 문장까지 보이는 문제: 키보드가 다 올라온 뒤
-   쓰기 칸 아래 끝이 키보드 바로 위에 오도록 덜 올라간 만큼만 되돌림 (칸 윗부분이 가려지지 않는 범위 안에서) */
-(function(){const vv=window.visualViewport;if(!vv)return;let el=null,tmr=null,until=0;
+/* 손가락(또는 마우스 휠)으로 화면을 움직인 시각 — 앱이 화면을 맞추거나 붙잡는 동작은 그 뒤로 멈춤 (사람이 움직이는 것과 다투지 않게) */
+window.__handsAt=0;['touchmove','wheel'].forEach(ev=>addEventListener(ev,()=>{window.__handsAt=Date.now()},{passive:true,capture:true}));
+/* 재생 중 '따라가기'는 손가락으로 화면을 움직인 뒤 5초 동안 쉼 — 위로 올려 다시 읽는 중에 화면을 끌고 가지 않게 */
+function handsRecent(ms){return Date.now()-(window.__handsAt||0)<(ms||5000)}
+/* 쓰기 칸을 누를 때 화면 맞춤 — '가려질 때만, 가려진 만큼만'
+   · 칸(과 바로 아래 채점 버튼 줄)이 키보드에 가려질 때만 가려진 만큼 올림
+   · 휴대폰이 너무 많이 올려 칸이 화면 위쪽으로 가 버렸을 때만, 처음 누른 자리(또는 키보드 바로 위)로 되돌림
+   · 칸이 이미 잘 보이면 움직이지 않음 — 예전엔 칸을 늘 키보드 바로 위로 끌어내려, 아이패드에서 위쪽 빈칸을 누르면 화면이 크게 들썩였음
+   · 애플 펜슬로 누르면(화면 키보드 없음) 움직이지 않음 · 손가락으로 화면을 움직이면 그때부터 손대지 않음
+   · 문장 카드 페이지·교재 창 안의 칸은 따로 맞추므로 여기서는 건드리지 않음 */
+(function(){const vv=window.visualViewport;if(!vv)return;let el=null,orig=null,at=0,lastH=0,tmr=null;
   /* 키보드가 없을 때의 화면 높이(H0)를 기억: 삼성 인터넷은 키보드가 올라오면 화면 높이 자체가 줄어들어서, 줄어든 높이와 비교하면 키보드를 못 알아챔 */
   let H0=window.innerHeight,ow=window.innerWidth;
   const typingNow=()=>{const a=document.activeElement;return !!(a&&a.tagName==='TEXTAREA'&&!a.classList.contains('qa-in'))};
   window.addEventListener('resize',()=>{if(window.innerWidth!==ow){ow=window.innerWidth;H0=window.innerHeight;return}if(!typingNow())H0=Math.max(window.innerHeight,vv.height)});
   const kbOpen=()=>vv.height<H0*0.85;
   const rkey=()=>'kbVis:'+Math.round(window.innerWidth/50);   // 접은 화면·펼친 화면·가로 화면마다 따로 기억
-  function fit(){if(!el||document.activeElement!==el||!kbOpen()||(typeof penNow==='function'&&penNow()))return;
+  const pen=()=>typeof penNow==='function'&&penNow();
+  const mine=t=>!!(t&&t.matches&&t.matches('textarea:not(.qa-in)')&&!t.closest('.kpg-on,.bk-sheet'));
+  const span=t=>{const w=t.closest('.wr'),bt=(w&&w.querySelector('.wr-btns'))||t;return{top:t.getBoundingClientRect().top,bot:bt.getBoundingClientRect().bottom}};   // 쓰기 칸 + 바로 아래 채점 버튼 줄
+  /* 움직일 거리(+면 화면을 올림): 가려지면 가려진 만큼(칸 윗부분이 위로 잘리지 않는 범위), 너무 올라가 있으면 되돌림, 그 밖엔 0 */
+  const need=(t,kbTop,topMin)=>{const s=span(t),line=kbTop-12;
+    if(s.bot>line+2)return Math.max(0,Math.min(s.bot-line,s.top-topMin));
+    const want=Math.min(orig!=null?orig:line,line);return s.bot<want-80?s.bot-want:0};
+  const hands=()=>(window.__handsAt||0)>at;
+  let rzAt=0;
+  function fit(){if(!el||document.activeElement!==el||!mine(el)||hands()||pen()||!kbOpen())return;
     ls.set(rkey(),Math.round((vv.offsetTop+vv.height)/H0*1000)/1000);
-    /* 쓰기 칸 바로 아래 채점 버튼 줄까지 키보드 위에 보이게 (단, 쓰기 칸 윗부분은 가리지 않는 범위에서) */
-    const bt=(el.closest('.wr')&&el.closest('.wr').querySelector('.wr-btns'))||el,rt=el.getBoundingClientRect(),r=bt.getBoundingClientRect(),gap=vv.offsetTop+vv.height-12-r.bottom;
-    if(gap>8)window.scrollBy(0,-gap);else if(gap<-4){const d=Math.min(-gap,rt.top-(vv.offsetTop+8));if(d>4)window.scrollBy(0,d)}}
-  const kick=()=>{if(Date.now()>until)return;clearTimeout(tmr);tmr=setTimeout(fit,140)};
-  /* 키보드 높이는 늦게(추천 단어 줄·도구 줄이 붙으며) 한 번 더 바뀜 → 쓰는 동안 화면 '크기'가 바뀔 때마다 다시 맞춤 (손가락으로 스크롤한 건 건드리지 않음) */
-  let lastH=0;const onResize=()=>{if(document.activeElement!==el){kick();return}if(Math.abs(vv.height-lastH)<4)return;lastH=vv.height;clearTimeout(tmr);tmr=setTimeout(fit,160)};
-  vv.addEventListener('resize',onResize);window.addEventListener('resize',onResize);vv.addEventListener('scroll',kick);
-  document.addEventListener('focusin',e=>{const t=e.target;if(!(t&&t.matches&&t.matches('textarea:not(.qa-in)')))return;el=t;lastH=vv.height;until=Date.now()+3000;kick();[400,800,1300,2000,2800].forEach(ms=>setTimeout(fit,ms))});
-  /* 처음 누를 때 한 번에: 키보드가 올라오기 전에, 이 화면에서 실제로 잰 키보드 높이를 기준으로 쓰기 칸 아래 끝이 키보드 바로 위에 오게 미리 맞춰 둠.
-     아직 잰 적이 없으면 미리 움직이지 않고(엉뚱하게 올라가는 것 방지) 키보드가 올라온 뒤 한 번만 맞춤 */
+    const d=need(el,vv.offsetTop+vv.height,vv.offsetTop+8);
+    /* 되돌리기(내림)는 키보드 높이가 다 자리 잡은 뒤 한 번에 — 도중에 내렸다가 추천 단어 줄이 붙어 다시 올리는 들썩임 방지 */
+    if(d<-4){const q=Date.now()-rzAt;if(q<450){clearTimeout(tmr);tmr=setTimeout(fit,460-q);return}}
+    if(Math.abs(d)>4)window.scrollBy(0,d)}
+  /* 키보드 높이는 늦게(추천 단어 줄·도구 줄이 붙으며) 한 번 더 바뀜 → 화면 '크기'가 바뀔 때마다 다시 확인 (손가락 스크롤에는 반응하지 않음) */
+  const onResize=()=>{rzAt=Date.now();if(!el||document.activeElement!==el||Math.abs(vv.height-lastH)<4)return;lastH=vv.height;clearTimeout(tmr);tmr=setTimeout(fit,160)};
+  vv.addEventListener('resize',onResize);window.addEventListener('resize',onResize);
   let pd=null,pu=0;document.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY}},true);
   document.addEventListener('pointerup',e=>{pu=pd&&Math.abs(e.clientX-pd.x)<=10&&Math.abs(e.clientY-pd.y)<=10?Date.now():0},true);
-  /* 손가락으로 눌러 쓰기 칸에 들어온 순간(키보드가 올라오기 전)에 미리 맞춤 — 누르는 도중에 움직이면 다른 곳이 눌리므로 들어온 뒤에 함 */
-  document.addEventListener('focusin',e=>{const t=e.target;if(!(t&&t.matches&&t.matches('textarea:not(.qa-in)')))return;
-    if(!pu||Date.now()-pu>700||!(matchMedia('(pointer:coarse)').matches)||kbOpen())return;pu=0;
+  document.addEventListener('focusin',e=>{const t=e.target;if(!mine(t))return;
+    el=t;at=Date.now();lastH=vv.height;orig=span(t).bot;   /* 누른 자리 기억 — 이보다 아래로는 끌어내리지 않음 */
+    [400,800,1300,2000,2800].forEach(ms=>setTimeout(fit,ms));
+    /* 손가락으로 누른 순간(키보드가 올라오기 전): 이 화면에서 잰 키보드 높이로 보아 칸이 가려질 때만 미리 그만큼 올려 둠 → 한 번에 맞춤 */
+    if(!pu||Date.now()-pu>700||!matchMedia('(pointer:coarse)').matches||kbOpen()||pen())return;pu=0;
     const ratio=+ls.get(rkey(),0);if(!(ratio>0.2&&ratio<0.85))return;
-    const bt=(t.closest('.wr')&&t.closest('.wr').querySelector('.wr-btns'))||t,rt=t.getBoundingClientRect(),r=bt.getBoundingClientRect(),d=Math.min(r.bottom-(H0*ratio-12),rt.top-8);
-    if(Math.abs(d)>8)window.scrollBy(0,d)},true);
+    const d=need(t,H0*ratio,8);if(d>8)window.scrollBy(0,d)},true);
 })();
 /* 쓰는 중(키보드가 올라온 상태)에 같은 카드의 듣기·천천히·영어 보기·다시 쓰기·외움을 눌러도 키보드가 내려가지 않게
    → 키보드가 내려가며 화면 크기가 바뀌어 화면이 움직이던 문제 방지 (접기·채점은 원래대로 키보드를 내림) */
@@ -998,11 +1013,11 @@ function kpHtml(w,done,todaySet){const first=w.sentences.findIndex(x=>!x.isTitle
     ${parasOf(w).map(g=>`<p class="kpsg-p">${g.map(sp).join(' ')}</p>`).join('')}</section>`}
 /* 화면 붙잡기: 지정한 요소가 화면에서 보이는 위치를 ms 동안 그대로 유지 (키보드가 내려가거나 내용이 바뀌어도) */
 /* 창(문장 카드 창·교재 창) 안의 요소는 뒤 화면을 스크롤해도 움직이지 않으므로 붙잡지 않음 — 예전엔 뒤 화면이 끝까지 밀렸다가 되돌아오며 들썩였음 */
-function holdAnchor(el,ms){if(!el||(el.closest&&el.closest('.bk-sheet,.kpg-on')))return null;const y0=el.getBoundingClientRect().top,end=Date.now()+(ms||800);
-  const fix=()=>{if(!el.isConnected)return;const d=el.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy(0,d)};
+function holdAnchor(el,ms){if(!el||(el.closest&&el.closest('.bk-sheet,.kpg-on')))return null;const y0=el.getBoundingClientRect().top,t0=Date.now(),end=t0+(ms||800);
+  const fix=()=>{if(!el.isConnected||(window.__handsAt||0)>t0)return;const d=el.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy(0,d)};
   const vv=window.visualViewport,on=()=>fix();if(vv){vv.addEventListener('resize',on);vv.addEventListener('scroll',on)}window.addEventListener('resize',on);
   const loop=()=>{fix();if(Date.now()<end)requestAnimationFrame(loop);else{if(vv){vv.removeEventListener('resize',on);vv.removeEventListener('scroll',on)}window.removeEventListener('resize',on)}};requestAnimationFrame(loop);return fix}
-function stay(i,fn,after){const id=typeof i==='string'?i:'c'+i;const c=$(id);const top=c?c.getBoundingClientRect().top:null;const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();fn();const fix=()=>{const n=$(id);if(n&&top!=null&&!n.closest('.bk-sheet,.kpg-on')){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d)}};fix();requestAnimationFrame(fix);setTimeout(()=>{fix();if(after)after()},350);setTimeout(fix,700)}
+function stay(i,fn,after){const id=typeof i==='string'?i:'c'+i;const c=$(id);const top=c?c.getBoundingClientRect().top:null,t0=Date.now();const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();fn();const fix=()=>{const n=$(id);if(n&&top!=null&&(window.__handsAt||0)<=t0&&!n.closest('.bk-sheet,.kpg-on')){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d)}};fix();requestAnimationFrame(fix);setTimeout(()=>{fix();if(after)after()},350);setTimeout(fix,700)}
 function full(){if(curProg==='gtv'&&!canGtv())ensureProg();renderBrand();renderWeeks();render();if(typeof prefetchDetails==='function')prefetchDetails();
   try{const w=weeks.find(x=>x.id===curId);if(w&&db&&!readOnly&&canWrite&&!rsTried[w.id]&&fragmented(w)){rsTried[w.id]=1;setTimeout(()=>resplitWeek(w),300)}}catch(_){}}
 const missing0=w=>w.sentences.some(x=>!x.ko);
@@ -1467,8 +1482,8 @@ function dlgMark(n,mode,noScroll){document.querySelectorAll('.dlg-l').forEach(li
   if(st){st.classList.toggle('live',n>=0);const k=x?(x.who==='a'?D.a:D.b):'';st.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('mytn',mode==='mine'&&b.dataset.role===k));
     const showEn=mode==='reveal'||(dlgStep===1?dlgShowEn:dlgStep===3?k!==dlgRole:true);
     if(sub)sub.innerHTML=x?(mode==='mine'?`<span class="s-ko">🎤 ${esc(x.ko)}</span><span class="s-ko">영어로 말해 보세요</span>`:`<span class="s-en">${showEn?esc(x.en):'🔊 …'}</span><span class="s-ko">${esc(x.ko)}</span>`):`<span class="s-ko">${dlgStep===1?'▶ 대화 듣기를 누르면 두 사람이 이야기를 시작해요':'…'}</span>`;
-    if(n>=0&&!noScroll){const r=st.getBoundingClientRect();if(r.top<50||r.top>innerHeight*.4)scrollBy({top:r.top-60,behavior:'smooth'})}return}
-  const li=document.querySelector(`.dlg-l[data-n="${n}"]`);if(li){const r=li.getBoundingClientRect(),dk=document.querySelector('.dock'),bot=dk?dk.getBoundingClientRect().top:innerHeight;if(r.bottom>bot-10||r.top<60)scrollBy({top:r.top-(bot/2),behavior:'smooth'})}}
+    if(n>=0&&!noScroll&&!handsRecent()){const r=st.getBoundingClientRect();if(r.top<50||r.top>innerHeight*.4)scrollBy({top:r.top-60,behavior:'smooth'})}return}
+  const li=document.querySelector(`.dlg-l[data-n="${n}"]`);if(li&&!noScroll&&!handsRecent()){const r=li.getBoundingClientRect(),dk=document.querySelector('.dock'),bot=dk?dk.getBoundingClientRect().top:innerHeight;if(r.bottom>bot-10||r.top<60)scrollBy({top:r.top-(bot/2),behavior:'smooth'})}}
 async function dlgRun(w){const my={};dlgPlay=my;dlgPatch();const rate=+$('rate').value||1;
   try{for(let n=0;n<w.dlg.lines.length;n++){if(dlgPlay!==my)return;const x=w.dlg.lines[n],k=x.who==='a'?w.dlg.a:w.dlg.b;
     dlgMark(n);
@@ -2096,9 +2111,9 @@ async function speak(text,rate,url){
   await ttsSpeak(text,rate);
 }
 const wait=s=>new Promise(r=>setTimeout(r,s*1000));
-function hl(i,noScroll){document.querySelectorAll('.card').forEach(c=>c.classList.remove('playing'));if(i!=null){const c=$('c'+i);if(c){c.classList.add('playing');const r=c.getBoundingClientRect();if(!noScroll&&!document.documentElement.classList.contains('kpg')&&(r.top<70||r.bottom>innerHeight-110))c.scrollIntoView({block:'center',behavior:'smooth'})}};kpHl(i,noScroll)}
+function hl(i,noScroll){document.querySelectorAll('.card').forEach(c=>c.classList.remove('playing'));if(i!=null){const c=$('c'+i);if(c){c.classList.add('playing');const r=c.getBoundingClientRect();if(!noScroll&&!handsRecent()&&!document.documentElement.classList.contains('kpg')&&(r.top<70||r.bottom>innerHeight-110))c.scrollIntoView({block:'center',behavior:'smooth'})}};kpHl(i,noScroll)}
 function kpHl(i,noScroll){document.querySelectorAll('.kpsg-s.kpsg-play').forEach(x=>x.classList.remove('kpsg-play'));if(i==null)return;const k=document.querySelector(`#kpBox .kpsg-s[data-bkcard="${i}"]`);if(!k)return;k.classList.add('kpsg-play');
-  if(noScroll||bkCard!=null||document.querySelector('.bk-sheet'))return;const r=k.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;if(r.top<70||r.bottom>H*.8)window.scrollTo({top:window.scrollY+r.top-H*.32,behavior:'smooth'})}
+  if(noScroll||handsRecent()||bkCard!=null||document.querySelector('.bk-sheet'))return;const r=k.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;if(r.top<70||r.bottom>H*.8)window.scrollTo({top:window.scrollY+r.top-H*.32,behavior:'smooth'})}
 /* 듣기 버튼 3초 누르기 → 그 문장 무한 반복 (다시 누르거나 정지하면 멈춤) */
 let loopIdx=null, pressTimer=null, suppressClick=false;
 function setLoopUI(i,on){const b=document.querySelector(`#c${i} .play`);if(!b)return;b.classList.toggle('looping',on);b.textContent=on?'🔁 반복 중 · 탭하면 멈춤':'▶ 듣기'}
@@ -2378,7 +2393,7 @@ function bkAllBtn(key,on){document.querySelectorAll(`[data-bkall="${key}"]`).for
   else if(!on&&b.classList.contains('playing')){b.innerHTML=b._h||b.innerHTML;b.classList.remove('playing');b.setAttribute('aria-label','듣기')}})}
 function bkAllStop(){const k=bkAll.key;bkAll.tok=0;bkAll.key='';try{stop()}catch(_){}document.querySelectorAll('.bk-s.on').forEach(x=>x.classList.remove('on'));if(k)bkAllBtn(k,false)}
 /* 읽는 문장이 화면 위(고정 목차 아래)나 아래쪽 1/4로 나가면 부드럽게 따라감 — 화면 안에 있으면 움직이지 않음 */
-function bkFollow(el){try{const nav=document.querySelector('.bk-nav'),top=(nav?nav.getBoundingClientRect().bottom:0)+16,r=el.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;
+function bkFollow(el){try{if(handsRecent())return;const nav=document.querySelector('.bk-nav'),top=(nav?nav.getBoundingClientRect().bottom:0)+16,r=el.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;
   if(r.top<top||r.bottom>H*.78)window.scrollTo({top:window.scrollY+r.top-Math.max(top,H*.3),behavior:'smooth'})}catch(_){}}
 const BK_SIDE_MQ={matches:false};   /* 아이패드 가로 나란히 보기는 끔 — 가로도 세로처럼 카드를 좌우 가득 (다시 켜려면 미디어 조건으로 되돌림) */
 const bkSide=()=>BK_SIDE_MQ.matches&&bkOpen&&bkCard!=null&&!bkDet&&!bkUp;   /* 아이패드 가로: 문장 카드를 교재 옆에 두고 교재는 계속 스크롤 */
@@ -2668,8 +2683,8 @@ document.addEventListener('click',async e=>{
       /* 키보드에 가려 결과가 안 보이는 문제: 채점하면 키보드를 내리고, 결과가 화면 아래(또는 아래 재생 막대 뒤)에 숨어 있으면 보이는 만큼만 살짝 올림 */
       /* 채점: 키보드를 내리되, 쓴 글 칸이 화면의 같은 자리에 그대로 있게 붙잡아 둠(키보드가 내려가며 화면이 튀지 않게).
          결과가 아래 재생 막대 뒤에 완전히 숨었을 때만, 결과 첫 줄이 보이는 만큼만 살짝 올림 */
-      {const ta=$('wr-'+i);if(ta&&document.activeElement===ta)ta.blur();
-        setTimeout(()=>{const c=$('c'+i),rb=c&&c.querySelector('.wr-res');if(!rb)return;const dk=document.querySelector('.dock'),dt=dk?dk.getBoundingClientRect().top:innerHeight,r=rb.getBoundingClientRect();
+      {const ta=$('wr-'+i);if(ta&&document.activeElement===ta)ta.blur();const g0=Date.now();
+        setTimeout(()=>{const c=$('c'+i),rb=c&&c.querySelector('.wr-res');if(!rb||(window.__handsAt||0)>g0)return;const dk=document.querySelector('.dock'),dt=dk?dk.getBoundingClientRect().top:innerHeight,r=rb.getBoundingClientRect();
           if(r.top>dt-40)window.scrollBy({top:r.top-(dt-90),behavior:'smooth'})},950)}
       /* 100%면 '완벽해요'를 잠깐 보여 준 뒤 써보기를 자동으로 접음 (외움 체크는 이미 됨) */
       if(!r.perfect){perfRun=0;if(r.almost){const c=$('c'+i),bx=c&&c.querySelector('.wr-res');if(bx)cheer(bx,'close')}}
@@ -3570,8 +3585,8 @@ var bkPendA=null;
 function bkAnchor(){for(const e of document.querySelectorAll('#main .bk-page')){const r=e.getBoundingClientRect();if(r.bottom>60)return{id:e.id,off:Math.round(r.top)}}return{y:Math.round(scrollY)}}
 function topAnchor(){const els=[...document.querySelectorAll('#main li.card,#main details.tool')];
   for(const e of els){const r=e.getBoundingClientRect();if(r.bottom>60)return{id:e.id,off:Math.round(r.top)}}return{y:Math.round(scrollY)}}
-function scrollToAnchor(a){if(!a)return;try{history.scrollRestoration='manual'}catch(_){}
-  const go=()=>{const e=a.id&&$(a.id);if(e)window.scrollBy(0,e.getBoundingClientRect().top-a.off);else if(a.y!=null)window.scrollTo(0,a.y)};
+function scrollToAnchor(a){if(!a)return;try{history.scrollRestoration='manual'}catch(_){}const t0=Date.now();
+  const go=()=>{if((window.__handsAt||0)>t0)return;const e=a.id&&$(a.id);if(e)window.scrollBy(0,e.getBoundingClientRect().top-a.off);else if(a.y!=null)window.scrollTo(0,a.y)};
   go();requestAnimationFrame(go);setTimeout(go,250);setTimeout(go,800)}
 function keepScroll(fn){let a=topAnchor();const lc=window.__lastCard,el=lc&&Date.now()-lc.at<120000&&$(lc.id);
   if(el){const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)a={id:lc.id,off:Math.round(r.top)}}   /* 지금 쓰던 카드를 기준으로 제자리 */
