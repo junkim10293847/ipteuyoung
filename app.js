@@ -674,7 +674,7 @@ function patchCardState(w,i){
   const c=$('c'+i);if(!c)return false;
   const dn=doneOf(w.id),hid=hiddenEn.has(i);
   c.classList.toggle('done',!!dn[i]);c.classList.toggle('en-off',hid);   /* 영어를 가리면 영어 줄을 통째로 숨김(회색 네모칸 없음) */
-  {const k=document.querySelector(`#kpBox .kp-s[data-bkcard="${i}"]`);if(k)k.classList.toggle('done',!!dn[i])}   /* 한글 전체 글의 외움 표시도 같이 */
+  {const k=document.querySelector(`#kpBox .kpsg-s[data-bkcard="${i}"]`);if(k)k.classList.toggle('kpsg-done',!!dn[i])}   /* 한글 전체 글의 외움 표시도 같이 */
   const en=c.querySelector('.en');if(en)en.innerHTML=wordsHtml(w.sentences[i].en,i);
   const tl=c.querySelector('.ttl'),T=ttlOf(w,i);if(tl&&T)tl.outerHTML=ttlHtml(T,i);
   const hb=c.querySelector('.hideen');if(hb){hb.setAttribute('aria-pressed',hid);hb.textContent=hid?'영어 보기':'영어 가리기'}
@@ -870,6 +870,7 @@ function render(){
   if(dbFailed){main.innerHTML=`<div class="empty-state"><b>저장된 주차를 불러올 수 없습니다</b>잠시 후 다시 열어 주세요. 계속 안 되면 관리자에게 알려 주세요.</div>`;return}
   if(wbView){main.innerHTML=`<section class="wbpage"><h2>⭐ 내 단어장</h2><p class="meta">모든 주차에서 ☆로 담은 단어·숙어를 한곳에 모았어요. 최근에 담은 것부터 보여요.</p><div id="hlBody">${hlHtml()}</div><div id="wbBody">${wbHtml()}</div></section>`;return}
   const w=weeks.find(x=>x.id===curId);if(w){bkLoad(w.id);main.classList.toggle('bk-on',!!BOOK[w.id]&&bkOpen)}else main.classList.remove('bk-on');
+  {const on=!!w&&kpgOn();main.classList.toggle('kpg-on',on);document.documentElement.classList.toggle('kpg',on)}   /* 문장 카드 페이지 */
   if(!w){main.innerHTML=`<div class="empty-state"><b>아직 등록된 주차가 없습니다</b>위의 '+ 새 주차'를 눌러 지문을 붙여 넣으면 월~금 분량이 자동으로 나뉩니다.</div>`;return}
   const days=plan(w), start=startOf(w), sat=studyOf(w), prev=prevStudyOf(w), tv=todayView(w), pace=paceOf(w), per=perDay(w);
   view='all';
@@ -923,7 +924,7 @@ function render(){
            <div class="todo-steps">${tv==='sat'?'테스트 잘 보세요!':'내일 분량을 미리 보거나 📝 모의 테스트로 전체를 점검해 보세요.'}</div></div>`;
     }
   }
-  main.innerHTML=`
+  main.innerHTML=`${kpgOn()?kpgBarHtml(w):''}
    <header class="head">
      <div class="eyebrow">${mdw(prev)} 스터디에서 배정 → ${mdw(sat)} 오전 스터디 테스트</div>
      <h1${String(w.title||'').length>34?' class="long"':''}>${esc(w.title)}</h1>
@@ -937,9 +938,9 @@ function render(){
    ${bookPaneHtml(w)}
 ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은 이 기기에 저장되고, 새 주차 추가는 Claude에 로그인한 멤버가 할 수 있습니다.</p>`:''}
    ${kpHtml(w,done,todaySet)}
-   <ol id="list" class="kp-list">
+   <ol id="list" class="kpsg-list">
     ${listIdx.map(i=>{if(i==='__H')return `<li class="revhead"><b>📖 오늘 ${idx.length}문장${nRev?` · 🔁 어제 복습 ${nRev}`:''}${nSkip?` · ✓ 이미 외움 ${nSkip}`:''}</b><span>번호 순서대로 이어서 보여 줘요.${nRev?' 어제 복습 문장은 영어를 가려 두었어요.':''}${behind?` 앞에서 아직 못 외운 ${behind}문장도 오늘 분량에 넣었어요.`:''}</span></li>`;if(i==='__R')return `<li class="revhead"><b>🔁 어제 복습 · ${rev.length}문장</b><span>영어를 가려 두었어요. 한글만 보고 말해 본 뒤 '영어 보기'로 확인하세요.</span></li>`;if(i==='__S')return '';if(i==='__T'){const behind=idx.filter(j=>j<prevMax).length;return `<li class="revhead today"><b>📖 오늘 문장 · ${idx.length}문장</b>${behind?`<span>앞에서 아직 못 외운 ${behind}문장을 먼저 넣었어요.</span>`:''}</li>`+skipHtml};const s=w.sentences[i];const v=s.vocab||[];return `
-     <li class="card${done[i]?' done':''}${hiddenEn.has(i)?' en-off':''}" id="c${i}">
+     <li class="card${done[i]?' done':''}${hiddenEn.has(i)?' en-off':''}${kpgOn()&&kpgCard===i?' kpg-cur':''}" id="c${i}">
        <span class="num" data-ri="${i}">${numLabel(w,i)}${todaySet.has(i)?`<i class="tdot${done[i]?' got':''}" title="${done[i]?'오늘 외울 문장 · 외움 완료':'오늘 외울 문장'}"></i>`:''}</span>
        ${(view&&view[0]==='d'&&listIdx[0]==='__H')?(r=>r==='rev'?'<span class="ctag rev">🔁 어제 복습</span>':r==='skip'?'<span class="ctag skip">✓ 이미 외움</span>':'<span class="ctag today">📖 오늘</span>')(roleOf(i)):''}${(T=>T?`<div class="enw">${ttlHtml(T,i)}<div class="en" data-i="${i}">${wordsHtml(s.en,i)}</div></div>`:`<div class="en" data-i="${i}">${wordsHtml(s.en,i)}</div>`)(ttlOf(w,i))}
        <div class="ko${s.ko?'':' empty'}">${(T=>T&&T.ko?`<b class="ttl-k">${esc(T.ko)}</b> · `:'')(ttlOf(w,i))}${s.ko?esc(s.ko):'해석 없음'}</div>
@@ -972,16 +973,29 @@ ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은
      <span id="regenConfirm" class="confirm" hidden>모두의 해석·단어 설명이 새로 바뀝니다. 계속할까요? <button id="regenYes" class="danger">다시 만들기</button> <button id="regenNo">취소</button></span>
      <button id="delAsk">이 주차 삭제</button>
      <span id="delConfirm" class="confirm" hidden>이 주차를 모두의 학습장에서 지웁니다. <button id="delYes" class="danger">삭제 확인</button> <button id="delNo">취소</button></span>
-   </div></details>`:''}
-   ${bkOpen?'':bkCardSheetHtml(w)}`;
+   </div></details>`:''}`;
 }
 /* 한글 보고 영어로 말하기: 교재 한글 면처럼 해석을 이어진 글로 보여 주고, 문장을 누르면 그 문장 카드가 아래에서 올라옴 (문장이 많아도 화면이 길어지지 않게)
    카드는 목록에 숨겨 두고 창 안으로 옮겨 쓰므로 듣기·말하기·써보기·영어 보기·단어가 카드와 똑같이 동작 */
+/* 문장 카드 페이지: 한글 전체 글에서 문장을 누르면 창이 아니라 그 문장 카드만 있는 한 장짜리 화면으로 바뀜
+   (창은 키보드가 올라오면 좁아져 위가 가려졌음 — 페이지는 화면 전체를 쓰고, 쓰기·키보드는 예전 카드 목록과 똑같이 동작)
+   위 고정 줄: ‹ 전체 글 · 문장 n / 전체 · 이전 ‹ › 다음. 휴대폰 '뒤로'도 전체 글로 돌아감 */
+let kpgCard=null,kpgW=null,kpgY=0,kpgLast=null;   /* kpgLast: 전체 글로 돌아왔을 때 방금 본 문장을 살짝 표시 */
+const kpgOn=()=>!bkOpen&&kpgCard!=null&&kpgW===curId;
+function kpgBarHtml(w){const ids=bkSentIdx(w),n=ids.indexOf(kpgCard),p=ids[n-1],q=ids[n+1];
+  return `<div class="kpg-bar" id="kpgBar"><button type="button" class="kpg-back" data-kpgx="1" aria-label="전체 글로">‹ 전체 글</button>
+    <div class="kpg-t"><b>문장 ${n+1}</b> <small>/ ${ids.length}</small></div>
+    <button type="button" class="kpg-nav" ${p==null?'disabled':`data-kpg="${p}"`} aria-label="이전 문장">‹</button><button type="button" class="kpg-nav" ${q==null?'disabled':`data-kpg="${q}"`} aria-label="다음 문장">›</button></div>`}
+function kpgOpen(i,fromList){try{stop()}catch(_){}if(fromList){kpgY=window.scrollY;try{history.pushState({kpg:1},'')}catch(_){}}
+  if(kpgCard!=null)bkVocClose(kpgCard);kpgCard=i;kpgW=curId;bkVocClose(i);render();window.scrollTo(0,0)}
+function kpgExit(viaBtn){if(kpgCard==null)return;try{stop()}catch(_){}const i=kpgCard;bkVocClose(i);kpgCard=null;kpgLast=i;render();const y=kpgY;window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y));
+  if(viaBtn){try{if(history.state&&history.state.kpg)history.back()}catch(_){}}}
+addEventListener('popstate',()=>{if(kpgCard!=null)kpgExit(false)});
 function kpHtml(w,done,todaySet){const first=w.sentences.findIndex(x=>!x.isTitle),T=first>=0?ttlOf(w,first):null;
-  const sp=i=>{const s=w.sentences[i];return `<span class="kp-s${done[i]?' done':''}${todaySet.has(i)?' today':''}${bkCard===i?' on':''}" role="button" tabindex="0" data-bkcard="${i}"><sup class="kp-n">${numLabel(w,i)}</sup>${s.ko?esc(s.ko):'<i class="kp-none">해석 준비 중</i>'}</span>`};
-  return `<section class="kp" id="kpBox"><div class="kp-h"><b>한글 보고 영어로 말하기</b><span>문장을 누르면 카드가 떠요</span></div>
-    ${T&&T.ko?`<h3 class="kp-ttl" role="button" tabindex="0" data-bkcard="${first}">${esc(T.ko)}</h3>`:''}
-    ${parasOf(w).map(g=>`<p class="kp-p">${g.map(sp).join(' ')}</p>`).join('')}</section>`}
+  const sp=i=>{const s=w.sentences[i];return `<span class="kpsg-s${done[i]?' kpsg-done':''}${todaySet.has(i)?' kpsg-today':''}${(kpgCard!=null?kpgCard:kpgLast)===i?' kpsg-sel':''}" role="button" tabindex="0" data-bkcard="${i}"><sup class="kpsg-n">${numLabel(w,i)}</sup>${s.ko?esc(s.ko):'<i class="kpsg-none">해석 준비 중</i>'}</span>`};
+  return `<section class="kpsg" id="kpBox"><div class="kpsg-h"><b>한글 보고 영어로 말하기</b><span>문장을 누르면 카드가 떠요</span></div>
+    ${T&&T.ko?`<h3 class="kpsg-ttl" role="button" tabindex="0" data-bkcard="${first}">${esc(T.ko)}</h3>`:''}
+    ${parasOf(w).map(g=>`<p class="kpsg-p">${g.map(sp).join(' ')}</p>`).join('')}</section>`}
 /* 화면 붙잡기: 지정한 요소가 화면에서 보이는 위치를 ms 동안 그대로 유지 (키보드가 내려가거나 내용이 바뀌어도) */
 /* 창(문장 카드 창·교재 창) 안의 요소는 뒤 화면을 스크롤해도 움직이지 않으므로 붙잡지 않음 — 예전엔 뒤 화면이 끝까지 밀렸다가 되돌아오며 들썩였음 */
 function holdAnchor(el,ms){if(!el||(el.closest&&el.closest('.bk-sheet')))return null;const y0=el.getBoundingClientRect().top,end=Date.now()+(ms||800);
@@ -2082,8 +2096,8 @@ async function speak(text,rate,url){
   await ttsSpeak(text,rate);
 }
 const wait=s=>new Promise(r=>setTimeout(r,s*1000));
-function hl(i,noScroll){document.querySelectorAll('.card').forEach(c=>c.classList.remove('playing'));if(i!=null){const c=$('c'+i);if(c){c.classList.add('playing');const r=c.getBoundingClientRect();if(!noScroll&&(r.top<70||r.bottom>innerHeight-110))c.scrollIntoView({block:'center',behavior:'smooth'})}};kpHl(i,noScroll)}
-function kpHl(i,noScroll){document.querySelectorAll('.kp-s.play').forEach(x=>x.classList.remove('play'));if(i==null)return;const k=document.querySelector(`#kpBox .kp-s[data-bkcard="${i}"]`);if(!k)return;k.classList.add('play');
+function hl(i,noScroll){document.querySelectorAll('.card').forEach(c=>c.classList.remove('playing'));if(i!=null){const c=$('c'+i);if(c){c.classList.add('playing');const r=c.getBoundingClientRect();if(!noScroll&&!document.documentElement.classList.contains('kpg')&&(r.top<70||r.bottom>innerHeight-110))c.scrollIntoView({block:'center',behavior:'smooth'})}};kpHl(i,noScroll)}
+function kpHl(i,noScroll){document.querySelectorAll('.kpsg-s.kpsg-play').forEach(x=>x.classList.remove('kpsg-play'));if(i==null)return;const k=document.querySelector(`#kpBox .kpsg-s[data-bkcard="${i}"]`);if(!k)return;k.classList.add('kpsg-play');
   if(noScroll||bkCard!=null||document.querySelector('.bk-sheet'))return;const r=k.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;if(r.top<70||r.bottom>H*.8)window.scrollTo({top:window.scrollY+r.top-H*.32,behavior:'smooth'})}
 /* 듣기 버튼 3초 누르기 → 그 문장 무한 반복 (다시 누르거나 정지하면 멈춤) */
 let loopIdx=null, pressTimer=null, suppressClick=false;
@@ -2396,14 +2410,20 @@ const bkSideDom=()=>BK_SIDE_MQ.matches&&!!document.querySelector('#main .bk-shee
   if(sel&&before!==after){const el=document.querySelector(sel);if(el){const d=el.getBoundingClientRect().top-top0;if(Math.abs(d)>2){window.scrollBy(0,d);if(bkLockY!=null&&after)bkLockY=window.scrollY}}}
   return x}}
 const bkSheetOn=()=>bkLockY!=null&&(bkCard!=null||(bkOpen&&bkDet)||bkUp)&&!bkSide();
-/* 앱 화면(교재 아님)의 한글 글: 문장을 누르면 카드 창, ✕·바깥·‹ › 로 닫기·넘기기 — 교재 화면과 같은 창을 씀 */
+/* 창 머리 높이를 재 두고(--bkhh) 문장 카드의 버튼 줄(듣기·말하기·써보기, 쓰는 중엔 지우기·채점)을 그 바로 아래에 붙여 둠
+   — 키보드가 올라와 창이 좁아지고 쓰는 칸 쪽으로 넘어가도 버튼이 위로 잘려 안 보이던 문제 */
+const bkHeadRO=window.ResizeObserver?new ResizeObserver(()=>bkHeadVar()):null;
+function bkHeadVar(){const sh=document.querySelector('#main .bk-sheet'),h=sh&&sh.querySelector('.bk-sh-h');if(!sh||!h)return;const v=h.offsetHeight+'px';if(sh.style.getPropertyValue('--bkhh')!==v)sh.style.setProperty('--bkhh',v)}
+{const _r4=render;render=function(){const x=_r4.apply(this,arguments);if(document.getElementById('main__real'))return x;   /* 카드 하나만 다시 그리는 중(임시 화면)에는 건너뜀 */
+  try{bkHeadVar();const h=document.querySelector('#main .bk-sheet .bk-sh-h');if(bkHeadRO&&h){bkHeadRO.disconnect();bkHeadRO.observe(h)}}catch(_){}return x}}
+/* 앱 화면(교재 아님): 한글 글의 문장을 누르면 그 문장 카드 페이지로, 위 줄의 ‹ 전체 글 · ‹ › 로 돌아가기·넘기기 */
 let bkCardW=null;
-document.addEventListener('click',e=>{if(bkOpen)return;const t=e.target.closest&&e.target.closest('[data-bkcard],[data-bkcx]');if(!t||!t.closest('#main'))return;
+document.addEventListener('click',e=>{if(bkOpen)return;const t=e.target.closest&&e.target.closest('[data-bkcard],[data-kpg],[data-kpgx]');if(!t||!t.closest('#main'))return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(t.dataset.bkcard!=null){if(t.disabled)return;if(bkLockY==null)bkLockY=window.scrollY;if(bkCard!=null)bkVocClose(bkCard);bkCard=+t.dataset.bkcard;bkCardW=curId;bkDet=null;bkVocClose(bkCard);render();return}
-  bkVocClose(bkCard);bkCard=null;render()},true);
-/* 다른 주차로 가면 떠 있던 문장 카드 창은 닫음 */
-{const _r3=render;render=function(){if(bkCard!=null&&bkCardW!=null&&bkCardW!==curId)bkCard=null;return _r3.apply(this,arguments)}}
+  if(t.dataset.kpgx){kpgExit(true);return}
+  const i=+(t.dataset.kpg!=null?t.dataset.kpg:t.dataset.bkcard);if(i>=0)kpgOpen(i,t.dataset.kpg==null)},true);
+/* 다른 주차로 가면 떠 있던 문장 카드 창·페이지는 닫음 */
+{const _r3=render;render=function(){if(bkCard!=null&&bkCardW!=null&&bkCardW!==curId)bkCard=null;if(kpgCard!=null&&kpgW!==curId)kpgCard=null;return _r3.apply(this,arguments)}}
 let bkSnapT=0;addEventListener('scroll',()=>{if(bkLockedY!=null||!bkSheetOn()||Math.abs(window.scrollY-bkLockY)<=2)return;clearTimeout(bkSnapT);bkSnapT=setTimeout(()=>{if(bkSheetOn()&&Math.abs(window.scrollY-bkLockY)>2)window.scrollTo(0,bkLockY)},180)},{passive:true});
 /* 창이 떠 있을 때 뒤 화면이 손가락에 끌려 움직이지 않게(아이패드·아이폰): 창 바깥을 끌거나, 창 안이 더 움직일 곳이 없을 때의 끌기만 막음.
    애플 펜슬 손글씨(stylus)와 창 안 스크롤·쓰기 칸 스크롤은 그대로 */
@@ -2417,7 +2437,7 @@ let bkSnapT=0;addEventListener('scroll',()=>{if(bkLockedY!=null||!bkSheetOn()||M
        const atTop=el.scrollTop<=0,atBot=el.scrollTop+el.clientHeight>=el.scrollHeight-1;if((dy>0&&!atTop)||(dy<0&&!atBot))return}
      if(el===sh)break}
    e.preventDefault()},{passive:false})}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bkCard!=null){bkCard=null;render()}else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.bkcard!=null){e.target.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&kpgCard!=null&&!bkOpen){kpgExit(true);return}if(e.key==='Escape'&&bkCard!=null){bkCard=null;render()}else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.bkcard!=null){e.target.click()}});
 /* ---------- 📷 교재 사진 올리기: 교재 6쪽 사진 → AI가 쪽마다 글을 그대로 옮김 → 이 주차의 '교재 그대로 보기'로 저장 (모두 함께 봄) ---------- */
 function bkFix(d){const B=Object.assign({},d||{}),A=x=>Array.isArray(x)?x:[];
   if(B.type==='gtv'){const ps=A(B.parts).filter(p=>p&&A(p.en).length),seen={};B.parts=ps;B.enText=ps.map(p=>A(p.en));B.koText=ps.map(p=>A(p.ko).join(' '));B.keys=[...ps.flatMap(p=>A(p.keys)),...A(B.preview)].filter(x=>Array.isArray(x)&&x[0]&&!seen[bkNorm(x[0])]&&(seen[bkNorm(x[0])]=1));B.day=B.day||'Fri.'}
@@ -2492,7 +2512,8 @@ function bkUpClick(t,w,e){
   vv.addEventListener('resize',set);vv.addEventListener('scroll',set);addEventListener('resize',set);document.addEventListener('focusout',()=>[150,450,900].forEach(ms=>setTimeout(set,ms)));set()})();   /* 키보드가 내려간 뒤 창 높이가 작게 남지 않게 여러 번 다시 잼 */
 function bkShowField(t){const sh=t&&t.closest&&t.closest('.bk-sheet');if(!sh)return;
   const a=t.getBoundingClientRect(),b=sh.getBoundingClientRect(),vv=window.visualViewport,vb=vv?vv.height+vv.offsetTop:innerHeight,head=(sh.querySelector('.bk-sh-h')||{}).offsetHeight||0;
-  const top=b.top+head,bot=Math.min(b.bottom,vb),want=top+(bot-top)*.42;if(a.top<top+8||a.bottom>bot-8)sh.scrollTop+=a.top+a.height/2-want}
+  const cd=t.closest('.card'),ac=cd&&cd.querySelector(':scope>.acts'),ah=ac&&!ac.contains(t)&&getComputedStyle(ac).position==='sticky'?ac.offsetHeight:0;   /* 창 머리 아래 붙어 있는 버튼 줄 밑으로 */
+  const top=b.top+head+ah,bot=Math.min(b.bottom,vb),want=top+(bot-top)*.42;if(a.top<top+8||a.bottom>bot-8)sh.scrollTop+=a.top+a.height/2-want}
 /* 아이패드 펜(애플 펜슬 손글씨 입력): 글자가 들어올 때마다 칸을 옮기면 쓰는 도중 화면이 펜 아래에서 올라감
    → 화면 키보드가 실제로 올라와 칸을 가릴 때만 맞추고, 펜으로 누른 직후에는 움직이지 않음 */
 let penAt=0;document.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penAt=Date.now()},true);

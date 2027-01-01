@@ -31,17 +31,17 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
   const ev=(f,a)=>pg.evaluate(f,a);
 
   // 1. 첫 화면
-  const n=await ev(()=>{const w=weeks.find(w=>w.sentences.length>5&&w.prog!=='gtv');curId=w.id;view='all';full();return document.querySelectorAll('#kpBox .kp-s').length});
+  const n=await ev(()=>{const w=weeks.find(w=>w.sentences.length>5&&w.prog!=='gtv');curId=w.id;view='all';full();return document.querySelectorAll('#kpBox .kpsg-s').length});
   const nc=await ev(()=>document.querySelectorAll('li.card').length);
   ok('첫 화면에 한글 전체 글이 나옴',n>3&&n===nc,`${n}문장 · 카드 ${nc}장`);
   ok('1번 카드 제목과 첫 문장이 한 칸',await ev(()=>{const t=document.querySelector('li.card .ttl');return !t||!!t.closest('.enw')}));
 
   const tap=async sel=>{await pg.$eval(sel,e=>{const b=e.getBoundingClientRect();if(b.top<0||b.bottom>innerHeight)e.scrollIntoView({block:'center'})});await pg.waitForTimeout(120);
     const r=await pg.$eval(sel,e=>{const b=e.getBoundingClientRect(),q=e.getClientRects()[0]||b;return {x:q.x+Math.min(q.width/2,24),y:q.y+q.height/2}});await pg.touchscreen.tap(r.x,r.y)};
-  await tap('#kpBox .kp-s[data-bkcard="3"]');await pg.waitForTimeout(500);
-  ok('문장을 누르면 그 문장 카드 창이 뜸',await ev(()=>{const c=document.querySelector('#bkCardSlot #c3');return !!c&&c.getBoundingClientRect().height>40}));
+  await tap('#kpBox .kpsg-s[data-bkcard="3"]');await pg.waitForTimeout(500);
+  ok('문장을 누르면 그 문장 카드 페이지로',await ev(()=>{const c=document.querySelector('#list>#c3');return document.documentElement.classList.contains('kpg')&&!!c&&c.getBoundingClientRect().height>40&&[...document.querySelectorAll('#list>li.card')].filter(x=>x.getBoundingClientRect().height>0).length===1}));
 
-  // 2. 써보기 → 채점 (카드 창 안에서): 결과가 나오고 쓰기 칸이 화면 안에
+  // 2. 써보기 → 채점 (문장 카드 페이지에서): 결과가 나오고 쓰기 칸이 화면 안에
   await ev(()=>document.querySelector('#c3 .write').click());await pg.waitForTimeout(300);
   await tap('#wr-3');await pg.setViewportSize({width:412,height:520});await pg.waitForTimeout(500);
   await pg.keyboard.type('I am a test.');
@@ -51,12 +51,12 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
   const vis=await ev(()=>{const r=$('wr-3').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight});
   ok('채점 결과가 나옴',!!await pg.$('#c3 .wr-res'));
   ok('채점해도 쓰기 칸이 화면 안에',vis,`${y0}→${y1}`);
-  await tap('.bk-csheet .bk-x');await pg.waitForTimeout(400);
-  ok('✕로 카드 창이 닫히고 카드는 제자리로',await ev(()=>!document.querySelector('.bk-csheet')&&!!document.querySelector('#list>#c3')));
+  await pg.setViewportSize({width:412,height:860});await tap('.kpg-back');await pg.waitForTimeout(500);
+  ok('‹ 전체 글로 돌아오면 한글 전체 글과 방금 본 문장 표시',await ev(()=>!document.documentElement.classList.contains('kpg')&&document.querySelector('#kpBox').getBoundingClientRect().height>0&&!!document.querySelector('.kpsg-s.kpsg-sel[data-bkcard="3"]')));
 
   // 3. 숙어 자세히 + 확인 퀴즈 첨삭 (입력칸이 계속 다시 그려지지 않아야 함)
   const loc=await ev(()=>{for(let i=0;i<weeks.find(x=>x.id===curId).sentences.length;i++){const s=weeks.find(x=>x.id===curId).sentences[i];if(s.isTitle||!document.getElementById('c'+i))continue;for(let j=0;j<(s.vocab||[]).length;j++){const v=s.vocab[j];if(v.detail&&v.detail.core){if(!v.detail.quiz){v.detail.quiz="'시험'을 영어로 말해 보세요.";v.detail.quizAns='Test.'}return i}}}return -1});
-  if(loc>=0){await tap(`#kpBox .kp-s[data-bkcard="${loc}"]`);await pg.waitForTimeout(400);
+  if(loc>=0){await tap(`#kpBox .kpsg-s[data-bkcard="${loc}"]`);await pg.waitForTimeout(400);
     await ev(i=>{const s=weeks.find(x=>x.id===curId).sentences[i],j=s.vocab.findIndex(v=>v.detail&&v.detail.core);openVoc.add(i);openDet.add(i+'-'+j);renderCard(i)},loc)}
   if(loc>=0){await pg.waitForTimeout(800);
     const sel=`#c${loc} .d-quiz`;await ev(s=>{const e=document.querySelector(s);if(e)e.scrollIntoView({block:'center'})},sel);
@@ -65,6 +65,7 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
     if(filled){await tap(sel+' .dq-go');await pg.waitForTimeout(1500);ok('확인 퀴즈 첨삭 결과가 나옴',await ev(s=>/맞았어요|고쳐 보세요/.test(document.querySelector(s).innerText),sel))}
   }else ok('설명이 있는 숙어 찾기',false,'data/weeks.json에 설명 없음');
 
+  if(await ev(()=>document.documentElement.classList.contains('kpg'))){await tap('.kpg-back');await pg.waitForTimeout(500)}   /* 문장 카드 페이지에서 전체 글로 */
   // 4. 질문하기
   const qk=await ev(()=>{const f=document.querySelector('.qa-form');return f?f.dataset.k:null});
   if(qk){await ev(k=>{const i=document.getElementById('qaIn-'+k);i.value='decide 다음 to?';i.dispatchEvent(new Event('input',{bubbles:true}))},qk);
