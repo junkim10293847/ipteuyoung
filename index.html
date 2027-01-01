@@ -226,7 +226,35 @@ html.kpg .wrap>:not(#main){display:none!important}
 .kpg-nav{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-size:1.5rem;line-height:1;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
 .kpg-nav:disabled{opacity:.3;cursor:default}
 /* 쓰는 중 카드가 길어져 넘겨도 버튼 줄(듣기·말하기·영어 보기·지우기·채점)은 위 줄 바로 아래에 붙어 늘 보임 */
-#main.kpg-on #list>li.kpg-cur>.acts{position:sticky;top:60px;z-index:6;background:inherit}
+#main.kpg-on #list>li.kpg-cur>.acts{position:sticky;top:0;z-index:6;background:inherit}
+/* ── 문장 카드 페이지 다듬기: 보이는 화면(키보드 위)에 딱 맞는 한 장
+   · 위 줄은 늘 보이고, 내용은 그 아래에서만 넘어감 (휴대폰이 화면을 밀어 올려도 위가 가려지지 않음)
+   · 버튼 줄과 쓰는 칸은 화면 아래쪽에 붙어 키보드 바로 위 — 아래 빈칸 없음
+   · 버튼은 다른 버튼(40px)과 같은 크기, 쓰는 칸은 줄무늬 없이 깔끔하게 글자만큼 ── */
+html.kpg,html.kpg body{overflow:hidden;overscroll-behavior:none}
+#main.kpg-on{position:fixed;z-index:50;left:0;right:0;margin:0;width:auto;top:var(--vvt,0px);height:var(--vvh,100dvh);display:flex;flex-direction:column;background:var(--bg);padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));box-sizing:border-box}
+@media (min-width:700px){#main.kpg-on{padding-inline:max(16px,env(safe-area-inset-left))}}   /* 아이패드: 좌우 가득 (가로도) */
+#main.kpg-on .kpg-bar{flex:none;position:relative;top:auto;height:52px;margin:0 -2px;padding:0 2px;background:transparent;border-bottom:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
+#main.kpg-on .kpg-back{height:36px;padding:0 12px 0 8px;font-size:.88rem;border-radius:18px;border-width:1px}
+#main.kpg-on .kpg-t{font-size:.98rem;font-weight:700;letter-spacing:-.01em}
+#main.kpg-on .kpg-nav{width:36px;height:36px;font-size:1.25rem;border-width:1px}
+#main.kpg-on #list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0;padding:14px 0 10px}
+#main.kpg-on #list>li.kpg-cur{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;margin:0!important;padding:2px 2px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#main.kpg-on #list>li.kpg-cur::before,#main.kpg-on #list>li.kpg-cur::after{display:none!important}
+#main.kpg-on #list>li.kpg-cur>.num{display:none}
+#main.kpg-on #list>li.kpg-cur>.ko{font-size:1.14rem;line-height:1.7;color:var(--fg);font-weight:500}
+#main.kpg-on #list>li.kpg-cur>.wr{flex:1;display:flex;flex-direction:column;min-height:0}   /* 쓰는 동안: 쓰는 칸이 남은 화면을 채워 키보드 바로 위까지 — 아래 빈칸 없음 */
+#main.kpg-on .card .acts{gap:6px}
+#main.kpg-on .card .acts button{height:40px;min-height:0;padding:0 4px;font-size:min(.9rem,4.4cqi);line-height:1;border-radius:12px}
+#main.kpg-on .card .acts .hideen{font-size:min(.9rem,3.6cqi)}
+#main.kpg-on .wr{gap:8px;margin-top:0}
+#main.kpg-on .wr>.wr-ko{font-size:.95rem;line-height:1.55;font-weight:600;border-radius:12px;padding:9px 46px 9px 12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
+#main.kpg-on .wr>.wr-en{padding-right:12px}
+#main.kpg-on .wr-ko span{font-size:.66rem;padding:0 6px;vertical-align:2px}
+#main.kpg-on .wr-x{top:7px;right:7px;width:30px;height:30px;font-size:.85rem}
+#main.kpg-on .wr textarea{flex:1 1 auto;min-height:3.3em;font-size:1.08rem;line-height:1.55;padding:11px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);background-image:none;resize:none;box-shadow:none}
+#main.kpg-on .wr textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+#main.kpg-on .wr textarea::placeholder{color:color-mix(in srgb,var(--muted) 85%,transparent)}
 /* 영어를 가린 카드: 단어 수만큼 보이던 회색 네모칸 없이 영어 줄을 숨김 ('영어 보기'를 누르면 나옴) */
 .card.en-off .enw,.card.en-off>.en{display:none}
 .ps{cursor:pointer;border-radius:4px;padding:1px 0;transition:background .2s}
@@ -1400,7 +1428,7 @@ html:has(.bk-sheet){overflow:hidden}
   </form>
 </div>
 <div class="wrap">
-  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v314</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
+  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v315</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
   <header class="brand"><span class="progsw" id="progSw"><button type="button" class="brand-mark" data-prog="ipt" aria-pressed="true" title="입트영">입</button><button type="button" class="brand-mark" data-prog="gtv" aria-pressed="false" title="귀트영">귀</button></span><div><div class="brand-t" id="brandT">입트영 스터디</div><div class="brand-s" id="brandS">EBS 입이 트이는 영어 · 듣고 쓰고 외우기</div></div><button type="button" class="xmas-btn en-btn" id="enBtn" title="English menus" aria-label="English menus" hidden>EN</button><button type="button" class="xmas-btn" id="xmasBtn" title="크리스마스 테마 켜기/끄기 (베타 · 나만 보임)" aria-label="크리스마스 테마" hidden>🎄</button><button type="button" class="pal-btn" id="palBtn" aria-label="색 고르기" title="색 고르기">🎨</button></header>
   <div class="pal-pop" id="palPop" hidden></div>
   <div class="install-slot"></div>
@@ -1429,7 +1457,7 @@ html:has(.bk-sheet){overflow:hidden}
     try{history.scrollRestoration='manual'}catch(_){}window.scrollTo(0,x.y||0);window.__snap=true}catch(_){}})();</script>
   <p class="adminfoot"><button type="button" id="adminBtn">🔐 관리자</button> <button type="button" id="membersBtn" hidden>👥 회원 현황</button></p>
   <section class="panel members" id="membersPanel" hidden></section>
-  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v314</button></p>
+  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v315</button></p>
 </div>
 
 <div class="mkbar" id="mkbar" hidden role="toolbar" aria-label="표시하기">
@@ -1448,7 +1476,7 @@ html:has(.bk-sheet){overflow:hidden}
 </div>
 
 
-<script src="app.js?v=314"></script>
+<script src="app.js?v=315"></script>
 
 
 </body>

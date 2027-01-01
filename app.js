@@ -764,7 +764,7 @@ function writeHtml(w,i){
   return `<div class="wr"><button type="button" class="wr-x" data-i="${i}" aria-label="쓰기 닫기" title="닫기">✕</button>
     ${false&&!r?`<div class="wr-ko dict"><span>🎧</span>▶ 듣기·천천히로 몇 번이든 듣고, <b>들리는 대로</b> 받아쓰세요. 모르는 곳은 비워도 돼요.</div>`:`<div class="wr-ko"><span>한글</span>${(T=>T&&T.ko?`<b class="ttl-k">${esc(T.ko)}</b> · `:'')(ttlOf(w,i))}${esc(w.sentences[i].ko||'(해석 없음)')}</div>`}
     <div class="wr-ko wr-en"${hiddenEn.has(i)?' hidden':''}><span>영어</span>${(T=>T&&T.en?`<b>${esc(T.en)}</b> · `:'')(ttlOf(w,i))}${esc(w.sentences[i].en||'')}</div>
-    <textarea id="wr-${i}" data-i="${i}" rows="2" placeholder="${false?'들리는 대로 영어로 받아쓰기':'뜻을 떠올리며 영어 문장을 써 보세요 (키보드 마이크로 말해도 됩니다)'}" autocapitalize="sentences" spellcheck="false">${esc(writeDraft[key]||'')}</textarea>
+    <textarea id="wr-${i}" data-i="${i}" rows="2" placeholder="${false?'들리는 대로 영어로 받아쓰기':'영어로 써 보세요'}" autocapitalize="sentences" spellcheck="false">${esc(writeDraft[key]||'')}</textarea>
     ${r?`<div class="wr-res${r.perfect?' perfect':r.almost?' almost':''}"><div class="wr-score"><b>${r.perfect?'완벽해요! 🎉':r.almost?'거의 완벽! 단어는 모두 맞았어요 👍':`정확도 ${r.score}%`}</b>${r.perfect?'✓ 외움으로 표시했어요':r.almost?`<span class="al-note">쉼표 ${r.cmiss?r.cmiss+'곳 빠짐':''}${r.cmiss&&r.cbad?', ':''}${r.cbad?r.cbad+'곳 더 씀(빨간 줄 쉼표는 빼야 해요)':''} — 표시된 자리만 고치면 완벽이에요</span>`:[r.spell?`철자 틀림 ${r.spell}`:'',r.sub?`다른 단어 ${r.sub}`:'',r.miss?`빠진 단어 ${r.miss}`:'',r.bad?`더 쓴 단어 ${r.bad}`:'',r.cmiss?`쉼표 빠짐 ${r.cmiss}`:'',r.cbad?`쉼표 더 씀 ${r.cbad}`:''].filter(Boolean).map(x=>' · '+x).join('')}</div>
       ${diffHtml(r)}
 </div>`:''}
@@ -980,13 +980,13 @@ ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은
 /* 문장 카드 페이지: 한글 전체 글에서 문장을 누르면 창이 아니라 그 문장 카드만 있는 한 장짜리 화면으로 바뀜
    (창은 키보드가 올라오면 좁아져 위가 가려졌음 — 페이지는 화면 전체를 쓰고, 쓰기·키보드는 예전 카드 목록과 똑같이 동작)
    위 고정 줄: ‹ 전체 글 · 문장 n / 전체 · 이전 ‹ › 다음. 휴대폰 '뒤로'도 전체 글로 돌아감 */
-let kpgCard=null,kpgW=null,kpgY=0,kpgLast=null;   /* kpgLast: 전체 글로 돌아왔을 때 방금 본 문장을 살짝 표시 */
+let kpgCard=null,kpgW=null,kpgY=0,kpgLast=null,kpgFresh=0;   /* kpgLast: 전체 글로 돌아왔을 때 방금 본 문장을 살짝 표시 */
 const kpgOn=()=>kpgCard!=null&&kpgW===curId;   /* 앱 화면·교재 화면 모두 */
 function kpgBarHtml(w){const ids=bkSentIdx(w),n=ids.indexOf(kpgCard),p=ids[n-1],q=ids[n+1];
   return `<div class="kpg-bar" id="kpgBar"><button type="button" class="kpg-back" data-kpgx="1" aria-label="${bkOpen?'교재로':'전체 글로'}">${bkOpen?'‹ 교재':'‹ 전체 글'}</button>
     <div class="kpg-t"><b>문장 ${n+1}</b> <small>/ ${ids.length}</small></div>
     <button type="button" class="kpg-nav" ${p==null?'disabled':`data-kpg="${p}"`} aria-label="이전 문장">‹</button><button type="button" class="kpg-nav" ${q==null?'disabled':`data-kpg="${q}"`} aria-label="다음 문장">›</button></div>`}
-function kpgOpen(i,fromList){try{stop()}catch(_){}if(fromList){kpgY=window.scrollY;try{history.pushState({kpg:1},'')}catch(_){}}
+function kpgOpen(i,fromList){try{stop()}catch(_){}kpgFresh=1;if(fromList){kpgY=window.scrollY;try{history.pushState({kpg:1},'')}catch(_){}}
   if(kpgCard!=null)bkVocClose(kpgCard);kpgCard=i;kpgW=curId;bkVocClose(i);render();window.scrollTo(0,0)}
 function kpgExit(viaBtn){if(kpgCard==null)return;try{stop()}catch(_){}const i=kpgCard;bkVocClose(i);kpgCard=null;kpgLast=i;render();const y=kpgY;window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y));
   if(viaBtn){try{if(history.state&&history.state.kpg)history.back()}catch(_){}}}
@@ -998,11 +998,11 @@ function kpHtml(w,done,todaySet){const first=w.sentences.findIndex(x=>!x.isTitle
     ${parasOf(w).map(g=>`<p class="kpsg-p">${g.map(sp).join(' ')}</p>`).join('')}</section>`}
 /* 화면 붙잡기: 지정한 요소가 화면에서 보이는 위치를 ms 동안 그대로 유지 (키보드가 내려가거나 내용이 바뀌어도) */
 /* 창(문장 카드 창·교재 창) 안의 요소는 뒤 화면을 스크롤해도 움직이지 않으므로 붙잡지 않음 — 예전엔 뒤 화면이 끝까지 밀렸다가 되돌아오며 들썩였음 */
-function holdAnchor(el,ms){if(!el||(el.closest&&el.closest('.bk-sheet')))return null;const y0=el.getBoundingClientRect().top,end=Date.now()+(ms||800);
+function holdAnchor(el,ms){if(!el||(el.closest&&el.closest('.bk-sheet,.kpg-on')))return null;const y0=el.getBoundingClientRect().top,end=Date.now()+(ms||800);
   const fix=()=>{if(!el.isConnected)return;const d=el.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy(0,d)};
   const vv=window.visualViewport,on=()=>fix();if(vv){vv.addEventListener('resize',on);vv.addEventListener('scroll',on)}window.addEventListener('resize',on);
   const loop=()=>{fix();if(Date.now()<end)requestAnimationFrame(loop);else{if(vv){vv.removeEventListener('resize',on);vv.removeEventListener('scroll',on)}window.removeEventListener('resize',on)}};requestAnimationFrame(loop);return fix}
-function stay(i,fn,after){const id=typeof i==='string'?i:'c'+i;const c=$(id);const top=c?c.getBoundingClientRect().top:null;const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();fn();const fix=()=>{const n=$(id);if(n&&top!=null&&!n.closest('.bk-sheet')){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d)}};fix();requestAnimationFrame(fix);setTimeout(()=>{fix();if(after)after()},350);setTimeout(fix,700)}
+function stay(i,fn,after){const id=typeof i==='string'?i:'c'+i;const c=$(id);const top=c?c.getBoundingClientRect().top:null;const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();fn();const fix=()=>{const n=$(id);if(n&&top!=null&&!n.closest('.bk-sheet,.kpg-on')){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d)}};fix();requestAnimationFrame(fix);setTimeout(()=>{fix();if(after)after()},350);setTimeout(fix,700)}
 function full(){if(curProg==='gtv'&&!canGtv())ensureProg();renderBrand();renderWeeks();render();if(typeof prefetchDetails==='function')prefetchDetails();
   try{const w=weeks.find(x=>x.id===curId);if(w&&db&&!readOnly&&canWrite&&!rsTried[w.id]&&fragmented(w)){rsTried[w.id]=1;setTimeout(()=>resplitWeek(w),300)}}catch(_){}}
 const missing0=w=>w.sentences.some(x=>!x.ko);
@@ -2533,6 +2533,8 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 ['pointerdown','mousedown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('[data-bkclr]'))e.preventDefault()},true));   /* 누를 때 쓰는 칸에서 커서가 빠지지 않게(키보드 유지) */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bkclr]');if(!b)return;e.preventDefault();e.stopPropagation();const key=b.dataset.bkclr,t=$('bk-'+key);
   bkVal[key]='';delete bkRes[key];const r=$('bkr-'+key);if(r)r.innerHTML='';if(t){t.value='';t.style.height='';if(!BK_FS||!t.classList.contains('bk-inl'))t.style.width='';bkFit(t);const tw=t.closest('.bk-tw');if(tw)tw.classList.remove('has-txt');try{t.focus({preventScroll:true})}catch(_){t.focus()}}},true);
+{const _r6=render;render=function(){const L=document.querySelector('#main.kpg-on #list'),st=L?L.scrollTop:0;const x=_r6.apply(this,arguments);   /* 문장 카드 페이지: 다시 그려도 보던 위치 그대로 */
+  if(!document.getElementById('main__real')){const L2=document.querySelector('#main.kpg-on #list');if(L2){if(kpgFresh)L2.scrollTop=0;else if(st)L2.scrollTop=st}kpgFresh=0}return x}}
 {const _r5=render;render=function(){const x=_r5.apply(this,arguments);if(!BK_FS&&!document.getElementById('main__real'))try{document.querySelectorAll('#main .bk-inl').forEach(bkFit)}catch(_){}return x}}
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bkup],[data-bkupx],[data-bkupgo],[data-bkuprm],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
   const w=weeks.find(x=>x.id===curId);if(w&&bkUpClick(t,w,e))return;const B=w&&BOOK[w.id];if(!B)return;e.preventDefault();
