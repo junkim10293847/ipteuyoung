@@ -673,7 +673,8 @@ const weakOf=(wid,i)=>((prog.weak||{})[wid]||{})[i];
 function patchCardState(w,i){
   const c=$('c'+i);if(!c)return false;
   const dn=doneOf(w.id),hid=hiddenEn.has(i);
-  c.classList.toggle('done',!!dn[i]);
+  c.classList.toggle('done',!!dn[i]);c.classList.toggle('en-off',hid);   /* 영어를 가리면 영어 줄을 통째로 숨김(회색 네모칸 없음) */
+  {const k=document.querySelector(`#kpBox .kp-s[data-bkcard="${i}"]`);if(k)k.classList.toggle('done',!!dn[i])}   /* 한글 전체 글의 외움 표시도 같이 */
   const en=c.querySelector('.en');if(en)en.innerHTML=wordsHtml(w.sentences[i].en,i);
   const tl=c.querySelector('.ttl'),T=ttlOf(w,i);if(tl&&T)tl.outerHTML=ttlHtml(T,i);
   const hb=c.querySelector('.hideen');if(hb){hb.setAttribute('aria-pressed',hid);hb.textContent=hid?'영어 보기':'영어 가리기'}
@@ -935,10 +936,10 @@ function render(){
    </header>
    ${bookPaneHtml(w)}
 ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은 이 기기에 저장되고, 새 주차 추가는 Claude에 로그인한 멤버가 할 수 있습니다.</p>`:''}
-   <p class="hint press"><span>💡 ▶ 듣기·연속 듣기를 <b>1초 누르면</b> 계속 반복합니다</span><button class="alllink" id="hideAll">${idx.every(j=>hiddenEn.has(j))?"영어 모두 보기":"영어 모두 가리기"}</button></p>
-   <ol id="list">
+   ${kpHtml(w,done,todaySet)}
+   <ol id="list" class="kp-list">
     ${listIdx.map(i=>{if(i==='__H')return `<li class="revhead"><b>📖 오늘 ${idx.length}문장${nRev?` · 🔁 어제 복습 ${nRev}`:''}${nSkip?` · ✓ 이미 외움 ${nSkip}`:''}</b><span>번호 순서대로 이어서 보여 줘요.${nRev?' 어제 복습 문장은 영어를 가려 두었어요.':''}${behind?` 앞에서 아직 못 외운 ${behind}문장도 오늘 분량에 넣었어요.`:''}</span></li>`;if(i==='__R')return `<li class="revhead"><b>🔁 어제 복습 · ${rev.length}문장</b><span>영어를 가려 두었어요. 한글만 보고 말해 본 뒤 '영어 보기'로 확인하세요.</span></li>`;if(i==='__S')return '';if(i==='__T'){const behind=idx.filter(j=>j<prevMax).length;return `<li class="revhead today"><b>📖 오늘 문장 · ${idx.length}문장</b>${behind?`<span>앞에서 아직 못 외운 ${behind}문장을 먼저 넣었어요.</span>`:''}</li>`+skipHtml};const s=w.sentences[i];const v=s.vocab||[];return `
-     <li class="card${done[i]?' done':''}" id="c${i}">
+     <li class="card${done[i]?' done':''}${hiddenEn.has(i)?' en-off':''}" id="c${i}">
        <span class="num" data-ri="${i}">${numLabel(w,i)}${todaySet.has(i)?`<i class="tdot${done[i]?' got':''}" title="${done[i]?'오늘 외울 문장 · 외움 완료':'오늘 외울 문장'}"></i>`:''}</span>
        ${(view&&view[0]==='d'&&listIdx[0]==='__H')?(r=>r==='rev'?'<span class="ctag rev">🔁 어제 복습</span>':r==='skip'?'<span class="ctag skip">✓ 이미 외움</span>':'<span class="ctag today">📖 오늘</span>')(roleOf(i)):''}${(T=>T?`<div class="enw">${ttlHtml(T,i)}<div class="en" data-i="${i}">${wordsHtml(s.en,i)}</div></div>`:`<div class="en" data-i="${i}">${wordsHtml(s.en,i)}</div>`)(ttlOf(w,i))}
        <div class="ko${s.ko?'':' empty'}">${(T=>T&&T.ko?`<b class="ttl-k">${esc(T.ko)}</b> · `:'')(ttlOf(w,i))}${s.ko?esc(s.ko):'해석 없음'}</div>
@@ -971,14 +972,23 @@ ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은
      <span id="regenConfirm" class="confirm" hidden>모두의 해석·단어 설명이 새로 바뀝니다. 계속할까요? <button id="regenYes" class="danger">다시 만들기</button> <button id="regenNo">취소</button></span>
      <button id="delAsk">이 주차 삭제</button>
      <span id="delConfirm" class="confirm" hidden>이 주차를 모두의 학습장에서 지웁니다. <button id="delYes" class="danger">삭제 확인</button> <button id="delNo">취소</button></span>
-   </div></details>`:''}`;
+   </div></details>`:''}
+   ${bkOpen?'':bkCardSheetHtml(w)}`;
 }
+/* 한글 보고 영어로 말하기: 교재 한글 면처럼 해석을 이어진 글로 보여 주고, 문장을 누르면 그 문장 카드가 아래에서 올라옴 (문장이 많아도 화면이 길어지지 않게)
+   카드는 목록에 숨겨 두고 창 안으로 옮겨 쓰므로 듣기·말하기·써보기·영어 보기·단어가 카드와 똑같이 동작 */
+function kpHtml(w,done,todaySet){const first=w.sentences.findIndex(x=>!x.isTitle),T=first>=0?ttlOf(w,first):null;
+  const sp=i=>{const s=w.sentences[i];return `<span class="kp-s${done[i]?' done':''}${todaySet.has(i)?' today':''}${bkCard===i?' on':''}" role="button" tabindex="0" data-bkcard="${i}"><sup class="kp-n">${numLabel(w,i)}</sup>${s.ko?esc(s.ko):'<i class="kp-none">해석 준비 중</i>'}</span>`};
+  return `<section class="kp" id="kpBox"><div class="kp-h"><b>한글 보고 영어로 말하기</b><span>문장을 누르면 카드가 떠요</span></div>
+    ${T&&T.ko?`<h3 class="kp-ttl" role="button" tabindex="0" data-bkcard="${first}">${esc(T.ko)}</h3>`:''}
+    ${parasOf(w).map(g=>`<p class="kp-p">${g.map(sp).join(' ')}</p>`).join('')}</section>`}
 /* 화면 붙잡기: 지정한 요소가 화면에서 보이는 위치를 ms 동안 그대로 유지 (키보드가 내려가거나 내용이 바뀌어도) */
-function holdAnchor(el,ms){if(!el)return;const y0=el.getBoundingClientRect().top,end=Date.now()+(ms||800);
+/* 창(문장 카드 창·교재 창) 안의 요소는 뒤 화면을 스크롤해도 움직이지 않으므로 붙잡지 않음 — 예전엔 뒤 화면이 끝까지 밀렸다가 되돌아오며 들썩였음 */
+function holdAnchor(el,ms){if(!el||(el.closest&&el.closest('.bk-sheet')))return null;const y0=el.getBoundingClientRect().top,end=Date.now()+(ms||800);
   const fix=()=>{if(!el.isConnected)return;const d=el.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy(0,d)};
   const vv=window.visualViewport,on=()=>fix();if(vv){vv.addEventListener('resize',on);vv.addEventListener('scroll',on)}window.addEventListener('resize',on);
   const loop=()=>{fix();if(Date.now()<end)requestAnimationFrame(loop);else{if(vv){vv.removeEventListener('resize',on);vv.removeEventListener('scroll',on)}window.removeEventListener('resize',on)}};requestAnimationFrame(loop);return fix}
-function stay(i,fn,after){const id=typeof i==='string'?i:'c'+i;const c=$(id);const top=c?c.getBoundingClientRect().top:null;const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();fn();const fix=()=>{const n=$(id);if(n&&top!=null){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d)}};fix();requestAnimationFrame(fix);setTimeout(()=>{fix();if(after)after()},350);setTimeout(fix,700)}
+function stay(i,fn,after){const id=typeof i==='string'?i:'c'+i;const c=$(id);const top=c?c.getBoundingClientRect().top:null;const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();fn();const fix=()=>{const n=$(id);if(n&&top!=null&&!n.closest('.bk-sheet')){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d)}};fix();requestAnimationFrame(fix);setTimeout(()=>{fix();if(after)after()},350);setTimeout(fix,700)}
 function full(){if(curProg==='gtv'&&!canGtv())ensureProg();renderBrand();renderWeeks();render();if(typeof prefetchDetails==='function')prefetchDetails();
   try{const w=weeks.find(x=>x.id===curId);if(w&&db&&!readOnly&&canWrite&&!rsTried[w.id]&&fragmented(w)){rsTried[w.id]=1;setTimeout(()=>resplitWeek(w),300)}}catch(_){}}
 const missing0=w=>w.sentences.some(x=>!x.ko);
@@ -2072,7 +2082,9 @@ async function speak(text,rate,url){
   await ttsSpeak(text,rate);
 }
 const wait=s=>new Promise(r=>setTimeout(r,s*1000));
-function hl(i,noScroll){document.querySelectorAll('.card').forEach(c=>c.classList.remove('playing'));if(i!=null){const c=$('c'+i);if(c){c.classList.add('playing');const r=c.getBoundingClientRect();if(!noScroll&&(r.top<70||r.bottom>innerHeight-110))c.scrollIntoView({block:'center',behavior:'smooth'})}}}
+function hl(i,noScroll){document.querySelectorAll('.card').forEach(c=>c.classList.remove('playing'));if(i!=null){const c=$('c'+i);if(c){c.classList.add('playing');const r=c.getBoundingClientRect();if(!noScroll&&(r.top<70||r.bottom>innerHeight-110))c.scrollIntoView({block:'center',behavior:'smooth'})}};kpHl(i,noScroll)}
+function kpHl(i,noScroll){document.querySelectorAll('.kp-s.play').forEach(x=>x.classList.remove('play'));if(i==null)return;const k=document.querySelector(`#kpBox .kp-s[data-bkcard="${i}"]`);if(!k)return;k.classList.add('play');
+  if(noScroll||bkCard!=null||document.querySelector('.bk-sheet'))return;const r=k.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;if(r.top<70||r.bottom>H*.8)window.scrollTo({top:window.scrollY+r.top-H*.32,behavior:'smooth'})}
 /* 듣기 버튼 3초 누르기 → 그 문장 무한 반복 (다시 누르거나 정지하면 멈춤) */
 let loopIdx=null, pressTimer=null, suppressClick=false;
 function setLoopUI(i,on){const b=document.querySelector(`#c${i} .play`);if(!b)return;b.classList.toggle('looping',on);b.textContent=on?'🔁 반복 중 · 탭하면 멈춤':'▶ 듣기'}
@@ -2342,7 +2354,7 @@ function bkCardSheetHtml(w){if(bkCard==null)return '';const ids=bkSentIdx(w),n=i
     <ol class="bk-cslot" id="bkCardSlot"></ol></div>`}
 /* 문장 카드 창을 열고 닫을 때 그 카드의 단어·숙어와 '자세히'는 접어 둠 (다시 들어가면 항상 닫힌 상태) */
 function bkVocClose(i){if(i==null)return;openVoc.delete(i);[...openDet].forEach(k=>{if(+String(k).split('-')[0]===i)openDet.delete(k)})}
-function bkCardMount(){if(bkCard==null||!bkOpen)return;const m=$('main');if(!m)return;const slot=m.querySelector('#bkCardSlot'),c=m.querySelector('#list>#c'+bkCard);if(slot&&c&&c.parentNode!==slot){slot.innerHTML='';slot.appendChild(c)}}
+function bkCardMount(){if(bkCard==null)return;const m=$('main');if(!m)return;const slot=m.querySelector('#bkCardSlot'),c=m.querySelector('#list>#c'+bkCard);if(slot&&c&&c.parentNode!==slot){slot.innerHTML='';slot.appendChild(c)}}
 /* 창이 떠 있는 동안 뒤 교재 화면 위치를 고정하고, 닫으면 보던 자리 그대로 */
 /* 교재 본문 이어 듣기 상태 */
 const bkAll={tok:0,key:''};
@@ -2364,14 +2376,14 @@ function bkBodyLock(on,y){const b=document.body,R=document.documentElement;if(!b
   if(on&&bkLockedY==null){bkLockedY=y||0;b.style.position='fixed';b.style.top=(-bkLockedY)+'px';b.style.left='0';b.style.right='0';b.style.width='100%';R.classList.add('bk-locked')}
   else if(!on&&bkLockedY!=null){const yy=bkLockedY;bkLockedY=null;b.style.position=b.style.top=b.style.left=b.style.right=b.style.width='';R.classList.remove('bk-locked');window.scrollTo(0,yy)}}
 let bkWasSide=false;
-{const _r=render;render=function(){const sheet=(bkOpen&&(bkCard!=null||!!bkDet))||!!bkUp;if((sheet&&(bkLockY==null||bkSide()))||bkWasSide)bkLockY=window.scrollY;bkWasSide=sheet&&bkSide();const y=bkLockY;
+{const _r=render;render=function(){const sheet=bkCard!=null||(bkOpen&&!!bkDet)||!!bkUp;if((sheet&&(bkLockY==null||bkSide()))||bkWasSide)bkLockY=window.scrollY;bkWasSide=sheet&&bkSide();const y=bkLockY;
   /* 창이 이미 떠 있는 채로 화면을 다시 그릴 때: 올라오는 효과를 다시 틀지 않고, 창 안 스크롤 위치도 그대로(아이패드에서 창이 들썩이던 원인) */
   const old=document.querySelector('.bk-sheet'),oldKey=old&&old.getAttribute('aria-label'),oldTop=old?old.scrollTop:0;
   const x=_r.apply(this,arguments);try{bkCardMount()}catch(_){}
   const nw=document.querySelector('.bk-sheet');if(old&&nw){nw.classList.add('still');const sh=document.querySelector('.bk-shade');if(sh)sh.classList.add('still');if(nw.getAttribute('aria-label')===oldKey)nw.scrollTop=oldTop}
   if(bkPendA&&bkOpen){const a=bkPendA,el=a.id?document.getElementById(a.id):null;if(el||!a.id){bkPendA=null;setTimeout(()=>scrollToAnchor(a),0)}}
   if(IS_IOS){const lockNow=sheet&&!bkSide();if(lockNow){bkBodyLock(true,y);return x}if(bkLockedY!=null){bkBodyLock(false);if(!sheet)bkLockY=null;return x}}
-  if(y!=null&&(bkOpen||bkUp||sheet===false)){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
+  if(y!=null&&(bkOpen||bkUp||sheet===false||bkCard!=null)){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
 /* 아이패드 가로: 문장 카드가 교재 옆에 붙거나 떨어질 때 교재 폭이 바뀌어도, 누른 문장(또는 보던 쪽)이 화면의 같은 자리에 그대로 있게 */
 let bkLastSideCard=null;
 const bkSideDom=()=>BK_SIDE_MQ.matches&&!!document.querySelector('#main .bk-sheet.bk-csheet');   /* 화면에 실제로 나란히 보기가 그려져 있는지 */
@@ -2383,7 +2395,15 @@ const bkSideDom=()=>BK_SIDE_MQ.matches&&!!document.querySelector('#main .bk-shee
   const x=_r2.apply(this,arguments);const after=bkSideDom();if(after)bkLastSideCard=bkCard;else if(before)bkLastSideCard=null;
   if(sel&&before!==after){const el=document.querySelector(sel);if(el){const d=el.getBoundingClientRect().top-top0;if(Math.abs(d)>2){window.scrollBy(0,d);if(bkLockY!=null&&after)bkLockY=window.scrollY}}}
   return x}}
-const bkSheetOn=()=>bkLockY!=null&&((bkOpen&&(bkCard!=null||bkDet))||bkUp)&&!bkSide();
+const bkSheetOn=()=>bkLockY!=null&&(bkCard!=null||(bkOpen&&bkDet)||bkUp)&&!bkSide();
+/* 앱 화면(교재 아님)의 한글 글: 문장을 누르면 카드 창, ✕·바깥·‹ › 로 닫기·넘기기 — 교재 화면과 같은 창을 씀 */
+let bkCardW=null;
+document.addEventListener('click',e=>{if(bkOpen)return;const t=e.target.closest&&e.target.closest('[data-bkcard],[data-bkcx]');if(!t||!t.closest('#main'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(t.dataset.bkcard!=null){if(t.disabled)return;if(bkLockY==null)bkLockY=window.scrollY;if(bkCard!=null)bkVocClose(bkCard);bkCard=+t.dataset.bkcard;bkCardW=curId;bkDet=null;bkVocClose(bkCard);render();return}
+  bkVocClose(bkCard);bkCard=null;render()},true);
+/* 다른 주차로 가면 떠 있던 문장 카드 창은 닫음 */
+{const _r3=render;render=function(){if(bkCard!=null&&bkCardW!=null&&bkCardW!==curId)bkCard=null;return _r3.apply(this,arguments)}}
 let bkSnapT=0;addEventListener('scroll',()=>{if(bkLockedY!=null||!bkSheetOn()||Math.abs(window.scrollY-bkLockY)<=2)return;clearTimeout(bkSnapT);bkSnapT=setTimeout(()=>{if(bkSheetOn()&&Math.abs(window.scrollY-bkLockY)>2)window.scrollTo(0,bkLockY)},180)},{passive:true});
 /* 창이 떠 있을 때 뒤 화면이 손가락에 끌려 움직이지 않게(아이패드·아이폰): 창 바깥을 끌거나, 창 안이 더 움직일 곳이 없을 때의 끌기만 막음.
    애플 펜슬 손글씨(stylus)와 창 안 스크롤·쓰기 칸 스크롤은 그대로 */
@@ -2487,7 +2507,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.bkopen){bkOpen=!bkOpen;bkDet=null;bkCard=null;render();if(bkOpen){useCount('book');bkPrewarm(w,B)}window.scrollTo({top:0});return}
   if(t.dataset.bkgo!=null){const a=$('bkp'+t.dataset.bkgo);if(a)a.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.dataset.bkw){bkDetOpen(w,t.dataset.bkw,t.dataset.m||'');return}
-  if(t.dataset.bkcard!=null){if(bkLockY==null)bkLockY=window.scrollY;bkCard=+t.dataset.bkcard;bkDet=null;bkVocClose(bkCard);render();return}
+  if(t.dataset.bkcard!=null){if(bkLockY==null)bkLockY=window.scrollY;bkCard=+t.dataset.bkcard;bkCardW=curId;bkDet=null;bkVocClose(bkCard);render();return}
   if(t.dataset.bkcx){bkVocClose(bkCard);bkCard=null;render();return}
   if(t.dataset.bkx){bkDet=null;render();return}
   if(t.dataset.bkko!=null){t.classList.toggle('open');return}
@@ -2572,7 +2592,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='mockGrade'){gradeMock(w,false);return}
   if(t.id==='weakReset'){if(t.dataset.sure){if(prog.weak)delete prog.weak[w.id];saveProg();render()}else{t.dataset.sure='1';t.textContent='한 번 더 누르면 초기화';}return}
   if(t.classList.contains('weakgo')){const j=+t.dataset.j;view='all';hiddenEn.delete(j);render();setTimeout(()=>{const c=$('c'+j);if(c){c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.add('playing');setTimeout(()=>c.classList.remove('playing'),1500)}},60);return}
-  if(t.id==='hideAll'){const ids=[...document.querySelectorAll('#list .card')].map(c=>+c.id.slice(1));const allH=ids.every(j=>hiddenEn.has(j));ids.forEach(j=>allH?hiddenEn.delete(j):hiddenEn.add(j));
+  if(t.id==='hideAll'){const ids=[...document.querySelectorAll('#list .card,#bkCardSlot .card')].map(c=>+c.id.slice(1));const allH=ids.every(j=>hiddenEn.has(j));ids.forEach(j=>allH?hiddenEn.delete(j):hiddenEn.add(j));
     /* 화면 전체를 다시 그리지 않고 카드마다 영어 부분만 바꿈 */
     ids.forEach(j=>patchCardState(w,j));t.textContent=allH?'영어 모두 가리기':'영어 모두 보기';return}
   if(t.id==='regen'){if(missing0(w)){regen(w);return}$('regenConfirm').hidden=false;t.hidden=true;return}
@@ -2677,7 +2697,9 @@ document.addEventListener('timeupdate',async e=>{
   const j=hit?hit[2]:-1;const cur=document.querySelector('.ps.on');
   if(cur&&+cur.dataset.ps===j)return;if(cur)cur.classList.remove('on');
   if(j>=0){const el=document.querySelector(`.ps[data-ps="${j}"]`);if(el)el.classList.add('on')}
+  try{const pb=$('psBox');kpHl(j>=0?j:null,!!(pb&&pb.open))}catch(_){}   /* 한글 전체 글에서도 읽는 문장 표시 — 영어 지문을 펼쳐 읽는 중이면 화면은 그대로 */
 },true);
+document.addEventListener('ended',e=>{if(e.target.id==='longAudio')try{kpHl(null)}catch(_){}},true);
 document.addEventListener('play',e=>{if(e.target.id==='longAudio'){const w=weeks.find(x=>x.id===curId);if(w)buildLongMap(w)}},true);
 document.addEventListener('ended',e=>{if(e.target.id==='longAudio'){const c=document.querySelector('.ps.on');if(c)c.classList.remove('on')}},true);
 
@@ -2694,7 +2716,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
 $('all').onclick=async()=>{
   const w=weeks.find(x=>x.id===curId); if(!w)return;
   stop();const my=token;const rate=+$('rate').value;
-  const ids=[...document.querySelectorAll('#list .card')].map(c=>+c.id.slice(1));
+  const ids=[...document.querySelectorAll('#list .card,#bkCardSlot .card')].map(c=>+c.id.slice(1)).sort((a,b)=>a-b);
   do{for(const i of ids){if(my!==token)return;await playOne(w.sentences[i],i,rate,my)}if(allLoop&&my===token)await wait(+$('gap').value+1)}while(allLoop&&my===token);
   if(my===token)hl(null);allLoop=false;
 };
