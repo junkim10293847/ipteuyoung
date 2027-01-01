@@ -137,8 +137,9 @@
   const user={isOwner:async()=>adminPw?!!(await run('checkAdmin',adminPw).catch(()=>false)):false,id:async()=>'m',can:async()=>true,profiles:async()=>({})};
   window.claude={use:async n=>n==='db'?db:n==='user'?user:n==='sample'?sample:null};
   /* 음성 미리 받아 두기: 주차를 열면 문장 음성을 조용히 받아 메모리에 두고, 듣기를 누르면 바로 재생 */
-  const AB=new Map(),AP=new Map();
-  window.__audPre=u=>{if(!u||AB.has(u)||AP.has(u))return AP.get(u);const p=fetch(u).then(r=>r.ok?r.blob():null).then(b=>{if(b&&b.size>500)AB.set(u,URL.createObjectURL(b))}).catch(()=>{}).finally(()=>AP.delete(u));AP.set(u,p);return p};
+  const AB=new Map(),AP=new Map(),ABB=new Map();
+  window.__audPre=u=>{if(!u||AB.has(u)||AP.has(u))return AP.get(u);const p=fetch(u).then(r=>r.ok?r.blob():null).then(b=>{if(b&&b.size>500){ABB.set(u,b);AB.set(u,URL.createObjectURL(b))}}).catch(()=>{}).finally(()=>AP.delete(u));AP.set(u,p);return p};
+  window.__audBlob=async u=>{if(!u)return null;if(!ABB.has(u)){const p=window.__audPre(u);if(p)await Promise.race([p,new Promise(r=>setTimeout(r,1500))])}return ABB.get(u)||null};
   window.__resolveAudio=async p=>{if(!p)return '';if(AB.has(p))return AB.get(p);const q=AP.get(p);if(q){await Promise.race([q,new Promise(r=>setTimeout(r,1500))]);if(AB.has(p))return AB.get(p)}return p};
 
   /* 관리자 로그인 (주차 삭제·다시 정리용) */
@@ -1322,7 +1323,7 @@ async function dlgEnv(url){if(!url||dlgEnvC[url])return;dlgEnvC[url]='x';
     for(let i=0;i<n;i++){let q=0;const a=i*st,z=Math.min(d.length,a+st);for(let j=a;j<z;j+=4)q+=d[j]*d[j];e[i]=Math.sqrt(q/Math.max(1,(z-a)/4));if(e[i]>mx)mx=e[i]}
     for(let i=0;i<n;i++)e[i]/=mx;dlgEnvC[url]=e}catch(_){}}
 function dlgMouth(k){if(!dlgSpk||dlgSpk.k!==k)return 0;const e=dlgSpk.url&&dlgEnvC[dlgSpk.url];
-  if(e&&e!=='x'){if(player.paused)return 0;const i=Math.floor(player.currentTime/.04),v=Math.max(e[i]||0,e[i+1]||0);return Math.min(1,Math.max(0,(v-.1)/.3))}
+  if(e&&e!=='x'){if(player.paused)return 0;const i=Math.floor((player.currentTime-(player.__pre||0))/.04),v=Math.max(e[i]||0,e[i+1]||0);return Math.min(1,Math.max(0,(v-.1)/.3))}
   return dlgSyn}
 /* WebGL: 위쪽(색)·아래쪽(가림판)을 합쳐 인물만 그리고, 가만히/말하기 영상을 입 크기만큼 섞음 */
 function glInit(cv){let gl=null;try{gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false})   /* 아이패드 사파리는 premultiplied 방식만 제대로 합성함 */}catch(_){}if(!gl)return null;
@@ -2019,7 +2020,27 @@ function ttsSpeak(text,rate){return new Promise(res=>{
   if(!('speechSynthesis' in window)){warnNoAudio();return res()}
   try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=rate;u.onend=res;u.onerror=()=>{warnNoAudio();res()};speechSynthesis.speak(u)}catch(e){warnNoAudio();res()}
 })}
-async function playUrl(url,rate){const nm=String(url||'').split('/').pop().split('?')[0],off=Math.max(0,((window.__lead||{})[nm]|0)/100-0.22);url=await window.__resolveAudio(url);if(!url)return false;if(off>0)url+='#t='+off.toFixed(2);   /* 녹음 앞쪽 무음은 건너뛰되 0.22초는 남김 — 휴대폰 스피커가 깨어나는 동안 첫 단어가 작게 들리지 않게 */
+/* 쉬었다가 처음 틀 때 첫 소리 살리기 — 휴대폰 스피커·블루투스 이어폰은 몇 초 조용하면 잠들고, 다시 깨는 0.3~0.8초 동안 첫 소리를 작게 내거나 삼킴.
+   2초 넘게 소리가 없었으면 같은 형식의 무음 조각을 그 파일 앞에 붙여(파일은 그대로, 틀 때만) 말소리 전에 약 0.8초 여유를 둠. 이어 들을 때는 예전처럼 0.22초 */
+let audLast=0;const WAKE_IDLE=2000,WAKE_KEEP=.8,PADC=new Map();
+const audMark=e=>{const a=e&&e.target;if(!a||a.muted||a.volume===0||(e.type==='timeupdate'&&a.paused))return;audLast=Date.now()};
+['playing','timeupdate','ended','pause'].forEach(ev=>{player.addEventListener(ev,audMark);document.addEventListener(ev,audMark,true)});
+async function mp3Pad(url,sec){const key=url+'|'+sec.toFixed(2);if(PADC.has(key))return PADC.get(key);
+  const b=window.__audBlob&&await window.__audBlob(url);if(!b)return null;
+  try{const u=new Uint8Array(await b.slice(0,4096).arrayBuffer());let i=0;
+    if(u[0]===73&&u[1]===68&&u[2]===51)i=10+((u[6]&127)<<21|(u[7]&127)<<14|(u[8]&127)<<7|(u[9]&127))+(u[5]&16?10:0);
+    const hd=j=>{if(j+4>u.length||u[j]!==255||(u[j+1]&224)!==224)return null;const v=(u[j+1]>>3)&3,l=(u[j+1]>>1)&3,bi=u[j+2]>>4,si=(u[j+2]>>2)&3;if(v===1||l!==1||!bi||bi===15||si===3)return null;
+      const sr=[[11025,12000,8000],0,[22050,24000,16000],[44100,48000,32000]][v][si],br=(v===3?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[bi]*1000,mono=(u[j+3]>>6)===3;
+      return{sr,spf:v===3?1152:576,len:Math.floor((v===3?144:72)*br/sr)+((u[j+2]>>1)&1),side:v===3?(mono?17:32):(mono?9:17)}};
+    let h=hd(i);if(!h)return null;const tg=String.fromCharCode(...u.slice(i+4+h.side,i+8+h.side));
+    if(tg==='Xing'||tg==='Info'){i+=h.len;h=hd(i);if(!h)return null}   /* 첫 조각의 길이 정보는 빼고(무음이 앞에 오므로) 말소리 조각부터 이어 붙임 */
+    const fl=h.len-((u[i+2]>>1)&1),fr=new Uint8Array(fl);fr[0]=255;fr[1]=u[i+1]|1;fr[2]=u[i+2]&253;fr[3]=u[i+3];   /* 같은 형식의 '소리 없음' 조각 */
+    const n=Math.max(1,Math.ceil(sec*h.sr/h.spf)),sil=new Uint8Array(n*fl);for(let k=0;k<n;k++)sil.set(fr,k*fl);
+    const out={url:URL.createObjectURL(new Blob([sil,b.slice(i)],{type:'audio/mpeg'})),dur:n*h.spf/h.sr};PADC.set(key,out);return out}catch(_){return null}}
+async function playUrl(url,rate){const nm=String(url||'').split('/').pop().split('?')[0],L=(window.__lead||{})[nm],idle=Date.now()-audLast>WAKE_IDLE;
+  const off=Math.max(0,(L|0)/100-(idle?WAKE_KEEP:.22));let pad=null;   /* 녹음 앞쪽 무음은 건너뛰되 이어 들을 땐 0.22초, 쉬었다 처음이면 0.8초를 남김 */
+  if(idle){const need=WAKE_KEEP-(L!=null?L/100:.28)-.05;if(need>.1)pad=await mp3Pad(url,need)}   /* -0.05: 붙인 파일은 인코더 앞 여백(약 0.05초)이 그대로 남음 */
+  url=pad?pad.url:await window.__resolveAudio(url);if(!url)return false;if(off>0&&!pad)url+='#t='+off.toFixed(2);player.__pre=pad?pad.dur:0;
 return new Promise(res=>{
   let done=false,started=false;const fin=ok=>{if(done)return;done=true;player.onended=player.onerror=player.onpause=player.onplaying=null;res(ok)};
   player.onplaying=()=>{started=true};
