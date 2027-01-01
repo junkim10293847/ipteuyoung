@@ -2021,8 +2021,8 @@ function ttsSpeak(text,rate){return new Promise(res=>{
   try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=rate;u.onend=res;u.onerror=()=>{warnNoAudio();res()};speechSynthesis.speak(u)}catch(e){warnNoAudio();res()}
 })}
 /* 쉬었다가 처음 틀 때 첫 소리 살리기 — 휴대폰 스피커·블루투스 이어폰은 몇 초 조용하면 잠들고, 다시 깨는 0.3~0.8초 동안 첫 소리를 작게 내거나 삼킴.
-   2초 넘게 소리가 없었으면 같은 형식의 무음 조각을 그 파일 앞에 붙여(파일은 그대로, 틀 때만) 말소리 전에 약 0.8초 여유를 둠. 이어 들을 때는 예전처럼 0.22초 */
-let audLast=0;const WAKE_IDLE=2000,WAKE_KEEP=.8,PADC=new Map();
+   2초 넘게 소리가 없었으면 같은 형식의 무음 조각을 그 파일 앞에 붙여(파일은 그대로, 틀 때만) 말소리 전에 약 0.5초 여유를 둠. 이어 들을 때는 예전처럼 0.22초 */
+let audLast=0;const WAKE_IDLE=2000,WAKE_KEEP=.5,PADC=new Map();
 const audMark=e=>{const a=e&&e.target;if(!a||a.muted||a.volume===0||(e.type==='timeupdate'&&a.paused))return;audLast=Date.now()};
 ['playing','timeupdate','ended','pause'].forEach(ev=>{player.addEventListener(ev,audMark);document.addEventListener(ev,audMark,true)});
 async function mp3Pad(url,sec){const key=url+'|'+sec.toFixed(2);if(PADC.has(key))return PADC.get(key);
@@ -2038,7 +2038,7 @@ async function mp3Pad(url,sec){const key=url+'|'+sec.toFixed(2);if(PADC.has(key)
     const n=Math.max(1,Math.ceil(sec*h.sr/h.spf)),sil=new Uint8Array(n*fl);for(let k=0;k<n;k++)sil.set(fr,k*fl);
     const out={url:URL.createObjectURL(new Blob([sil,b.slice(i)],{type:'audio/mpeg'})),dur:n*h.spf/h.sr};PADC.set(key,out);return out}catch(_){return null}}
 async function playUrl(url,rate){const nm=String(url||'').split('/').pop().split('?')[0],L=(window.__lead||{})[nm],idle=Date.now()-audLast>WAKE_IDLE;
-  const off=Math.max(0,(L|0)/100-(idle?WAKE_KEEP:.22));let pad=null;   /* 녹음 앞쪽 무음은 건너뛰되 이어 들을 땐 0.22초, 쉬었다 처음이면 0.8초를 남김 */
+  const off=Math.max(0,(L|0)/100-(idle?WAKE_KEEP:.22));let pad=null;   /* 녹음 앞쪽 무음은 건너뛰되 이어 들을 땐 0.22초, 쉬었다 처음이면 0.5초를 남김 */
   if(idle){const need=WAKE_KEEP-(L!=null?L/100:.28)-.05;if(need>.1)pad=await mp3Pad(url,need)}   /* -0.05: 붙인 파일은 인코더 앞 여백(약 0.05초)이 그대로 남음 */
   url=pad?pad.url:await window.__resolveAudio(url);if(!url)return false;if(off>0&&!pad)url+='#t='+off.toFixed(2);player.__pre=pad?pad.dur:0;
 return new Promise(res=>{
