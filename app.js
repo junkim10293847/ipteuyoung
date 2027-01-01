@@ -1014,7 +1014,7 @@ const qaRe=el=>{const q=el.closest('.qa');if(q)q.outerHTML=qaHtml(q.dataset.k,q.
 document.addEventListener('click',async e=>{
   const zq=e.target.closest&&e.target.closest('.qz-go,.qz-re');
   if(zq){e.preventDefault();e.stopPropagation();const k=zq.dataset.qk,i=+zq.dataset.i,arr=(prog.qa&&prog.qa[k])||[],x=arr[i];if(!x)return;
-    if(zq.classList.contains('qz-re')){delete x.qz;saveProg();qaRe(zq);return}
+    if(zq.classList.contains('qz-re')){delete x.qz;delete qzBusy[k+'#'+i];saveProg();qaRe(zq);return}
     const inp=zq.closest('.qz').querySelector('.qz-in'),u=(inp?inp.value:'').trim();if(!u){toast('먼저 써 보거나 🎤로 말해 보세요');return}
     if(!sample){x.qz={u,err:'AI 기능이 켜져 있어야 첨삭할 수 있어요.'};qaRe(zq);return}
     micStop();const myT=Date.now();
@@ -1718,7 +1718,7 @@ document.addEventListener('click',async e=>{
   const k=t.dataset.dk,L0=dqLoc(k);if(!L0)return;prog.dq=prog.dq||{};
   if(t.classList.contains('dq-lv')){dqLv[L0.key]=+t.dataset.lv||1;try{micStop()}catch(_){}dqRefresh(k);return}
   const lv=+t.dataset.lv||1,Q=quizzesOf(L0.v.detail)[lv-1]||{q:L0.v.detail.quiz,a:L0.v.detail.quizAns},L={...L0,key:lvKey(L0.key,lv)};dqLv[L0.key]=lv;
-  if(t.classList.contains('dq-re')){delete prog.dq[L.key];saveProg();dqRefresh(k);return}
+  if(t.classList.contains('dq-re')){delete prog.dq[L.key];delete dqBusy[L.key];saveProg();dqRefresh(k);return}   /* 기다리던 첨삭도 취소(늦게 온 답은 버림) */
   if(!sample){dqErr[L.key]='AI 기능이 켜져 있어야 해요.';dqRefresh(k);return}
   if(t.classList.contains('dq-make')){makeDq(k,true);return}
   const inp=t.closest('.d-quiz').querySelector('.qz-in'),u=(inp?inp.value:'').trim();if(!u){toast('먼저 써 보거나 🎤로 말해 보세요');return}
@@ -1741,6 +1741,16 @@ JSON만: {"ok":true,"fixed":"...","better":"...","tip":"..."}`,{modelTier:'defau
   delete dqBusy[L.key];try{saveProg()}catch(_){}dqRefresh(k);
   if(ok){const el=document.querySelector(`.dq-go[data-dk="${CSS.escape(k)}"][data-lv="${lv}"]`);const box=el&&el.closest('.d-quiz').querySelector('.seq-r');if(box)celebrateBox(box)}
 },true);
+/* 첨삭을 기다리는 중에 답을 고쳐 쓰거나 지우면: 기다리던 첨삭은 버리고 버튼을 바로 '첨삭 받기'로 되돌림
+   (예전엔 '첨삭 중… N초'가 계속 남고, 늦게 온 옛 답의 첨삭이 새로 쓴 답을 덮었음) */
+document.addEventListener('input',e=>{const el=e.target;if(!el||!el.classList)return;let box=null,stale=false;
+  if(el.classList.contains('qz-in')&&el.dataset.dk){const L0=dqLoc(el.dataset.dk);if(!L0)return;const key=lvKey(L0.key,+el.dataset.lv||1);if(!dqBusy[key])return;
+    delete dqBusy[key];if(prog.dq&&prog.dq[key]&&prog.dq[key].pre){delete prog.dq[key];stale=true}box=el.closest('.d-quiz')}
+  else if(el.classList.contains('qz-in')&&el.dataset.qk!=null){const kk=el.dataset.qk+'#'+el.dataset.i;if(!qzBusy[kk])return;delete qzBusy[kk];
+    const x=((prog.qa&&prog.qa[el.dataset.qk])||[])[+el.dataset.i];if(x&&x.qz&&!x.qz.ans&&!x.qz.fixed&&!x.qz.err)delete x.qz;box=el.closest('.qz')}
+  else if(el.id==='sumIn'){if(!sumBusy)return;sumBusy=0;box=el.closest('#sumBody')||el.parentElement}
+  if(!box)return;const g=box.querySelector('.dq-go,.qz-go,#sumGo');if(g){g.removeAttribute('data-busy0');g.disabled=false;g.textContent='첨삭 받기'}
+  if(stale)box.querySelectorAll('.seq-r,.dq-ans').forEach(x=>x.remove())});
 /* 단어·숙어 정보: 품사(pos)·어원(etym)·다른 뜻(senses) */
 function wordInfo(d){if(!d||typeof d!=='object')return {};const o={};
   if(typeof d.pos==='string')o.pos=d.pos.trim();if(typeof d.etym==='string')o.etym=d.etym.trim();
@@ -3275,7 +3285,7 @@ function sumHtml(w){prog.sum=prog.sum||{};const z=prog.sum[w.id]||{},r=z.res,bb=
 function sumPatch(){const b=$('sumBody'),w=weeks.find(x=>x.id===curId);if(b&&w)b.innerHTML=sumHtml(w)}
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#sumGo,#sumRe');if(!t)return;e.preventDefault();
   const w=weeks.find(x=>x.id===curId);if(!w)return;prog.sum=prog.sum||{};
-  if(t.id==='sumRe'){if(sumBusy)return;delete prog.sum[w.id];saveProg();sumPatch();return}
+  if(t.id==='sumRe'){sumBusy=0;delete prog.sum[w.id];saveProg();sumPatch();return}
   const u=($('sumIn')||{}).value||'';if(!u.trim()){toast('먼저 써 보거나 🎤로 말해 보세요');return}
   if(sumBusy&&Date.now()-sumBusy<BUSY_RETRY)return;
   try{micStop()}catch(_){}const myT=Date.now();sumBusy=myT;prog.sum[w.id]={u};sumPatch();
