@@ -3,6 +3,23 @@ import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from gen_details import api_url, call
 url = api_url()
+
+# ---- AI 답 속도 점검 (앱의 '질문하기'와 같은 길이의 실제 질문으로) ----
+import time
+def timed(fn, *a):
+    t = time.time()
+    try:
+        r = call(url, fn, *a, timeout=170)
+        return round(time.time() - t, 1), 'OK', str(r)[:60].replace('\n', ' ')
+    except Exception as e:
+        return round(time.time() - t, 1), '실패', str(e)[:100]
+qa = open(os.path.join(os.path.dirname(__file__), 'qa_prompt_sample.txt'), encoding='utf-8').read()
+print('AI 속도 점검 시작', time.strftime('%H:%M:%S UTC', time.gmtime()))
+for k in range(3):
+    print(' 질문하기(aiText, %d자) %d번째:' % (len(qa), k + 1), *timed('aiText', qa))
+for k in range(2):
+    print(' 짧은 첨삭(aiJson) %d번째:' % (k + 1), *timed('aiJson', '학습자 답 "I am happy" 를 고쳐라. JSON만: {"ok":true,"fixed":"..."}'))
+print(' 아주 짧은 질문(aiText):', *timed('aiText', 'Reply with just OK'))
 try:
     call(url, 'aiVision', 'ping', [])
     print('사진 읽기: 응답 이상(빈 사진에 답함)')
