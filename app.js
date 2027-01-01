@@ -714,8 +714,8 @@ function patchWriteOpen(w,i){
   return true;
 }
 /* 채점·다시 쓰기 버튼을 눌러도 쓰기 칸의 입력 상태(키보드·펜)가 풀리지 않게 → 키보드가 닫히며 화면이 튀는 것 방지 */
-document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.wr-check,.wr-clear,#mockPrev,#mockNext');if(b){const a=document.activeElement;if(a&&a.tagName==='TEXTAREA')e.preventDefault()}},true);
-document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.closest('.wr-check,.wr-clear,#mockPrev,#mockNext');if(b){const a=document.activeElement;if(a&&a.tagName==='TEXTAREA')e.preventDefault()}},true);
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.wr-check,.wr-clear,#mockPrev,#mockNext');if(b){const a=document.activeElement;if(a&&a.tagName==='TEXTAREA'&&!a.classList.contains('qa-in'))e.preventDefault()}},true);
+document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.closest('.wr-check,.wr-clear,#mockPrev,#mockNext');if(b){const a=document.activeElement;if(a&&a.tagName==='TEXTAREA'&&!a.classList.contains('qa-in'))e.preventDefault()}},true);
 /* 100% 정답 축하: 결과 상자 튀어나옴 + 반짝이 + 카드 테두리 빛 + 짧은 진동·작은 '딩동' */
 /* 완벽할 때: 예쁜 원어민 목소리 칭찬 + 큰 글씨 + 연속 완벽 카운트 */
 let perfRun=0;const PRAISE_T=['Perfect!','Excellent!','Awesome! You nailed it!','Wonderful!','Great job!','Fantastic!','Brilliant! Well done!','Amazing!'];
@@ -775,7 +775,7 @@ document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('t
 (function(){const vv=window.visualViewport;if(!vv)return;let el=null,tmr=null,until=0;
   /* 키보드가 없을 때의 화면 높이(H0)를 기억: 삼성 인터넷은 키보드가 올라오면 화면 높이 자체가 줄어들어서, 줄어든 높이와 비교하면 키보드를 못 알아챔 */
   let H0=window.innerHeight,ow=window.innerWidth;
-  const typingNow=()=>{const a=document.activeElement;return !!(a&&a.tagName==='TEXTAREA')};
+  const typingNow=()=>{const a=document.activeElement;return !!(a&&a.tagName==='TEXTAREA'&&!a.classList.contains('qa-in'))};
   window.addEventListener('resize',()=>{if(window.innerWidth!==ow){ow=window.innerWidth;H0=window.innerHeight;return}if(!typingNow())H0=Math.max(window.innerHeight,vv.height)});
   const kbOpen=()=>vv.height<H0*0.85;
   const rkey=()=>'kbVis:'+Math.round(window.innerWidth/50);   // 접은 화면·펼친 화면·가로 화면마다 따로 기억
@@ -788,13 +788,13 @@ document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('t
   /* 키보드 높이는 늦게(추천 단어 줄·도구 줄이 붙으며) 한 번 더 바뀜 → 쓰는 동안 화면 '크기'가 바뀔 때마다 다시 맞춤 (손가락으로 스크롤한 건 건드리지 않음) */
   let lastH=0;const onResize=()=>{if(document.activeElement!==el){kick();return}if(Math.abs(vv.height-lastH)<4)return;lastH=vv.height;clearTimeout(tmr);tmr=setTimeout(fit,160)};
   vv.addEventListener('resize',onResize);window.addEventListener('resize',onResize);vv.addEventListener('scroll',kick);
-  document.addEventListener('focusin',e=>{const t=e.target;if(!(t&&t.matches&&t.matches('textarea')))return;el=t;lastH=vv.height;until=Date.now()+3000;kick();[400,800,1300,2000,2800].forEach(ms=>setTimeout(fit,ms))});
+  document.addEventListener('focusin',e=>{const t=e.target;if(!(t&&t.matches&&t.matches('textarea:not(.qa-in)')))return;el=t;lastH=vv.height;until=Date.now()+3000;kick();[400,800,1300,2000,2800].forEach(ms=>setTimeout(fit,ms))});
   /* 처음 누를 때 한 번에: 키보드가 올라오기 전에, 이 화면에서 실제로 잰 키보드 높이를 기준으로 쓰기 칸 아래 끝이 키보드 바로 위에 오게 미리 맞춰 둠.
      아직 잰 적이 없으면 미리 움직이지 않고(엉뚱하게 올라가는 것 방지) 키보드가 올라온 뒤 한 번만 맞춤 */
   let pd=null,pu=0;document.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY}},true);
   document.addEventListener('pointerup',e=>{pu=pd&&Math.abs(e.clientX-pd.x)<=10&&Math.abs(e.clientY-pd.y)<=10?Date.now():0},true);
   /* 손가락으로 눌러 쓰기 칸에 들어온 순간(키보드가 올라오기 전)에 미리 맞춤 — 누르는 도중에 움직이면 다른 곳이 눌리므로 들어온 뒤에 함 */
-  document.addEventListener('focusin',e=>{const t=e.target;if(!(t&&t.matches&&t.matches('textarea')))return;
+  document.addEventListener('focusin',e=>{const t=e.target;if(!(t&&t.matches&&t.matches('textarea:not(.qa-in)')))return;
     if(!pu||Date.now()-pu>700||!(matchMedia('(pointer:coarse)').matches)||kbOpen())return;pu=0;
     const ratio=+ls.get(rkey(),0);if(!(ratio>0.2&&ratio<0.85))return;
     const bt=(t.closest('.wr')&&t.closest('.wr').querySelector('.wr-btns'))||t,rt=t.getBoundingClientRect(),r=bt.getBoundingClientRect(),d=Math.min(r.bottom-(H0*ratio-12),rt.top-8);
@@ -802,7 +802,7 @@ document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('t
 })();
 /* 쓰는 중(키보드가 올라온 상태)에 같은 카드의 듣기·천천히·영어 보기·다시 쓰기·외움을 눌러도 키보드가 내려가지 않게
    → 키보드가 내려가며 화면 크기가 바뀌어 화면이 움직이던 문제 방지 (접기·채점은 원래대로 키보드를 내림) */
-(function(){const keep=e=>{const a=document.activeElement;if(!a||a.tagName!=='TEXTAREA')return;
+(function(){const keep=e=>{const a=document.activeElement;if(!a||a.tagName!=='TEXTAREA'||a.classList.contains('qa-in'))return;
   const b=e.target.closest&&e.target.closest('button');if(!b)return;
   if(b.classList.contains('write')||b.classList.contains('wr-check'))return;
   const card=a.closest('li.card,.seq,.d-quiz,.qa,.mock');const inCard=card&&card.contains(b);const inDock=b.closest('.dock');
@@ -1078,12 +1078,17 @@ function qaHtml(k,title,ph){
   const off=!sample||readOnly;
   return `<div class="qa" data-k="${esc(k)}" data-t="${esc(title||'')}" data-p="${esc(ph||'')}"><div class="qa-hd"><h4>${title||'궁금한 점 바로 묻기'}</h4>${tg}</div>${items}
     ${off?`<p class="load">AI 질문 기능은 관리자가 Gemini 키를 넣으면 쓸 수 있습니다.</p>`:
-    `<form class="qa-form" data-k="${esc(k)}" autocomplete="off"><input id="qaIn-${esc(k)}" data-k="${esc(k)}" autocomplete="off" autocorrect="off" name="q-${Date.now()}" maxlength="300" placeholder="${esc(ph||'예: get stressed out과 be stressed는 뭐가 달라요?')}" value="${esc(qaDraft[key]||'')}"${live?' disabled':''}><button class="primary" type="submit"${live?' disabled':''}>질문</button></form>`}</div>`;
+    `<form class="qa-form" data-k="${esc(k)}" autocomplete="off"><textarea id="qaIn-${esc(k)}" class="qa-in" data-k="${esc(k)}" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" name="q-${Date.now()}" maxlength="300" placeholder="${esc(ph||'예: get stressed out과 be stressed는 뭐가 달라요?')}"${live?' disabled':''}>${esc(qaDraft[key]||'')}</textarea><button class="primary" type="submit"${live?' disabled':''}>질문</button></form>`}</div>`;
 }
 /* 전체 지문 아래 '영어 무엇이든 묻기': 지문과 상관없는 영어 질문도 바로 답함 */
 function askAllHtml(){return `<div class="askall" id="qaAllBox">${qaHtml('all','💬 영어 무엇이든 묻기','예: fill up과 be full은 어떻게 달라요?')}</div>`}
 function patchAskAll(){const b=$('qaAllBox');if(b)b.outerHTML=askAllHtml()}
-document.addEventListener('input',e=>{const el=e.target;if(el.id&&el.id.startsWith('qaIn-'))qaDraft[qaKey(el.dataset.k)]=el.value});
+/* 질문 칸: 글이 길어지면 줄이 바뀌며 아래로 늘어남(최대 5줄, 그 뒤는 칸 안에서 넘겨 봄). 키보드의 보내기(Enter)=질문, Shift+Enter=줄바꿈 */
+const qaFit=el=>{if(!el||(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content')))return;el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,parseFloat(getComputedStyle(el).maxHeight)||1e9)+'px'};
+document.addEventListener('input',e=>{const el=e.target;if(el.id&&el.id.startsWith('qaIn-')){qaDraft[qaKey(el.dataset.k)]=el.value;qaFit(el)}});
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('qa-in'))qaFit(t)});
+document.addEventListener('keydown',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('qa-in')||e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229)return;
+  e.preventDefault();const f=t.closest('form');if(f){if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))}});
 document.addEventListener('submit',async e=>{
   const f=e.target.closest&&e.target.closest('.qa-form');if(!f)return;e.preventDefault();
   const k=f.dataset.k,key=qaKey(k),inp=$('qaIn-'+k),q=(inp&&inp.value||'').trim();if(!q||qaLive[key])return;

@@ -495,9 +495,11 @@ mark.hl{background:#fff27a;color:inherit;border-radius:3px;padding:0 1px;box-sha
 .qa-item{display:grid;gap:3px}
 .qa-q{font-weight:700;font-size:.82rem}
 .qa-a{white-space:pre-wrap;font-size:.84rem;background:var(--surface);border-radius:8px;padding:8px 10px}
-.qa-form{display:flex;gap:6px}
-.qa-form input{flex:1;min-width:0;font:inherit;font-size:.86rem;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
-.qa-form .primary{padding:8px 12px;font-size:.84rem}
+.qa-form{display:flex;gap:6px;align-items:flex-end}
+.qa-form input,.qa-form textarea.qa-in{flex:1;min-width:0;font:inherit;font-size:.86rem;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+/* 질문 칸: 한 줄로 시작해 글이 길면 줄이 바뀌며 아래로 늘어남(최대 5줄) — 질문 버튼은 칸 아래쪽에 맞춰 그대로 */
+.qa-form textarea.qa-in{display:block;width:auto;margin:0;line-height:1.4;min-height:calc(.86rem*1.4 + 18px);max-height:calc(.86rem*1.4*5 + 18px);resize:none;overflow-y:auto;field-sizing:content;background-image:none;overflow-wrap:anywhere}
+.qa-form .primary{padding:8px 12px;font-size:.84rem;min-height:calc(.86rem*1.4 + 18px)}
 .vmore[aria-expanded="true"]{background:var(--accent);color:#fff;border-radius:999px;padding:3px 12px;margin-left:6px}
 .vdet .vfold{justify-self:center;margin:2px 0 0;padding:8px 22px;font-size:.88rem;border-radius:999px;background:var(--accent);color:#fff;font-weight:700}
 .vdet .load{color:var(--muted)}
@@ -1347,7 +1349,7 @@ html:has(.bk-sheet){overflow:hidden}
   </form>
 </div>
 <div class="wrap">
-  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v309</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
+  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v310</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
   <header class="brand"><span class="progsw" id="progSw"><button type="button" class="brand-mark" data-prog="ipt" aria-pressed="true" title="입트영">입</button><button type="button" class="brand-mark" data-prog="gtv" aria-pressed="false" title="귀트영">귀</button></span><div><div class="brand-t" id="brandT">입트영 스터디</div><div class="brand-s" id="brandS">EBS 입이 트이는 영어 · 듣고 쓰고 외우기</div></div><button type="button" class="xmas-btn en-btn" id="enBtn" title="English menus" aria-label="English menus" hidden>EN</button><button type="button" class="xmas-btn" id="xmasBtn" title="크리스마스 테마 켜기/끄기 (베타 · 나만 보임)" aria-label="크리스마스 테마" hidden>🎄</button><button type="button" class="pal-btn" id="palBtn" aria-label="색 고르기" title="색 고르기">🎨</button></header>
   <div class="pal-pop" id="palPop" hidden></div>
   <div class="install-slot"></div>
@@ -1376,7 +1378,7 @@ html:has(.bk-sheet){overflow:hidden}
     try{history.scrollRestoration='manual'}catch(_){}window.scrollTo(0,x.y||0);window.__snap=true}catch(_){}})();</script>
   <p class="adminfoot"><button type="button" id="adminBtn">🔐 관리자</button> <button type="button" id="membersBtn" hidden>👥 회원 현황</button></p>
   <section class="panel members" id="membersPanel" hidden></section>
-  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v309</button></p>
+  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v310</button></p>
 </div>
 
 <div class="mkbar" id="mkbar" hidden role="toolbar" aria-label="표시하기">
@@ -1395,7 +1397,7 @@ html:has(.bk-sheet){overflow:hidden}
 </div>
 
 
-<script src="app.js?v=309"></script>
+<script src="app.js?v=310"></script>
 
 
 </body>
