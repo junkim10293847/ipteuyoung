@@ -82,6 +82,13 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
   await pg.waitForTimeout(400);ok('귀트영으로 전환',g==='gtv'||g==='none',g);
   await ev(()=>{const b=document.querySelector('#progSw [data-prog="ipt"]');if(b)b.click()});await pg.waitForTimeout(400);
 
+  // 6-1. 한글 화면: 영어 메뉴에서 받은 질문 기록은 한국어로 바꿔 보여 줌 (v317)
+  const tr=await ev(async()=>{prog.qa=prog.qa||{};const k='t-qa',key=qaKey(k);prog.qa[key]=[{q:'for는 무슨 뜻?',a:'Here, "for + someone" shows who does the action.\nIt is important for all of us to finish together.\nQuiz: Say "It is hard for him to run" in English.',qzA:'It is hard for him to run.'}];qaJust[key]=1;
+    const d=document.createElement('div');d.id='qaT';d.innerHTML=qaHtml(k);document.body.appendChild(d);
+    for(let n=0;n<40;n++){await new Promise(r=>setTimeout(r,150));const a=d.querySelector('.qa-a');if(a&&/[가-힣]/.test(a.textContent))break}
+    const a=d.querySelector('.qa-a'),r={ko:!!(a&&/[가-힣]/.test(a.textContent)),saved:!!(prog.qa[key][0].tr&&prog.qa[key][0].tr.ko),quiz:!!d.querySelector('.qz')};d.remove();delete prog.qa[key];delete qaJust[key];return r});
+  ok('한글 화면: 영어로 받은 질문 기록을 한국어로 바꿔 보여 줌',tr.ko&&tr.saved&&tr.quiz,JSON.stringify(tr));
+
   // 7. 가만히 둘 때 AI 요청이 끝없이 나가지 않음
   const a0=aiCalls;await pg.waitForTimeout(12000);const da=aiCalls-a0;
   ok('가만히 있을 때 AI 요청이 반복되지 않음',da<=12,`12초 동안 ${da}번`);

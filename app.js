@@ -221,6 +221,21 @@ function xmasApply(){const r=document.documentElement,on=xmasOk()&&ls.get('xmas'
   if(on){r.dataset.xmas='1';if(b&&!b.dataset.ph){const i=(ls.get('xmasI',-1)+1)%XMAS_PH.length;ls.set('xmasI',i);b.dataset.ph=XMAS_PH[i];b.style.setProperty('--xbg',`url(img/xmas/${XMAS_PH[i]}.webp)`)}
     if(mt){mt.dataset.o=mt.dataset.o||mt.content;mt.content='#1d2a24'}snowStart(b);try{actsDeco()}catch(_){}}
   else{const was=r.dataset.xmas==='1';delete r.dataset.xmas;snowStop();try{actsDeco()}catch(_){}if(mt&&mt.dataset.o)mt.content=mt.dataset.o}}
+/* 제목·부제는 늘 한 줄 — 제목 칸 폭은 오른쪽 동그란 버튼을 뺀 나머지인데, 글씨 크기는 화면 폭에만 맞춰져 있어
+   폰의 글꼴·글자 크기 설정에 따라 조금만 넓어져도 두 줄로 내려가던 문제: 넘치면 넘친 만큼만 글씨를 줄임
+   (부제는 11px보다 작아져야 하면 예전처럼 두 줄) */
+(function(){const fit=(el,min)=>{if(!el||!el.isConnected)return;el.style.fontSize='';el.classList.add('fit1');
+    for(let n=0;n<4;n++){const W=el.clientWidth,S=el.scrollWidth;if(!W||S<=W+0.5)return;
+      const f=parseFloat(getComputedStyle(el).fontSize)*Math.max(W-10,W*.9)/S*(n?0.98:1);   /* 줄일 때는 오른쪽 버튼과 살짝 띄움 */
+      if(f<min){el.classList.remove('fit1');el.style.fontSize='';return}
+      el.style.fontSize=f.toFixed(2)+'px'}};
+  let q=0;const run=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;fit($('brandT'),15);fit($('brandS'),11)})};
+  const go=()=>{const t=$('brandT'),s=$('brandS'),h=document.querySelector('.wrap>.brand');if(!t||!h){setTimeout(go,300);return}
+    const mo=new MutationObserver(run);[t,s].forEach(e=>e&&mo.observe(e,{childList:true,characterData:true,subtree:true}));
+    new MutationObserver(run).observe(document.documentElement,{attributes:true,attributeFilter:['data-xmas','data-prog','lang']});
+    if(window.ResizeObserver)new ResizeObserver(run).observe(h);addEventListener('resize',run);
+    try{document.fonts.ready.then(run);document.fonts.addEventListener('loadingdone',run)}catch(_){}run()};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
 /* 🇺🇸 영어 메뉴 (테스트 · 관리자만): 켜 두면 en.js 를 불러 메뉴·버튼 글자만 영어로 바꿈. 끌 때는 새로 고침 */
 function enApply(){const b=$('enBtn'),on=ls.get('uiEn',false)===true;if(b){b.hidden=false;b.setAttribute('aria-pressed',on);b.textContent=on?'한':'EN';b.title=on?'한국어 메뉴로':'English menus'}
   if(on&&!window.__enL){window.__enL=1;const sc=document.createElement('script'),v=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';sc.src='en.js?v='+(v.split('v=')[1]||Date.now());document.head.appendChild(sc)}}
@@ -1035,12 +1050,12 @@ const qzAnsBusy=new Set();
 function qzEnsure(x,key,i){if(!x||x.qzA||!sample||qzAnsBusy.has(key+'#'+i))return;qzAnsBusy.add(key+'#'+i);
   sample.json(`영어 학습 퀴즈의 모범 답을 만든다.\n앞의 설명 주제: ${x.q}\n퀴즈: ${qzText(x.a)}\n퀴즈가 요구하는 뜻을 가장 자연스럽고 흔한 영어 한 문장으로. JSON만: {"answer":"..."}`,{bg:true,limit:40000})
    .then(j=>{const s=String(j&&j.answer||'').trim();if(s){x.qzA=s;try{saveProg()}catch(_){}}}).catch(()=>{}).finally(()=>qzAnsBusy.delete(key+'#'+i))}
-function qzText(a){const m=String(a||'').match(/확인\s*퀴즈\s*[:：]\s*([^\n]+)/);return m?m[1].trim():''}
+function qzText(a){const m=String(a||'').match(/(?:확인\s*퀴즈|Quiz)\s*[:：]\s*([^\n]+)/i);return m?m[1].trim():''}
 /* 첨삭 버튼: 기다리는 중에는 '첨삭 중… N초', 12초가 지나면 다시 누를 수 있게 풀어 둠 (휴대폰 연결이 멈춰도 갇히지 않게) */
 const BUSY_RETRY=12000;
 const busyBtn=(b,label)=>{if(!b)return {dis:'',txt:label};const sec=Math.round((Date.now()-b)/1000);return Date.now()-b<BUSY_RETRY?{dis:' disabled',txt:`첨삭 중… ${sec}초`}:{dis:'',txt:`첨삭 중… ${sec}초 · 다시 누르기`}};
 setInterval(()=>{document.querySelectorAll('[data-busy0]').forEach(el=>{const b=+el.dataset.busy0,r=busyBtn(b,'');el.textContent=r.txt;el.disabled=!!r.dis})},1000);
-function qzHtml(x,key,i){const q=qzText(x.a);if(!q)return '';if(!x.qzA)setTimeout(()=>qzEnsure(x,key,i),0);const z=x.qz,b=(z&&z.ans)?0:qzBusy[key+'#'+i],bb=busyBtn(b,'첨삭 받기');
+function qzHtml(x,key,i,shown){const q=qzText(shown||x.a);if(!q)return '';if(!x.qzA)setTimeout(()=>qzEnsure(x,key,i),0);const z=x.qz,b=(z&&z.ans)?0:qzBusy[key+'#'+i],bb=busyBtn(b,'첨삭 받기');
   return `<div class="qz"><div class="qz-h">✏️ 확인 퀴즈 풀기</div>
     <input class="qz-in" id="qz-${i}" data-qk="${esc(key)}" data-i="${i}" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="여기에 영어로 써 보세요" value="${esc(z&&z.u||'')}">
     <div class="seq-act">${micBtn('qz-'+i)}<button type="button" class="primary qz-go" data-qk="${esc(key)}" data-i="${i}"${bb.dis}${b?` data-busy0="${b}"`:''}>${bb.txt}</button>${z?`<button type="button" class="ghost qz-re" data-qk="${esc(key)}" data-i="${i}">↺ 다시 하기</button>`:''}</div>
@@ -1102,13 +1117,52 @@ JSON만 답한다: {"ok":true,"fixed":"...","better":"...","tip":"...","answer":
 },true);
 const qaKey=k=>{const p=String(k).split('~');return p.length>1?p[0]+'|'+p[1]:curId+'|'+k};
 const qaSplit=k=>{const p=String(k).split('~');return p.length>1?{wid:p[0],k:p[1]}:{wid:curId,k}};
+/* 질문 기록의 언어 — 영어 메뉴에서 받은 답은 영어로 저장됨. 지금 화면 언어와 다르면 그 언어로 옮겨 보여 주고,
+   한 번 옮긴 글은 기록에 함께 저장(x.tr)해서 다음부터는 바로 보임 */
+function qaLang(x){if(x.lang)return x.lang;const a=String(x.a||''),h=(a.match(/[가-힣]/g)||[]).length,l=(a.match(/[A-Za-z]/g)||[]).length;return h<l*0.05?'en':'ko'}
+const qaTrBusy={},qaTrErr={};
+function qaShown(x,key,i){const want=uiEnOn()?'en':'ko';if(qaLang(x)===want)return{a:x.a,note:''};
+  const t=x.tr&&x.tr[want];if(t)return{a:t,note:''};const id=key+'#'+i+'>'+want,ko=want==='ko';
+  if(qaTrErr[id])return{a:x.a,note:`<p class="load qa-trn">${ko?'한국어로 바꾸지 못했어요.':'Could not translate it.'} <button type="button" class="vmore qa-trre" data-qk="${esc(key)}" data-i="${i}">${ko?'다시 바꾸기':'Try again'}</button></p>`};
+  if(!qaTrBusy[id]&&sample&&!readOnly)setTimeout(()=>qaTrans(x,key,i,want),0);
+  return{a:x.a,note:`<p class="load qa-trn">${ko?'한국어로 바꾸는 중…':'Translating into English…'} <span class="det-t" data-t0="${qaTrBusy[id]||Date.now()}">0초</span></p>`}}
+function qaBody(x,key,i){const s=qaShown(x,key,i);return `<div class="qa-body" data-qb="${esc(key+'#'+i)}"><div class="qa-a">${esc(s.a)}</div>${s.note}${qzHtml(x,key,i,s.a)}</div>`}
+function qaTrans(x,key,i,want){const id=key+'#'+i+'>'+want;if(qaTrBusy[id]||!sample)return;qaTrBusy[id]=Date.now();delete qaTrErr[id];
+  const prompt=want==='ko'?`아래는 한국 성인 영어 학습자의 질문에 영어로 쓴 답이다. 같은 내용을 한국어 설명으로 자연스럽게 옮긴다.
+규칙:
+- 설명 문장은 한국어로 쓴다. 영어 단어·표현·예문은 영어 그대로 둔다.
+- 영어 예문 줄에는 바로 뒤에 괄호로 한국어 해석을 붙인다. 예: It is important for all three of us to cross the finish line together. (우리 셋이 함께 결승선을 통과하는 것이 중요하다.)
+- 'Quiz:'로 시작하는 줄은 '확인 퀴즈: '로 시작하는 한국어 문장으로 바꾼다.
+- 줄 나눔과 순서는 원문 그대로. 옮긴 답만 쓰고 다른 말은 붙이지 않는다.
+
+[질문] ${x.q}
+[영어 답]
+${x.a}`:`Below is a Korean explanation answering an adult English learner's question. Rewrite the same content in clear, simple English (CEFR B1), like a learner's English-English dictionary.
+Rules:
+- Keep English words, phrases and example sentences as they are. Drop the Korean translations in brackets.
+- If a line starts with '확인 퀴즈:', start it with 'Quiz: ' and write the quiz in English.
+- Keep the same line breaks and order. Output only the rewritten answer, nothing else.
+
+[Question] ${x.q}
+[Korean answer]
+${x.a}`;
+  sample(prompt,{cache:false,limit:90000})   /* 기록을 펼친 사람이 기다리는 일이라 바로 (뒤로 미루지 않음) */
+   .then(r=>{const s=qzSplit(String(r&&r.text||'').trim()).a;if(s.length<20)throw 0;x.tr=Object.assign({},x.tr||{},{[want]:s});try{saveProg()}catch(_){}})
+   .catch(()=>{qaTrErr[id]=1})
+   .finally(()=>{delete qaTrBusy[id];qaTrPatch(key,i)})}
+/* 옮긴 글이 오면 그 기록의 답 부분만 바꿔 끼움 — 그 안에서 쓰는 중이면 다 쓴 뒤에 */
+function qaTrPatch(key,i){document.querySelectorAll('.qa-body').forEach(el=>{if(el.dataset.qb!==key+'#'+i)return;
+  if(el.contains(document.activeElement)){el.addEventListener('focusout',()=>setTimeout(()=>qaTrPatch(key,i),60),{once:true});return}
+  const x=((prog.qa&&prog.qa[key])||[])[i];if(x)el.outerHTML=qaBody(x,key,i)})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.qa-trre');if(!b)return;e.preventDefault();e.stopPropagation();   /* vmore 모양을 빌려 써서, 단어 '자세히' 버튼 처리로 넘어가지 않게 */
+  const key=b.dataset.qk,i=+b.dataset.i;Object.keys(qaTrErr).forEach(id=>{if(id.startsWith(key+'#'+i+'>'))delete qaTrErr[id]});qaTrPatch(key,i)},true);
 function qaHtml(k,title,ph){
   const key=qaKey(k), all=(prog.qa&&prog.qa[key])||[], live=qaLive[key];
   /* 질문 기록은 접어 두고, 방금 받은 답만 펼쳐 보여 줌 (기록이 계속 늘어나 화면이 길어지는 것 방지) */
   const just=qaJust[key]&&all.length?[all[all.length-1]]:[], old=just.length?all.slice(0,-1):all;
   /* 질문 하나하나 펼치기·접기·삭제 (방금 받은 답은 펼친 채로) */
   const one=x=>{const i=all.indexOf(x),ik=key+'#'+i,isJ=just.includes(x),o=ik in qaItem?qaItem[ik]:isJ;
-    return `<div class="qa-item"><div class="qa-q"><span>Q. ${esc(x.q)}</span><button type="button" class="vmore qa-it" data-qk="${esc(key)}" data-i="${i}" data-o="${o?1:0}">${o?'접기 ▴':'펼치기 ▾'}</button><button type="button" class="qa-del" data-qk="${esc(key)}" data-i="${i}" aria-label="이 질문 삭제">삭제</button></div>${o?`<div class="qa-a">${esc(x.a)}</div>${qzHtml(x,key,i)}`:''}</div>`};
+    return `<div class="qa-item"><div class="qa-q"><span>Q. ${esc(x.q)}</span><button type="button" class="vmore qa-it" data-qk="${esc(key)}" data-i="${i}" data-o="${o?1:0}">${o?'접기 ▴':'펼치기 ▾'}</button><button type="button" class="qa-del" data-qk="${esc(key)}" data-i="${i}" aria-label="이 질문 삭제">삭제</button></div>${o?qaBody(x,key,i):''}</div>`};
   const op=qaOpen.has(key);
   const tg=old.length?`<button type="button" class="vmore qa-tg" data-qk="${esc(key)}">${op?'기록 접기 ▴':`${just.length?'이전 ':''}질문 기록 ${old.length} ▾`}</button>`:'';
   const items=(old.length&&op?`<div class="qa-old">${old.map(one).join('')}</div>`:'')+just.map(one).join('')
@@ -1179,7 +1233,7 @@ Measure out two cups of flour. (밀가루 두 컵을 계량해 덜어 두세요.
       qaLive[key].a='';qaLive[key].t0=Date.now();{const el=$('qaLive-'+k);if(el)el.innerHTML=`한 번 더 물어보는 중… <span class="det-t" data-t0="${Date.now()}">0초</span>`}
       ({text}=await sample(prompt,{cache:false,onText,limit:45000}))}
     if((!/[A-Za-z]{3,}/.test(text)||text.length<60)&&Date.now()-t0<25000){const r2=await sample(prompt+'\n\n[주의] 직전 답에 영어 예문이 없거나 너무 짧았다. 규칙대로 다시 답한다.',{cache:false,onText,limit:30000}).catch(()=>null);if(r2&&r2.text)text=r2.text}
-    const sp=qzSplit(text);prog.qa=prog.qa||{};const arr=(prog.qa[key]||[]).concat([sp.ans?{q,a:sp.a,qzA:sp.ans}:{q,a:sp.a}]).slice(-8);prog.qa[key]=arr;qaJust[key]=1;saveProg();
+    const sp=qzSplit(text);prog.qa=prog.qa||{};const arr=(prog.qa[key]||[]).concat([sp.ans?{q,a:sp.a,qzA:sp.ans,lang:qaLang({a:sp.a})}:{q,a:sp.a,lang:qaLang({a:sp.a})}]).slice(-8);prog.qa[key]=arr;qaJust[key]=1;saveProg();
   }catch(err){
     const msg=err&&err.code==='not_granted'?'AI 키가 설정되지 않아 답할 수 없습니다. 관리자에게 알려 주세요.':err&&err.code==='rate_limited'?'요청이 많습니다. 1분 뒤 다시 질문해 주세요.':err&&err.code==='network'?'답이 늦어 멈췄어요. [질문]을 다시 눌러 주세요. (질문은 그대로 남겨 뒀어요)':'답을 만들지 못했습니다. 다시 질문해 주세요. ('+String(err&&err.message||'').slice(0,60)+')';
     qaDraft[key]=q;detErr['qa'+key]=msg;
@@ -1208,7 +1262,7 @@ ${prev.length?'[이전 대화]\n'+prev.map(x=>'Q: '+x.q+'\nA: '+x.a).join('\n'):
   try{
     const onText=({text})=>{qaLive[key].a=text;const el=$('qaLive-'+k);if(el)el.textContent=text};
     const {text}=await sample(prompt,{cache:false,onText,limit:60000});
-    delete qaLive[key];prog.qa=prog.qa||{};prog.qa[key]=((prog.qa[key]||[]).concat([{q,a:text}])).slice(-20);qaJust[key]=1;saveProg();
+    delete qaLive[key];prog.qa=prog.qa||{};prog.qa[key]=((prog.qa[key]||[]).concat([{q,a:text,lang:qaLang({a:text})}])).slice(-20);qaJust[key]=1;saveProg();
   }catch(err){
     qaDraft[key]=q;detErr['qa'+key]=err&&err.code==='rate_limited'?'요청이 많습니다. 1분 뒤 다시 질문해 주세요.':err&&err.code==='network'?'답이 늦어 멈췄어요. [질문]을 다시 눌러 주세요.':'답을 만들지 못했습니다. 다시 질문해 주세요.';
   }

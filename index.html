@@ -554,6 +554,8 @@ mark.hl{background:#fff27a;color:inherit;border-radius:3px;padding:0 1px;box-sha
 .qa-item{display:grid;gap:3px}
 .qa-q{font-weight:700;font-size:.82rem}
 .qa-a{white-space:pre-wrap;font-size:.84rem;background:var(--surface);border-radius:8px;padding:8px 10px}
+.qa-body{display:contents}   /* 답·번역 안내·퀴즈를 한 묶음으로 바꿔 끼우려고 감싼 것 — 모양은 예전과 같게 */
+.qa-trn{margin:2px 0 0;font-size:.74rem}
 .qa-form{display:flex;gap:6px;align-items:flex-end}
 .qa-form input,.qa-form textarea.qa-in{flex:1;min-width:0;font:inherit;font-size:.86rem;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
 /* 질문 칸: 한 줄로 시작해 글이 길면 줄이 바뀌며 아래로 늘어남(최대 5줄) — 질문 버튼은 칸 아래쪽에 맞춰 그대로 */
@@ -1277,7 +1279,8 @@ html:has(.bk-sheet){overflow:hidden}
 @keyframes bkUp{from{transform:translate(-50%,40px);opacity:.4}to{transform:translate(-50%,0);opacity:1}}@keyframes bkFade{from{opacity:0}to{opacity:1}}
 
 /* 교재 보기 — 고른 색 테마(--xg 주색 · --xr 보조색)를 따라 바뀜 */
-.bk-book{--k1:var(--xg,var(--accent));--k2:var(--xr,var(--accent));--k1s:color-mix(in srgb,var(--k1) 10%,var(--surface));--k1l:color-mix(in srgb,var(--k1) 28%,transparent)}
+/* '← 앱 화면으로' 버튼은 교재 바깥에 있어 색 변수가 없었음 → 흰 글씨만 남아 안 보이던 문제 */
+.bk-book,.bk-open.on{--k1:var(--xg,var(--accent));--k2:var(--xr,var(--accent));--k1s:color-mix(in srgb,var(--k1) 10%,var(--surface));--k1l:color-mix(in srgb,var(--k1) 28%,transparent)}
 .bk-btn3d,.bk-sec i,.bk-ic.go,.bk-ic.mic,.bk-open.on{background:linear-gradient(180deg,color-mix(in srgb,var(--kbg,var(--k1)) 76%,#fff) 0%,var(--kbg,var(--k1)) 55%,color-mix(in srgb,var(--kbg,var(--k1)) 86%,#000) 100%);color:#fff;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 6px 14px -7px color-mix(in srgb,var(--kbg,var(--k1)) 85%,#000)}
 .bk-sec i{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),5px 5px 0 var(--k1l)}.bk-sec i span{display:grid;place-items:center}.bk-sec i svg{width:22px;height:22px}
 .bk-sec h3{color:var(--fg)}.bk-sec h3 b{color:var(--k1)}
@@ -1354,6 +1357,9 @@ html:has(.bk-sheet){overflow:hidden}
 .bk-sheet{bottom:var(--kb,0px);max-height:min(92dvh,calc(var(--vvh,100dvh) - 12px))}
 .kb-up .bk-sheet{border-radius:16px 16px 0 0}.kb-up .bk-sheet:before{display:none}
 
+/* 제목·부제는 늘 한 줄: 남은 폭을 다 쓰고, 넘치면 app.js가 넘친 만큼만 글씨를 줄임 */
+.wrap>.brand>div:not(.progsw){flex:1 1 auto;min-width:0}
+.brand-t.fit1,.brand-s.fit1{white-space:nowrap}
 /* 좁은 화면(폴드 바깥 화면 등): 제목이 한 글자씩 세로로 쪼개지지 않게 — 동그란 버튼 3개를 제목 위 오른쪽 줄로 */
 .brand-t,.brand-s{word-break:keep-all}
 @media (max-width:520px){
@@ -1428,7 +1434,7 @@ html:has(.bk-sheet){overflow:hidden}
   </form>
 </div>
 <div class="wrap">
-  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v316</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
+  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v317</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
   <header class="brand"><span class="progsw" id="progSw"><button type="button" class="brand-mark" data-prog="ipt" aria-pressed="true" title="입트영">입</button><button type="button" class="brand-mark" data-prog="gtv" aria-pressed="false" title="귀트영">귀</button></span><div><div class="brand-t" id="brandT">입트영 스터디</div><div class="brand-s" id="brandS">EBS 입이 트이는 영어 · 듣고 쓰고 외우기</div></div><button type="button" class="xmas-btn en-btn" id="enBtn" title="English menus" aria-label="English menus" hidden>EN</button><button type="button" class="xmas-btn" id="xmasBtn" title="크리스마스 테마 켜기/끄기 (베타 · 나만 보임)" aria-label="크리스마스 테마" hidden>🎄</button><button type="button" class="pal-btn" id="palBtn" aria-label="색 고르기" title="색 고르기">🎨</button></header>
   <div class="pal-pop" id="palPop" hidden></div>
   <div class="install-slot"></div>
@@ -1457,7 +1463,7 @@ html:has(.bk-sheet){overflow:hidden}
     try{history.scrollRestoration='manual'}catch(_){}window.scrollTo(0,x.y||0);window.__snap=true}catch(_){}})();</script>
   <p class="adminfoot"><button type="button" id="adminBtn">🔐 관리자</button> <button type="button" id="membersBtn" hidden>👥 회원 현황</button></p>
   <section class="panel members" id="membersPanel" hidden></section>
-  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v316</button></p>
+  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v317</button></p>
 </div>
 
 <div class="mkbar" id="mkbar" hidden role="toolbar" aria-label="표시하기">
@@ -1476,7 +1482,7 @@ html:has(.bk-sheet){overflow:hidden}
 </div>
 
 
-<script src="app.js?v=316"></script>
+<script src="app.js?v=317"></script>
 
 
 </body>

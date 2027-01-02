@@ -26,8 +26,11 @@ const check=async(pg,tag)=>{
       if(Math.abs(dy)>4||top<br.top-1||bot>br.bottom+1)bad.push(`버튼 '${b.textContent.trim()}' 글씨가 ${dy>0?'아래':'위'}로 ${Math.abs(dy)}px 치우침`)
       const l=Math.min(...t.map(x=>x.left)),rr=Math.max(...t.map(x=>x.right));if(l<br.left-1||rr>br.right+1)bad.push(`버튼 '${b.textContent.trim()}' 글씨가 버튼 밖으로 잘림`);
       if(/^(닫기|Close)$/.test(b.textContent.trim())&&b.closest('.card')&&b.closest('.card').querySelector('.wr'))bad.push('써보기 중인데 숨겨야 할 닫기 버튼이 보임')});
-    const bt=document.getElementById('brandT');if(bt&&vis(bt)){const lh=parseFloat(getComputedStyle(bt).lineHeight)||40;if(bt.getBoundingClientRect().height>lh*2.2)bad.push('제목이 여러 줄로 쪼개짐')}
-    document.querySelectorAll('.bk-ic.go,.bk-ic.mic').forEach(b=>{if(!vis(b))return;const c=getComputedStyle(b);if(c.backgroundImage==='none'&&/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor))bad.push(`교재 버튼 '${b.getAttribute('aria-label')||b.textContent.trim()}' 배경이 사라져 안 보임`)});
+    /* 제목은 늘 한 줄, 부제도 한 줄(글씨를 11px 밑으로 줄여야 할 때만 두 줄 허용 — fit1이 빠짐) */
+    const bt=document.getElementById('brandT');if(bt&&vis(bt)){const lh=parseFloat(getComputedStyle(bt).lineHeight)||40;if(bt.getBoundingClientRect().height>lh*1.4)bad.push('제목이 두 줄 이상으로 나뉨')}
+    const bs=document.getElementById('brandS');if(bs&&vis(bs)&&bs.classList.contains('fit1')){const lh=parseFloat(getComputedStyle(bs).lineHeight)||parseFloat(getComputedStyle(bs).fontSize)*1.5;if(bs.getBoundingClientRect().height>lh*1.4)bad.push('부제가 두 줄로 나뉨')}
+    {const h=document.querySelector('.wrap>.brand');if(h&&vis(h)&&bt&&vis(bt)&&bt.scrollWidth>bt.clientWidth+1)bad.push('제목이 칸 밖으로 넘침')}
+    document.querySelectorAll('.bk-ic.go,.bk-ic.mic,.bk-open.on').forEach(b=>{if(!vis(b))return;const c=getComputedStyle(b);if(c.backgroundImage==='none'&&/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor))bad.push(`교재 버튼 '${b.getAttribute('aria-label')||b.textContent.trim()}' 배경이 사라져 안 보임`)});
     if(document.documentElement.scrollWidth>innerWidth+1)bad.push(`화면이 옆으로 ${document.documentElement.scrollWidth-innerWidth}px 넘침`);
     return bad});
   if(r.length){failed++;out.push(`❌ ${tag}: ${[...new Set(r)].join(' / ')}`)}else out.push(`✅ ${tag}`)};
@@ -75,6 +78,15 @@ const check=async(pg,tag)=>{
     const ok=r&&r.w>=r.inner-24;
     if(ok)out.push(`✅ ${tag} 문장 카드 페이지 좌우 가득 (${r.l}~${r.r})`);else{failed++;out.push(`❌ ${tag} 문장 카드 페이지 모양이 다름 ${JSON.stringify(r)}`)}
     await ctx.close()}}
+  /* 폴드 안쪽 화면 · 영어 메뉴 · 제목 글꼴이 더 넓게 그려지는 폰(글꼴·글자 크기 설정) 흉내: 제목·부제 한 줄 */
+  for(const [lang,xm] of [['en',false],['ko',false],['en',true]]){const ctx=await b.newContext({viewport:{width:673,height:808},isMobile:true,hasTouch:true});
+    await ctx.addInitScript(([lang,xm])=>{try{localStorage.setItem('uiEn',lang==='en'?'true':'false');localStorage.setItem('xmas',xm?'true':'false')}catch(_){}
+      document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='html{font-size:20px!important}.brand-t,.brand-s{letter-spacing:.07em}';document.head.appendChild(s)})},[lang,xm]);
+    const pg=await ctx.newPage();await pg.route(/\.mp3(\?|$)/,r=>r.fulfill({status:404,body:''}));
+    await pg.route(/script\.google/,async r=>{let body={};try{body=JSON.parse(r.request().postData()||'{}')}catch(_){}const res=body.fn==='getWeeks'?weeks:body.fn==='getProgress'?{exists:false}:true;r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({res})})});
+    await pg.goto(`http://localhost:${PORT}/index.html`);await pg.waitForTimeout(1600);
+    if(await pg.isVisible('#nickInput')){await pg.fill('#nickInput','홍길동');await pg.press('#nickInput','Enter');await pg.waitForTimeout(1200)}
+    await pg.waitForTimeout(500);await check(pg,`673px 넓은 제목 글꼴 ${lang==='en'?'영어':'한글'}${xm?' 크리스마스':''}`);await ctx.close()}
   /* 아이패드 화면 움직임: 교재 패턴 빈칸을 눌러도 화면이 들썩이지 않아야 함 (v316)
      아이패드처럼 키보드가 화면 크기는 그대로 두고 보이는 영역만 줄이는 방식을 흉내 냄 */
   if(TW){const ctx=await b.newContext({viewport:{width:820,height:1050},isMobile:true,hasTouch:true});
