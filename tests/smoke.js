@@ -94,6 +94,14 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
     const r={shut,saved:!!BOOK[id],toast:(document.getElementById('toast')||{}).textContent||''};delete BOOK[id];delete w.book;curId=keep;full();return r});
   ok('교재 사진 읽기: 창을 닫아도 끝까지 읽고 저장',!!bg.skip||(bg.shut&&bg.saved&&/만들었어요/.test(bg.toast)),JSON.stringify(bg));
 
+  // 6-3. 다른 과 교재: 덮어쓰지 않고 확인 → '이 교재로 새 주차 만들기'가 제목·지문을 채움 (v320)
+  const nw=await ev(async()=>{const w=weeks.filter(x=>x.prog!=='gtv').slice(-1)[0];if(!w)return{skip:1};const keep=curId;curId=w.id;full();
+    bkUp={files:[],busy:0,step:0,total:0,err:'',done:0,wid:w.id,shut:0,hold:{lesson:'07',en:'Breaking My Video Habit',enText:[['I am a woman in my 40s.','I work part-time.']],pages:[37]}};render();
+    const chk=!!document.querySelector('.bk-upchk')&&!!document.querySelector('[data-bkupnew]');document.querySelector('[data-bkupnew]').click();await new Promise(r=>setTimeout(r,200));
+    const r={chk,open:!$('addPanel').hidden,title:$('fTitle').value,text:$('fText').value.slice(0,30),kept:!BOOK[w.id]||BOOK[w.id].en!=='Breaking My Video Habit'};
+    $('fCancel').click();$('fTitle').value='';$('fText').value='';$('fDate').value='';bkHold=null;bkIdb.del('hold');curId=keep;full();return r});
+  ok('다른 과 교재는 확인 후 새 주차 만들기로 제목·지문을 채움',!!nw.skip||(nw.chk&&nw.open&&nw.title==='Breaking My Video Habit'&&/^I am a woman/.test(nw.text)&&nw.kept),JSON.stringify(nw));
+
   // 7. 가만히 둘 때 AI 요청이 끝없이 나가지 않음
   const a0=aiCalls;await pg.waitForTimeout(12000);const da=aiCalls-a0;
   ok('가만히 있을 때 AI 요청이 반복되지 않음',da<=12,`12초 동안 ${da}번`);

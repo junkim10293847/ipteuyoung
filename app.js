@@ -2540,7 +2540,7 @@ function bkUpPaint(){const U=bkUp;if(!U)return;if(!U.shut){render();return}docum
 /* 교재 바 아래 작은 표시: 뒤에서 읽는 중 · 확인 필요 · 실패 — 누르면 창을 다시 엶 */
 function bkUpMini(w){const U=bkUp;if(!U||!U.shut||U.wid!==w.id)return '';
   if(U.busy)return `<button type="button" class="bk-upmini" data-bkupshow="1"><i aria-hidden="true"></i>📷 교재 읽는 중 <b>${Math.min(U.step,U.total)}/${U.total}</b><small>창을 닫아도 계속돼요</small></button>`;
-  if(U.hold)return `<button type="button" class="bk-upmini warn" data-bkupshow="1">⚠️ 읽은 교재가 이 주차와 달라 보여요<small>눌러서 확인</small></button>`;
+  if(U.hold)return `<button type="button" class="bk-upmini warn" data-bkupshow="1">📘 교재를 다 읽었어요 — 이 주차와 다른 과예요<small>눌러서 새 주차로</small></button>`;
   if(U.err)return `<button type="button" class="bk-upmini warn" data-bkupshow="1">⚠️ 교재를 읽지 못했어요<small>눌러서 다시</small></button>`;return ''}
 const BK_KINDS=['cover','speech','passage','pattern','dialogue','composition'];
 const BK_PROMPT=`이 사진은 EBS 라디오 교재 「입이 트이는 영어(입트영)」의 한 쪽(또는 펼친 두 쪽)이다. 사진 속 글을 한 글자도 바꾸거나 줄이지 말고 그대로 옮겨, 아래 모양의 JSON 하나로 답한다. 안 보이는 항목은 빈 값으로 둔다. 교재에서 굵게 인쇄된 표현은 **로 감싼다. 사진이 두 쪽이면 pages에 두 개를 넣는다.
@@ -2554,13 +2554,13 @@ kind별 항목:
 - composition (Composition Practice·VOCABULARY TIPS·ANSWERS): "comp":[["한국어 문장","괄호 속 힌트","ANSWERS의 같은 번호 영어 정답"],…],"tip":{"w":"단어","sub":"단어 아래 부제","body":"설명 본문","ex":[["영어 예문(그 단어는 **)","해석"],…]}`;
 function bkUpHtml(w){if(!bkUpOpen()||(bkUp.wid&&bkUp.wid!==w.id))return '';const U=bkUp,f=U.files,H=U.hold;
   const body=U.busy?`<div class="bk-upprog"><b>교재를 읽는 중… ${U.step}/${U.total}</b><div class="bk-upbar"><i style="width:${Math.round(100*U.step/Math.max(1,U.total))}%"></i></div><small>쪽마다 10~30초 걸려요. 창을 닫아도 계속 읽고, 다 되면 알려 드려요.</small></div><button type="button" class="bk-upno" data-bkupx="1">창 닫고 계속 공부하기</button>`
-   :H?`<div class="bk-upchk"><b>⚠️ 읽은 교재가 이 주차와 달라 보여요</b><p>읽은 교재 <b>${esc((H.lesson?H.lesson+'과 ':'')+(H.en||H.ko||''))}</b><br>이 주차 <b>${esc(w.title||w.id)}</b></p></div><button type="button" class="bk-upgo" data-bkupforce="1">그래도 이 주차에 넣기</button><button type="button" class="bk-upno" data-bkupdrop="1">넣지 않고 두기</button><small class="bk-upnote">넣지 않고 두면, 맞는 주차를 만든 뒤 그 주차의 교재 올리기 창에서 다시 읽지 않고 바로 넣을 수 있어요.</small>`
+   :H?`<div class="bk-upchk"><b>✅ 교재는 다 읽었어요 — 그런데 이 주차와 다른 과예요</b><p>읽은 교재 <b>${esc((H.lesson?H.lesson+'과 ':'')+(H.en||H.ko||''))}</b><br>이 주차 <b>${esc(w.title||w.id)}</b></p></div><button type="button" class="bk-upgo" data-bkupnew="1">📘 이 교재로 새 주차 만들기</button><button type="button" class="bk-upno" data-bkupforce="1">그래도 이 주차에 넣기</button><button type="button" class="bk-upno" data-bkupdrop="1">넣지 않고 두기</button><small class="bk-upnote">새 주차 만들기를 누르면 제목과 영어 지문을 교재에서 채워 둡니다. 테스트 날짜만 확인하고 저장하면 교재 보기도 함께 들어가요.</small>`
    :U.done?`<div class="bk-upok">✅ 교재 보기를 만들었어요</div><button type="button" class="bk-upgo" data-bkupx="open">📘 교재 그대로 보기 열기</button>`
    :`<p class="bk-uptxt">교재 한 과의 <b>6쪽(브레인스토밍 ~ 영작·정답)</b>을 찍어 올려 주세요. 순서는 상관없고, 두 쪽을 펼쳐 한 장에 찍어도 됩니다. 위에서 평평하게, 글자가 잘리지 않게 찍으면 가장 정확해요.</p>
      <div class="bk-upgrid">${f.map((x,i)=>`<div class="bk-upth"><img src="${x.url}" alt="사진 ${i+1}"><button type="button" data-bkuprm="${i}" aria-label="사진 빼기">✕</button></div>`).join('')}
        <label class="bk-upadd">＋<span>사진 고르기</span><input type="file" id="bkUpIn" accept="image/*" multiple hidden></label></div>
      ${U.err?`<p class="bk-uperr">${esc(U.err)}</p>`:''}
-     ${bkHold&&!f.length?`<button type="button" class="bk-upgo alt" data-bkuphold="1">📘 방금 읽은 ${esc(bkHoldName())} 넣기</button>`:''}
+     ${bkHold&&!f.length?`<button type="button" class="bk-upgo alt" data-bkuphold="1">📘 방금 읽은 ${esc(bkHoldName())} 넣기</button><button type="button" class="bk-upno" data-bkupnew="1">방금 읽은 교재로 새 주차 만들기</button>`:''}
      <button type="button" class="bk-upgo" data-bkupgo="1" ${f.length?'':'disabled'}>교재 만들기${f.length?` (${f.length}장)`:''}</button>
      ${BOOK[w.id]?'<small class="bk-upnote">새로 만들면 지금 교재 보기를 바꿉니다.</small>':''}`;
   return `<div class="bk-shade" data-bkupx="1"></div><div class="bk-sheet bk-upsheet" role="dialog" aria-label="교재 사진 올리기"><div class="bk-sh-h"><div class="bk-sh-t"><b>📷 교재 사진 올리기</b><span>${esc(w.title||w.id)}</span></div><button type="button" class="bk-x" data-bkupx="1" aria-label="닫기">✕</button></div><div class="bk-upbody">${body}</div></div>`}
@@ -2589,7 +2589,11 @@ async function bkUpRun(w,resume){const U=bkUp;U.busy=1;U.err='';U.wid=w.id;U.tot
   await Promise.all([0,1].map(async()=>{while(q.length)await one(q.shift())}));
   const B=bkMerge(Object.keys(U.res).sort((a,b)=>a-b).map(k=>U.res[k]));U.busy=0;
   if(!B.enText.length&&!B.koText.length&&!B.patterns.length&&!B.dialogue.length){const e=U.errs[0]||{};bkIdb.del('job');bkIdb.del('jobres');
-    U.err=/unknown_fn/.test(e.message||e.code||'')?'서버에 사진 읽기 기능이 아직 없어요. 관리자가 Apps Script를 새 버전으로 배포하면 됩니다.':e.code==='rate_limited'?'오늘 AI 사용량이 많아요. 잠시 후 다시 해 주세요.':'교재 글을 읽지 못했어요. 사진을 더 밝고 평평하게 찍어 다시 올려 주세요.';bkUpEnd('fail');return}
+    const m=String(e.message||e.code||'');
+    U.err=/unknown_fn/.test(m)?'서버에 사진 읽기 기능이 아직 없어요. 관리자가 Apps Script를 새 버전으로 배포하면 됩니다.':e.code==='rate_limited'||/rate_limited/.test(m)?'오늘 AI 사용량이 많아요. 잠시 후 다시 해 주세요.'
+      :e.code==='network'||/timeout|network|Failed to fetch/i.test(m)?`AI 서버가 제시간에 답하지 않았어요(${U.errs.length}장). 인터넷을 확인하고 잠시 후 다시 해 주세요.`
+      :/busy|overloaded|upstream/i.test(m)?'AI 서버가 붐벼서 읽지 못했어요. 잠시 후 다시 해 주세요.':/image_too_large/.test(m)?'사진이 너무 커요. 다시 골라 주세요.'
+      :`교재 글을 읽지 못했어요. 사진을 더 밝고 평평하게 찍어 다시 올려 주세요.${m?' ('+m.slice(0,40)+')':''}`;bkUpEnd('fail');return}
   bkIdb.del('job');bkIdb.del('jobres');
   if(bkTitleOff(B,w)){U.hold=B;bkHold={B,at:Date.now()};bkIdb.set('hold',bkHold);bkUpEnd('check');return}   /* 다른 과 교재를 이 주차에 덮어쓰지 않게 — 넣기 전에 확인 */
   await bkUpSave(w,B)}
@@ -2603,8 +2607,13 @@ async function bkUpSave(w,B){const U=bkUp||{};B=Object.assign({},B);delete B.__s
 /* 끝났을 때: 창이 떠 있으면 창에 결과, 창을 닫았으면 알림과 교재 바 표시 */
 function bkUpEnd(kind){const U=bkUp;if(!U)return;if(!U.shut){render();return}const w=weeks.find(x=>x.id===U.wid)||{};
   if(kind==='done'){bkUp=null;setTimeout(()=>toast(`✅ '${w.title||''}' 교재 보기를 만들었어요`),U.errs&&U.errs.length?3200:0)}
-  else toast(kind==='check'?'⚠️ 읽은 교재가 이 주차와 달라 보여요 — 교재 바의 표시를 눌러 확인해 주세요':'⚠️ '+U.err);
+  else toast(kind==='check'?'📘 교재를 다 읽었어요 — 이 주차와 다른 과라 넣기 전에 확인해 주세요':'⚠️ '+U.err);
   bkRerender()}
+/* 읽은 교재로 새 주차 만들기: 제목·영어 지문을 교재에서 채워 '새 주차 추가'를 엶 → 저장하면 그 주차에 교재 보기도 함께 넣음 */
+let bkAttach=null;   // {B, title} — 새 주차 저장 때 붙일 교재
+function bkNewFromBook(B){const txt=(B.enText||[]).map(p=>(Array.isArray(p)?p:[p]).join(' ')).join('\n\n').replace(/\*\*/g,'').trim();
+  bkAttach={B,title:String(B.en||'').trim()};openAdd();$('fTitle').value=bkAttach.title;$('fText').value=txt;
+  $('fStatus').textContent='📘 교재에서 제목과 영어 지문을 채웠어요. 테스트 날짜를 확인하고 저장하면 교재 보기도 함께 들어가요.';$('fStatus').className='status'}
 /* 앱을 닫았다 다시 열었을 때 못 끝낸 교재 읽기를 이어서 (하루 안) */
 async function bkJobResume(){if(bkUp||!bkCanUp())return;const j=await bkIdb.get('job');if(!j||!Array.isArray(j.files)||!j.files.length)return;const jr=await bkIdb.get('jobres');
   if(Date.now()-(j.at||0)>864e5){bkIdb.del('job');return}const w=weeks.find(x=>x.id===j.wid);if(!w)return;
@@ -2619,6 +2628,8 @@ function bkUpClick(t,w,e){
     else bkUp={files:[],busy:0,step:0,total:0,err:'',done:0};
     if(bkLockY==null)bkLockY=window.scrollY;bkDet=null;bkCard=null;render();return true}
   if(t.dataset.bkupforce){e.preventDefault();if(bkUp&&bkUp.hold){const B=bkUp.hold;bkUp.hold=null;bkUpSave(w,B)}return true}
+  if(t.dataset.bkupnew){e.preventDefault();const B=(bkUp&&bkUp.hold)||(bkHold&&bkHold.B);if(!B)return true;if(!bkHold||bkHold.B!==B){bkHold={B,at:Date.now()};bkIdb.set('hold',bkHold)}
+    bkUp=null;bkOpen=false;render();bkNewFromBook(B);return true}
   if(t.dataset.bkupdrop){e.preventDefault();bkUp=null;toast('넣지 않고 두었어요 — 맞는 주차의 교재 올리기 창에서 바로 넣을 수 있어요');render();return true}
   if(t.dataset.bkuphold){e.preventDefault();if(bkHold&&bkHold.B){bkUp=Object.assign(bkUp||{files:[]},{wid:w.id,busy:0,err:'',done:0,shut:0,errs:[]});bkUpSave(w,bkHold.B)}return true}
   if(t.dataset.bkupx){e.preventDefault();if(bkUp&&bkUp.busy){bkUp.shut=1;render();toast('창을 닫아도 계속 읽어요 · 다 되면 알려 드릴게요');return true}if(bkUp&&bkUp.hold&&bkUp.wid){bkUp.shut=1;render();return true}const go=t.dataset.bkupx==='open';bkUp=null;if(go){bkOpen=true;render();window.scrollTo({top:0});const B=BOOK[w.id];if(B)bkPrewarm(w,B)}else render();return true}
@@ -2655,7 +2666,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 {const _r6=render;render=function(){const L=document.querySelector('#main.kpg-on #list'),st=L?L.scrollTop:0;const x=_r6.apply(this,arguments);   /* 문장 카드 페이지: 다시 그려도 보던 위치 그대로 */
   if(!document.getElementById('main__real')){const L2=document.querySelector('#main.kpg-on #list');if(L2){if(kpgFresh)L2.scrollTop=0;else if(st)L2.scrollTop=st}kpgFresh=0}return x}}
 {const _r5=render;render=function(){const x=_r5.apply(this,arguments);if(!BK_FS&&!document.getElementById('main__real'))try{document.querySelectorAll('#main .bk-inl').forEach(bkFit)}catch(_){}return x}}
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bkup],[data-bkupx],[data-bkupgo],[data-bkuprm],[data-bkupshow],[data-bkupforce],[data-bkupdrop],[data-bkuphold],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bkup],[data-bkupx],[data-bkupgo],[data-bkuprm],[data-bkupshow],[data-bkupforce],[data-bkupdrop],[data-bkuphold],[data-bkupnew],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
   const w=weeks.find(x=>x.id===curId);if(w&&bkUpClick(t,w,e))return;const B=w&&BOOK[w.id];if(!B)return;e.preventDefault();
   if(t.dataset.bkopen){bkOpen=!bkOpen;bkDet=null;bkCard=null;render();if(bkOpen){useCount('book');bkPrewarm(w,B)}window.scrollTo({top:0});return}
   if(t.dataset.bkgo!=null){const a=$('bkp'+t.dataset.bkgo);if(a)a.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -2882,7 +2893,7 @@ function openAdd(){
   $('fStatus').textContent='';$('fStatus').className='status';
   p.scrollIntoView({block:'start',behavior:'smooth'});
 }
-$('fCancel').onclick=()=>{$('addPanel').hidden=true};
+$('fCancel').onclick=()=>{$('addPanel').hidden=true;bkAttach=null};
 /* 교재 표시 정리: 'PART 01' 같은 부(部) 제목 줄은 문장이 아니라 문단 나누기로, 단어 번호 위첨자(¹²³)는 지움 */
 const PART_RE=/^(part|파트)\s*0*\d+\s*[.:]?$|^제?\s*\d+\s*부$/i;
 const SUP_RE=/\s?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g;
@@ -2966,7 +2977,9 @@ $('fSave').onclick=async()=>{
   try{
     st.textContent='저장하는 중…';
     const rec={title,monday:mon,sentences:final,updated:Date.now()};if(curProg==='gtv')rec.prog='gtv';if(me)rec.addedBy=me;if(nick)rec.addedByName=nick;
+    const att=bkAttach&&bkAttach.B?Object.assign({},bkAttach.B):null;if(att){delete att.__src;rec.book=JSON.parse(JSON.stringify(att))}
     await db.doc('weeks/'+wid).set(rec);
+    if(att){BOOK[wid]=bkFix(rec.book);BOOK[wid].__src=rec.book;bkAttach=null;if(bkHold){bkHold=null;bkIdb.del('hold')}setTimeout(()=>toast('📘 교재 보기도 함께 넣었어요'),400)}
     curId=wid;view=todayView(rec);ls.set(lastKey(),wid);
     $('fText').value='';$('fTitle').value='';$('fDate').value='';
     $('addPanel').hidden=true; st.textContent='';
