@@ -44,7 +44,6 @@ const check=async(pg,tag)=>{
     if(await pg.isVisible('#gate')){await pg.fill('#gate input','홍길동');await pg.press('#gate input','Enter');await pg.waitForTimeout(1200)}
     if(big)await pg.addStyleTag({content:'html{font-size:21px!important}'});   /* 휴대폰 '글자 크기 크게' 흉내 */
     await pg.evaluate(w=>{curId=w;full()},WID);await pg.waitForTimeout(700);
-    await pg.evaluate(()=>{const s=document.querySelector('#kpBox .kpsg-s');if(s)s.click()});await pg.waitForTimeout(400);   /* 한글 전체 글 → 첫 문장 카드 페이지 */
     const tag=`${W}px${big?' 큰 글씨':''}`;
     await check(pg,`${tag} 카드`);
     await pg.click('#list li.card .acts .write').catch(()=>{});await pg.waitForTimeout(300);await check(pg,`${tag} 카드 써보기`);

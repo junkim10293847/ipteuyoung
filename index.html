@@ -245,7 +245,8 @@ html.kpg,html.kpg body{overflow:hidden;overscroll-behavior:none}
 #main.kpg-on #list>li.kpg-cur>.ko{font-size:1.14rem;line-height:1.7;color:var(--fg);font-weight:500}
 #main.kpg-on #list>li.kpg-cur>.wr{flex:1;display:flex;flex-direction:column;min-height:0}   /* 쓰는 동안: 쓰는 칸이 남은 화면을 채워 키보드 바로 위까지 — 아래 빈칸 없음 */
 #main.kpg-on .card .acts{gap:6px}
-#main.kpg-on .card .acts button{height:40px;min-height:0;padding:0 4px;font-size:min(.9rem,4.4cqi);line-height:1;border-radius:12px}
+#list .card .acts button{height:40px;min-height:0;padding:0 4px;line-height:1;border-radius:12px}   /* 듣기·말하기·써보기·영어 보기: 다른 버튼과 같은 40px (카드 목록·문장 카드 페이지 모두) */
+#main.kpg-on .card .acts button{font-size:min(.9rem,4.4cqi)}
 #main.kpg-on .card .acts .hideen{font-size:min(.9rem,3.6cqi)}
 #main.kpg-on .wr{gap:8px;margin-top:0}
 #main.kpg-on .wr>.wr-ko{font-size:.95rem;line-height:1.55;font-weight:600;border-radius:12px;padding:9px 46px 9px 12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
@@ -256,7 +257,7 @@ html.kpg,html.kpg body{overflow:hidden;overscroll-behavior:none}
 #main.kpg-on .wr textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
 #main.kpg-on .wr textarea::placeholder{color:color-mix(in srgb,var(--muted) 85%,transparent)}
 /* 영어를 가린 카드: 단어 수만큼 보이던 회색 네모칸 없이 영어 줄을 숨김 ('영어 보기'를 누르면 나옴) */
-.card.en-off .enw,.card.en-off>.en{display:none}
+#main.kpg-on .card.en-off .enw,#main.kpg-on .card.en-off>.en{display:none}   /* 문장 카드 페이지에서만 가림 — 카드 목록은 예전처럼 영어 단어 블랭크(회색 칸)로 길이를 보여 줌 */
 .ps{cursor:pointer;border-radius:4px;padding:1px 0;transition:background .2s}
 .ps:hover{background:var(--accent-soft)}
 .ps.on{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft)}
@@ -1434,7 +1435,7 @@ html:has(.bk-sheet){overflow:hidden}
   </form>
 </div>
 <div class="wrap">
-  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v317</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
+  <div class="ver-row"><button type="button" class="ver-top" id="verTop" title="지금 버전 · 눌러서 최신 버전 받기">v318</button><button type="button" class="ver-top ver-sw" id="speedBtn" title="이번에 열린 속도 보기">⏱ 열기 속도</button></div><div class="speed-pop" id="speedPop" hidden></div>
   <header class="brand"><span class="progsw" id="progSw"><button type="button" class="brand-mark" data-prog="ipt" aria-pressed="true" title="입트영">입</button><button type="button" class="brand-mark" data-prog="gtv" aria-pressed="false" title="귀트영">귀</button></span><div><div class="brand-t" id="brandT">입트영 스터디</div><div class="brand-s" id="brandS">EBS 입이 트이는 영어 · 듣고 쓰고 외우기</div></div><button type="button" class="xmas-btn en-btn" id="enBtn" title="English menus" aria-label="English menus" hidden>EN</button><button type="button" class="xmas-btn" id="xmasBtn" title="크리스마스 테마 켜기/끄기 (베타 · 나만 보임)" aria-label="크리스마스 테마" hidden>🎄</button><button type="button" class="pal-btn" id="palBtn" aria-label="색 고르기" title="색 고르기">🎨</button></header>
   <div class="pal-pop" id="palPop" hidden></div>
   <div class="install-slot"></div>
@@ -1463,7 +1464,7 @@ html:has(.bk-sheet){overflow:hidden}
     try{history.scrollRestoration='manual'}catch(_){}window.scrollTo(0,x.y||0);window.__snap=true}catch(_){}})();</script>
   <p class="adminfoot"><button type="button" id="adminBtn">🔐 관리자</button> <button type="button" id="membersBtn" hidden>👥 회원 현황</button></p>
   <section class="panel members" id="membersPanel" hidden></section>
-  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v317</button></p>
+  <p class="copyright-note">본 지문·해석·음성의 저작권은 EBS 「입이 트이는 영어」에 있습니다.<br>스터디 구성원의 내부 학습용으로만 사용하며, 링크와 내용의 외부 공유를 삼가 주세요.<br><button type="button" class="ver" id="verBtn" title="눌러서 최신 버전 받기">v318</button></p>
 </div>
 
 <div class="mkbar" id="mkbar" hidden role="toolbar" aria-label="표시하기">
@@ -1482,7 +1483,7 @@ html:has(.bk-sheet){overflow:hidden}
 </div>
 
 
-<script src="app.js?v=317"></script>
+<script src="app.js?v=318"></script>
 
 
 </body>
