@@ -30,34 +30,28 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
   if(await pg.isVisible('#gate')){await pg.fill('#gate input','홍길동');await pg.press('#gate input','Enter');await pg.waitForTimeout(1500)}
   const ev=(f,a)=>pg.evaluate(f,a);
 
-  // 1. 첫 화면
-  const n=await ev(()=>{const w=weeks.find(w=>w.sentences.length>5&&w.prog!=='gtv');curId=w.id;view='all';full();return document.querySelectorAll('#kpBox .kp-s').length});
-  const nc=await ev(()=>document.querySelectorAll('li.card').length);
-  ok('첫 화면에 한글 전체 글이 나옴',n>3&&n===nc,`${n}문장 · 카드 ${nc}장`);
+  // 1. 첫 화면: 문장 카드 목록 (한글 문장 하나씩)
+  const n=await ev(()=>{const w=weeks.find(w=>w.sentences.length>5&&w.prog!=='gtv');curId=w.id;view='all';full();return [...document.querySelectorAll('#list>li.card')].filter(c=>c.offsetHeight>0).length});
+  const kp=await ev(()=>!!document.querySelector('#kpBox'));
+  ok('첫 화면에 문장 카드가 나옴',n>3&&!kp,`${n}장${kp?' · 한글 전체 글이 남아 있음':''}`);
   ok('1번 카드 제목과 첫 문장이 한 칸',await ev(()=>{const t=document.querySelector('li.card .ttl');return !t||!!t.closest('.enw')}));
+  ok('영어를 가린 카드에 영어 단어 블랭크',await ev(()=>{const cs=[...document.querySelectorAll('#list>li.card.en-off')];return cs.length>0&&cs.every(c=>{const h=c.querySelectorAll('.en .w.hid');return h.length>0&&[...h].every(w=>w.offsetWidth>0&&getComputedStyle(w).color!==getComputedStyle(c.querySelector('.ko')).color)})}));
 
+  // 2. 써보기 → 채점: 결과가 나오고 쓰기 칸이 제자리
+  await ev(()=>document.querySelector('#c3 .write').click());await pg.waitForTimeout(200);
+  await ev(()=>{const e=$('wr-3');scrollTo(0,e.getBoundingClientRect().top+scrollY-300)});
   const tap=async sel=>{await pg.$eval(sel,e=>{const b=e.getBoundingClientRect();if(b.top<0||b.bottom>innerHeight)e.scrollIntoView({block:'center'})});await pg.waitForTimeout(120);
     const r=await pg.$eval(sel,e=>{const b=e.getBoundingClientRect(),q=e.getClientRects()[0]||b;return {x:q.x+Math.min(q.width/2,24),y:q.y+q.height/2}});await pg.touchscreen.tap(r.x,r.y)};
-  await tap('#kpBox .kp-s[data-bkcard="3"]');await pg.waitForTimeout(500);
-  ok('문장을 누르면 그 문장 카드 창이 뜸',await ev(()=>{const c=document.querySelector('#bkCardSlot #c3');return !!c&&c.getBoundingClientRect().height>40}));
-
-  // 2. 써보기 → 채점 (카드 창 안에서): 결과가 나오고 쓰기 칸이 화면 안에
-  await ev(()=>document.querySelector('#c3 .write').click());await pg.waitForTimeout(300);
   await tap('#wr-3');await pg.setViewportSize({width:412,height:520});await pg.waitForTimeout(500);
   await pg.keyboard.type('I am a test.');
   const y0=await ev(()=>Math.round($('wr-3').getBoundingClientRect().top));
   await tap('#c3 .wr-check');await pg.waitForTimeout(150);await pg.setViewportSize({width:412,height:860});await pg.waitForTimeout(1400);
   const y1=await ev(()=>Math.round($('wr-3').getBoundingClientRect().top));
-  const vis=await ev(()=>{const r=$('wr-3').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight});
   ok('채점 결과가 나옴',!!await pg.$('#c3 .wr-res'));
-  ok('채점해도 쓰기 칸이 화면 안에',vis,`${y0}→${y1}`);
-  await tap('.bk-csheet .bk-x');await pg.waitForTimeout(400);
-  ok('✕로 카드 창이 닫히고 카드는 제자리로',await ev(()=>!document.querySelector('.bk-csheet')&&!!document.querySelector('#list>#c3')));
+  ok('채점해도 쓰기 칸이 제자리',Math.abs(y1-y0)<=3,`${y0}→${y1}`);
 
   // 3. 숙어 자세히 + 확인 퀴즈 첨삭 (입력칸이 계속 다시 그려지지 않아야 함)
-  const loc=await ev(()=>{for(let i=0;i<weeks.find(x=>x.id===curId).sentences.length;i++){const s=weeks.find(x=>x.id===curId).sentences[i];if(s.isTitle||!document.getElementById('c'+i))continue;for(let j=0;j<(s.vocab||[]).length;j++){const v=s.vocab[j];if(v.detail&&v.detail.core){if(!v.detail.quiz){v.detail.quiz="'시험'을 영어로 말해 보세요.";v.detail.quizAns='Test.'}return i}}}return -1});
-  if(loc>=0){await tap(`#kpBox .kp-s[data-bkcard="${loc}"]`);await pg.waitForTimeout(400);
-    await ev(i=>{const s=weeks.find(x=>x.id===curId).sentences[i],j=s.vocab.findIndex(v=>v.detail&&v.detail.core);openVoc.add(i);openDet.add(i+'-'+j);renderCard(i)},loc)}
+  const loc=await ev(()=>{for(let i=0;i<weeks.find(x=>x.id===curId).sentences.length;i++){const s=weeks.find(x=>x.id===curId).sentences[i];if(s.isTitle||!document.getElementById('c'+i))continue;for(let j=0;j<(s.vocab||[]).length;j++){const v=s.vocab[j];if(v.detail&&v.detail.core){if(!v.detail.quiz){v.detail.quiz="'시험'을 영어로 말해 보세요.";v.detail.quizAns='Test.'}openVoc.add(i);openDet.add(i+'-'+j);renderCard(i);return i}}}return -1});
   if(loc>=0){await pg.waitForTimeout(800);
     const sel=`#c${loc} .d-quiz`;await ev(s=>{const e=document.querySelector(s);if(e)e.scrollIntoView({block:'center'})},sel);
     let filled=true;try{await pg.fill(sel+' .qz-in','I test it.',{timeout:5000})}catch(e){filled=false}
@@ -80,6 +74,13 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
   const g=await ev(()=>{const b=document.querySelector('#progSw [data-prog="gtv"]');if(!b)return 'none';b.click();return curProg});
   await pg.waitForTimeout(400);ok('귀트영으로 전환',g==='gtv'||g==='none',g);
   await ev(()=>{const b=document.querySelector('#progSw [data-prog="ipt"]');if(b)b.click()});await pg.waitForTimeout(400);
+
+  // 6-1. 한글 화면: 영어 메뉴에서 받은 질문 기록은 한국어로 바꿔 보여 줌 (v317)
+  const tr=await ev(async()=>{prog.qa=prog.qa||{};const k='t-qa',key=qaKey(k);prog.qa[key]=[{q:'for는 무슨 뜻?',a:'Here, "for + someone" shows who does the action.\nIt is important for all of us to finish together.\nQuiz: Say "It is hard for him to run" in English.',qzA:'It is hard for him to run.'}];qaJust[key]=1;
+    const d=document.createElement('div');d.id='qaT';d.innerHTML=qaHtml(k);document.body.appendChild(d);
+    for(let n=0;n<40;n++){await new Promise(r=>setTimeout(r,150));const a=d.querySelector('.qa-a');if(a&&/[가-힣]/.test(a.textContent))break}
+    const a=d.querySelector('.qa-a'),r={ko:!!(a&&/[가-힣]/.test(a.textContent)),saved:!!(prog.qa[key][0].tr&&prog.qa[key][0].tr.ko),quiz:!!d.querySelector('.qz')};d.remove();delete prog.qa[key];delete qaJust[key];return r});
+  ok('한글 화면: 영어로 받은 질문 기록을 한국어로 바꿔 보여 줌',tr.ko&&tr.saved&&tr.quiz,JSON.stringify(tr));
 
   // 7. 가만히 둘 때 AI 요청이 끝없이 나가지 않음
   const a0=aiCalls;await pg.waitForTimeout(12000);const da=aiCalls-a0;

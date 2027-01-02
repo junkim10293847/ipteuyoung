@@ -20,7 +20,7 @@ const ids=Object.keys(weeks).sort().slice(process.argv[4]?+process.argv[4]:-6);c
   where=id+' 카드';await pg.evaluate(i=>{curId=i;view='all';try{prog&&prog.cur}catch(_){}full();scrollTo(0,0)},id);await pg.waitForTimeout(400);
   await clickAll('li.card .play',2);await clickAll('li.card .write',2);await pg.evaluate(()=>{const t=document.querySelector('li.card textarea');if(t){t.value='I am a test.';t.dispatchEvent(new Event('input',{bubbles:true}))}});await clickAll('li.card .wr-check',1);
   await clickAll('li.card .vmore',3);await clickAll('li.card summary',3);
-  where=id+' 한글 글·카드 창';await clickAll('#kpBox .kp-s',2);await clickAll('#bkCardSlot .card .hideen',1);await clickAll('#bkCardSlot .card .play',1);await clickAll('.bk-csheet .bk-cnav',2);await clickAll('.bk-csheet .bk-x',1);
+  where=id+' 영어 가리기';await clickAll('li.card .hideen',2);await clickAll('#hideAll',2);
   where=id+' 도구';await clickAll('details.tool > summary',12);await clickAll('details.tool button:not(.danger)',8);
   await pg.evaluate(()=>{try{stop()}catch(_){}});
   if(await pg.$('.bk-open')){where=id+' 교재';await pg.click('.bk-open').catch(()=>{});await pg.waitForTimeout(400);

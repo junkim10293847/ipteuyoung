@@ -221,6 +221,21 @@ function xmasApply(){const r=document.documentElement,on=xmasOk()&&ls.get('xmas'
   if(on){r.dataset.xmas='1';if(b&&!b.dataset.ph){const i=(ls.get('xmasI',-1)+1)%XMAS_PH.length;ls.set('xmasI',i);b.dataset.ph=XMAS_PH[i];b.style.setProperty('--xbg',`url(img/xmas/${XMAS_PH[i]}.webp)`)}
     if(mt){mt.dataset.o=mt.dataset.o||mt.content;mt.content='#1d2a24'}snowStart(b);try{actsDeco()}catch(_){}}
   else{const was=r.dataset.xmas==='1';delete r.dataset.xmas;snowStop();try{actsDeco()}catch(_){}if(mt&&mt.dataset.o)mt.content=mt.dataset.o}}
+/* 제목·부제는 늘 한 줄 — 제목 칸 폭은 오른쪽 동그란 버튼을 뺀 나머지인데, 글씨 크기는 화면 폭에만 맞춰져 있어
+   폰의 글꼴·글자 크기 설정에 따라 조금만 넓어져도 두 줄로 내려가던 문제: 넘치면 넘친 만큼만 글씨를 줄임
+   (부제는 11px보다 작아져야 하면 예전처럼 두 줄) */
+(function(){const fit=(el,min)=>{if(!el||!el.isConnected)return;el.style.fontSize='';el.classList.add('fit1');
+    for(let n=0;n<4;n++){const W=el.clientWidth,S=el.scrollWidth;if(!W||S<=W+0.5)return;
+      const f=parseFloat(getComputedStyle(el).fontSize)*Math.max(W-10,W*.9)/S*(n?0.98:1);   /* 줄일 때는 오른쪽 버튼과 살짝 띄움 */
+      if(f<min){el.classList.remove('fit1');el.style.fontSize='';return}
+      el.style.fontSize=f.toFixed(2)+'px'}};
+  let q=0;const run=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;fit($('brandT'),15);fit($('brandS'),11)})};
+  const go=()=>{const t=$('brandT'),s=$('brandS'),h=document.querySelector('.wrap>.brand');if(!t||!h){setTimeout(go,300);return}
+    const mo=new MutationObserver(run);[t,s].forEach(e=>e&&mo.observe(e,{childList:true,characterData:true,subtree:true}));
+    new MutationObserver(run).observe(document.documentElement,{attributes:true,attributeFilter:['data-xmas','data-prog','lang']});
+    if(window.ResizeObserver)new ResizeObserver(run).observe(h);addEventListener('resize',run);
+    try{document.fonts.ready.then(run);document.fonts.addEventListener('loadingdone',run)}catch(_){}run()};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
 /* 🇺🇸 영어 메뉴 (테스트 · 관리자만): 켜 두면 en.js 를 불러 메뉴·버튼 글자만 영어로 바꿈. 끌 때는 새로 고침 */
 function enApply(){const b=$('enBtn'),on=ls.get('uiEn',false)===true;if(b){b.hidden=false;b.setAttribute('aria-pressed',on);b.textContent=on?'한':'EN';b.title=on?'한국어 메뉴로':'English menus'}
   if(on&&!window.__enL){window.__enL=1;const sc=document.createElement('script'),v=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';sc.src='en.js?v='+(v.split('v=')[1]||Date.now());document.head.appendChild(sc)}}
@@ -674,7 +689,7 @@ function patchCardState(w,i){
   const c=$('c'+i);if(!c)return false;
   const dn=doneOf(w.id),hid=hiddenEn.has(i);
   c.classList.toggle('done',!!dn[i]);c.classList.toggle('en-off',hid);   /* 영어를 가리면 영어 줄을 통째로 숨김(회색 네모칸 없음) */
-  {const k=document.querySelector(`#kpBox .kp-s[data-bkcard="${i}"]`);if(k)k.classList.toggle('done',!!dn[i])}   /* 한글 전체 글의 외움 표시도 같이 */
+  {const k=document.querySelector(`#kpBox .kpsg-s[data-bkcard="${i}"]`);if(k)k.classList.toggle('kpsg-done',!!dn[i])}   /* 한글 전체 글의 외움 표시도 같이 */
   const en=c.querySelector('.en');if(en)en.innerHTML=wordsHtml(w.sentences[i].en,i);
   const tl=c.querySelector('.ttl'),T=ttlOf(w,i);if(tl&&T)tl.outerHTML=ttlHtml(T,i);
   const hb=c.querySelector('.hideen');if(hb){hb.setAttribute('aria-pressed',hid);hb.textContent=hid?'영어 보기':'영어 가리기'}
@@ -764,42 +779,57 @@ function writeHtml(w,i){
   return `<div class="wr"><button type="button" class="wr-x" data-i="${i}" aria-label="쓰기 닫기" title="닫기">✕</button>
     ${false&&!r?`<div class="wr-ko dict"><span>🎧</span>▶ 듣기·천천히로 몇 번이든 듣고, <b>들리는 대로</b> 받아쓰세요. 모르는 곳은 비워도 돼요.</div>`:`<div class="wr-ko"><span>한글</span>${(T=>T&&T.ko?`<b class="ttl-k">${esc(T.ko)}</b> · `:'')(ttlOf(w,i))}${esc(w.sentences[i].ko||'(해석 없음)')}</div>`}
     <div class="wr-ko wr-en"${hiddenEn.has(i)?' hidden':''}><span>영어</span>${(T=>T&&T.en?`<b>${esc(T.en)}</b> · `:'')(ttlOf(w,i))}${esc(w.sentences[i].en||'')}</div>
-    <textarea id="wr-${i}" data-i="${i}" rows="2" placeholder="${false?'들리는 대로 영어로 받아쓰기':'뜻을 떠올리며 영어 문장을 써 보세요 (키보드 마이크로 말해도 됩니다)'}" autocapitalize="sentences" spellcheck="false">${esc(writeDraft[key]||'')}</textarea>
+    <textarea id="wr-${i}" data-i="${i}" rows="2" placeholder="${false?'들리는 대로 영어로 받아쓰기':'영어로 써 보세요'}" autocapitalize="sentences" spellcheck="false">${esc(writeDraft[key]||'')}</textarea>
     ${r?`<div class="wr-res${r.perfect?' perfect':r.almost?' almost':''}"><div class="wr-score"><b>${r.perfect?'완벽해요! 🎉':r.almost?'거의 완벽! 단어는 모두 맞았어요 👍':`정확도 ${r.score}%`}</b>${r.perfect?'✓ 외움으로 표시했어요':r.almost?`<span class="al-note">쉼표 ${r.cmiss?r.cmiss+'곳 빠짐':''}${r.cmiss&&r.cbad?', ':''}${r.cbad?r.cbad+'곳 더 씀(빨간 줄 쉼표는 빼야 해요)':''} — 표시된 자리만 고치면 완벽이에요</span>`:[r.spell?`철자 틀림 ${r.spell}`:'',r.sub?`다른 단어 ${r.sub}`:'',r.miss?`빠진 단어 ${r.miss}`:'',r.bad?`더 쓴 단어 ${r.bad}`:'',r.cmiss?`쉼표 빠짐 ${r.cmiss}`:'',r.cbad?`쉼표 더 씀 ${r.cbad}`:''].filter(Boolean).map(x=>' · '+x).join('')}</div>
       ${diffHtml(r)}
 </div>`:''}
   </div>`;
 }
 document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('textarea,.qa-form input'))document.body.classList.add('typing');const c=e.target.closest&&e.target.closest('li.card,details.tool');if(c&&c.id)window.__lastCard={id:c.id,at:Date.now()}});
-/* 쓰기 칸을 누르면 휴대폰이 너무 많이 올려서 다음 문장까지 보이는 문제: 키보드가 다 올라온 뒤
-   쓰기 칸 아래 끝이 키보드 바로 위에 오도록 덜 올라간 만큼만 되돌림 (칸 윗부분이 가려지지 않는 범위 안에서) */
-(function(){const vv=window.visualViewport;if(!vv)return;let el=null,tmr=null,until=0;
+/* 손가락(또는 마우스 휠)으로 화면을 움직인 시각 — 앱이 화면을 맞추거나 붙잡는 동작은 그 뒤로 멈춤 (사람이 움직이는 것과 다투지 않게) */
+window.__handsAt=0;['touchmove','wheel'].forEach(ev=>addEventListener(ev,()=>{window.__handsAt=Date.now()},{passive:true,capture:true}));
+/* 재생 중 '따라가기'는 손가락으로 화면을 움직인 뒤 5초 동안 쉼 — 위로 올려 다시 읽는 중에 화면을 끌고 가지 않게 */
+function handsRecent(ms){return Date.now()-(window.__handsAt||0)<(ms||5000)}
+/* 쓰기 칸을 누를 때 화면 맞춤 — '가려질 때만, 가려진 만큼만'
+   · 칸(과 바로 아래 채점 버튼 줄)이 키보드에 가려질 때만 가려진 만큼 올림
+   · 휴대폰이 너무 많이 올려 칸이 화면 위쪽으로 가 버렸을 때만, 처음 누른 자리(또는 키보드 바로 위)로 되돌림
+   · 칸이 이미 잘 보이면 움직이지 않음 — 예전엔 칸을 늘 키보드 바로 위로 끌어내려, 아이패드에서 위쪽 빈칸을 누르면 화면이 크게 들썩였음
+   · 애플 펜슬로 누르면(화면 키보드 없음) 움직이지 않음 · 손가락으로 화면을 움직이면 그때부터 손대지 않음
+   · 문장 카드 페이지·교재 창 안의 칸은 따로 맞추므로 여기서는 건드리지 않음 */
+(function(){const vv=window.visualViewport;if(!vv)return;let el=null,orig=null,at=0,lastH=0,tmr=null;
   /* 키보드가 없을 때의 화면 높이(H0)를 기억: 삼성 인터넷은 키보드가 올라오면 화면 높이 자체가 줄어들어서, 줄어든 높이와 비교하면 키보드를 못 알아챔 */
   let H0=window.innerHeight,ow=window.innerWidth;
   const typingNow=()=>{const a=document.activeElement;return !!(a&&a.tagName==='TEXTAREA'&&!a.classList.contains('qa-in'))};
   window.addEventListener('resize',()=>{if(window.innerWidth!==ow){ow=window.innerWidth;H0=window.innerHeight;return}if(!typingNow())H0=Math.max(window.innerHeight,vv.height)});
   const kbOpen=()=>vv.height<H0*0.85;
   const rkey=()=>'kbVis:'+Math.round(window.innerWidth/50);   // 접은 화면·펼친 화면·가로 화면마다 따로 기억
-  function fit(){if(!el||document.activeElement!==el||!kbOpen()||(typeof penNow==='function'&&penNow()))return;
+  const pen=()=>typeof penNow==='function'&&penNow();
+  const mine=t=>!!(t&&t.matches&&t.matches('textarea:not(.qa-in)')&&!t.closest('.kpg-on,.bk-sheet'));
+  const span=t=>{const w=t.closest('.wr'),bt=(w&&w.querySelector('.wr-btns'))||t;return{top:t.getBoundingClientRect().top,bot:bt.getBoundingClientRect().bottom}};   // 쓰기 칸 + 바로 아래 채점 버튼 줄
+  /* 움직일 거리(+면 화면을 올림): 가려지면 가려진 만큼(칸 윗부분이 위로 잘리지 않는 범위), 너무 올라가 있으면 되돌림, 그 밖엔 0 */
+  const need=(t,kbTop,topMin)=>{const s=span(t),line=kbTop-12;
+    if(s.bot>line+2)return Math.max(0,Math.min(s.bot-line,s.top-topMin));
+    const want=Math.min(orig!=null?orig:line,line);return s.bot<want-80?s.bot-want:0};
+  const hands=()=>(window.__handsAt||0)>at;
+  let rzAt=0;
+  function fit(){if(!el||document.activeElement!==el||!mine(el)||hands()||pen()||!kbOpen())return;
     ls.set(rkey(),Math.round((vv.offsetTop+vv.height)/H0*1000)/1000);
-    /* 쓰기 칸 바로 아래 채점 버튼 줄까지 키보드 위에 보이게 (단, 쓰기 칸 윗부분은 가리지 않는 범위에서) */
-    const bt=(el.closest('.wr')&&el.closest('.wr').querySelector('.wr-btns'))||el,rt=el.getBoundingClientRect(),r=bt.getBoundingClientRect(),gap=vv.offsetTop+vv.height-12-r.bottom;
-    if(gap>8)window.scrollBy(0,-gap);else if(gap<-4){const d=Math.min(-gap,rt.top-(vv.offsetTop+8));if(d>4)window.scrollBy(0,d)}}
-  const kick=()=>{if(Date.now()>until)return;clearTimeout(tmr);tmr=setTimeout(fit,140)};
-  /* 키보드 높이는 늦게(추천 단어 줄·도구 줄이 붙으며) 한 번 더 바뀜 → 쓰는 동안 화면 '크기'가 바뀔 때마다 다시 맞춤 (손가락으로 스크롤한 건 건드리지 않음) */
-  let lastH=0;const onResize=()=>{if(document.activeElement!==el){kick();return}if(Math.abs(vv.height-lastH)<4)return;lastH=vv.height;clearTimeout(tmr);tmr=setTimeout(fit,160)};
-  vv.addEventListener('resize',onResize);window.addEventListener('resize',onResize);vv.addEventListener('scroll',kick);
-  document.addEventListener('focusin',e=>{const t=e.target;if(!(t&&t.matches&&t.matches('textarea:not(.qa-in)')))return;el=t;lastH=vv.height;until=Date.now()+3000;kick();[400,800,1300,2000,2800].forEach(ms=>setTimeout(fit,ms))});
-  /* 처음 누를 때 한 번에: 키보드가 올라오기 전에, 이 화면에서 실제로 잰 키보드 높이를 기준으로 쓰기 칸 아래 끝이 키보드 바로 위에 오게 미리 맞춰 둠.
-     아직 잰 적이 없으면 미리 움직이지 않고(엉뚱하게 올라가는 것 방지) 키보드가 올라온 뒤 한 번만 맞춤 */
+    const d=need(el,vv.offsetTop+vv.height,vv.offsetTop+8);
+    /* 되돌리기(내림)는 키보드 높이가 다 자리 잡은 뒤 한 번에 — 도중에 내렸다가 추천 단어 줄이 붙어 다시 올리는 들썩임 방지 */
+    if(d<-4){const q=Date.now()-rzAt;if(q<450){clearTimeout(tmr);tmr=setTimeout(fit,460-q);return}}
+    if(Math.abs(d)>4)window.scrollBy(0,d)}
+  /* 키보드 높이는 늦게(추천 단어 줄·도구 줄이 붙으며) 한 번 더 바뀜 → 화면 '크기'가 바뀔 때마다 다시 확인 (손가락 스크롤에는 반응하지 않음) */
+  const onResize=()=>{rzAt=Date.now();if(!el||document.activeElement!==el||Math.abs(vv.height-lastH)<4)return;lastH=vv.height;clearTimeout(tmr);tmr=setTimeout(fit,160)};
+  vv.addEventListener('resize',onResize);window.addEventListener('resize',onResize);
   let pd=null,pu=0;document.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY}},true);
   document.addEventListener('pointerup',e=>{pu=pd&&Math.abs(e.clientX-pd.x)<=10&&Math.abs(e.clientY-pd.y)<=10?Date.now():0},true);
-  /* 손가락으로 눌러 쓰기 칸에 들어온 순간(키보드가 올라오기 전)에 미리 맞춤 — 누르는 도중에 움직이면 다른 곳이 눌리므로 들어온 뒤에 함 */
-  document.addEventListener('focusin',e=>{const t=e.target;if(!(t&&t.matches&&t.matches('textarea:not(.qa-in)')))return;
-    if(!pu||Date.now()-pu>700||!(matchMedia('(pointer:coarse)').matches)||kbOpen())return;pu=0;
+  document.addEventListener('focusin',e=>{const t=e.target;if(!mine(t))return;
+    el=t;at=Date.now();lastH=vv.height;orig=span(t).bot;   /* 누른 자리 기억 — 이보다 아래로는 끌어내리지 않음 */
+    [400,800,1300,2000,2800].forEach(ms=>setTimeout(fit,ms));
+    /* 손가락으로 누른 순간(키보드가 올라오기 전): 이 화면에서 잰 키보드 높이로 보아 칸이 가려질 때만 미리 그만큼 올려 둠 → 한 번에 맞춤 */
+    if(!pu||Date.now()-pu>700||!matchMedia('(pointer:coarse)').matches||kbOpen()||pen())return;pu=0;
     const ratio=+ls.get(rkey(),0);if(!(ratio>0.2&&ratio<0.85))return;
-    const bt=(t.closest('.wr')&&t.closest('.wr').querySelector('.wr-btns'))||t,rt=t.getBoundingClientRect(),r=bt.getBoundingClientRect(),d=Math.min(r.bottom-(H0*ratio-12),rt.top-8);
-    if(Math.abs(d)>8)window.scrollBy(0,d)},true);
+    const d=need(t,H0*ratio,8);if(d>8)window.scrollBy(0,d)},true);
 })();
 /* 쓰는 중(키보드가 올라온 상태)에 같은 카드의 듣기·천천히·영어 보기·다시 쓰기·외움을 눌러도 키보드가 내려가지 않게
    → 키보드가 내려가며 화면 크기가 바뀌어 화면이 움직이던 문제 방지 (접기·채점은 원래대로 키보드를 내림) */
@@ -869,7 +899,8 @@ function render(){
   if(!loaded){if(window.__snap)return;main.innerHTML=`<div class="empty-state"><b>주차 목록을 불러오는 중</b>잠시만 기다려 주세요.</div>`;return}
   if(dbFailed){main.innerHTML=`<div class="empty-state"><b>저장된 주차를 불러올 수 없습니다</b>잠시 후 다시 열어 주세요. 계속 안 되면 관리자에게 알려 주세요.</div>`;return}
   if(wbView){main.innerHTML=`<section class="wbpage"><h2>⭐ 내 단어장</h2><p class="meta">모든 주차에서 ☆로 담은 단어·숙어를 한곳에 모았어요. 최근에 담은 것부터 보여요.</p><div id="hlBody">${hlHtml()}</div><div id="wbBody">${wbHtml()}</div></section>`;return}
-  const w=weeks.find(x=>x.id===curId);if(w){bkLoad(w.id);main.classList.toggle('bk-on',!!BOOK[w.id]&&bkOpen)}else main.classList.remove('bk-on');
+  const w=weeks.find(x=>x.id===curId);if(w){bkLoad(w.id);main.classList.toggle('bk-on',!!BOOK[w.id]&&bkOpen&&!kpgOn())}else main.classList.remove('bk-on');
+  {const on=!!w&&kpgOn();main.classList.toggle('kpg-on',on);document.documentElement.classList.toggle('kpg',on)}   /* 문장 카드 페이지 */
   if(!w){main.innerHTML=`<div class="empty-state"><b>아직 등록된 주차가 없습니다</b>위의 '+ 새 주차'를 눌러 지문을 붙여 넣으면 월~금 분량이 자동으로 나뉩니다.</div>`;return}
   const days=plan(w), start=startOf(w), sat=studyOf(w), prev=prevStudyOf(w), tv=todayView(w), pace=paceOf(w), per=perDay(w);
   view='all';
@@ -923,7 +954,7 @@ function render(){
            <div class="todo-steps">${tv==='sat'?'테스트 잘 보세요!':'내일 분량을 미리 보거나 📝 모의 테스트로 전체를 점검해 보세요.'}</div></div>`;
     }
   }
-  main.innerHTML=`
+  main.innerHTML=`${kpgOn()?kpgBarHtml(w):''}
    <header class="head">
      <div class="eyebrow">${mdw(prev)} 스터디에서 배정 → ${mdw(sat)} 오전 스터디 테스트</div>
      <h1${String(w.title||'').length>34?' class="long"':''}>${esc(w.title)}</h1>
@@ -936,10 +967,10 @@ function render(){
    </header>
    ${bookPaneHtml(w)}
 ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은 이 기기에 저장되고, 새 주차 추가는 Claude에 로그인한 멤버가 할 수 있습니다.</p>`:''}
-   ${kpHtml(w,done,todaySet)}
-   <ol id="list" class="kp-list">
+   <p class="hint press"><span>💡 ▶ 듣기·연속 듣기를 <b>1초 누르면</b> 계속 반복합니다</span><button class="alllink" id="hideAll">${idx.every(j=>hiddenEn.has(j))?"영어 모두 보기":"영어 모두 가리기"}</button></p>
+   <ol id="list">
     ${listIdx.map(i=>{if(i==='__H')return `<li class="revhead"><b>📖 오늘 ${idx.length}문장${nRev?` · 🔁 어제 복습 ${nRev}`:''}${nSkip?` · ✓ 이미 외움 ${nSkip}`:''}</b><span>번호 순서대로 이어서 보여 줘요.${nRev?' 어제 복습 문장은 영어를 가려 두었어요.':''}${behind?` 앞에서 아직 못 외운 ${behind}문장도 오늘 분량에 넣었어요.`:''}</span></li>`;if(i==='__R')return `<li class="revhead"><b>🔁 어제 복습 · ${rev.length}문장</b><span>영어를 가려 두었어요. 한글만 보고 말해 본 뒤 '영어 보기'로 확인하세요.</span></li>`;if(i==='__S')return '';if(i==='__T'){const behind=idx.filter(j=>j<prevMax).length;return `<li class="revhead today"><b>📖 오늘 문장 · ${idx.length}문장</b>${behind?`<span>앞에서 아직 못 외운 ${behind}문장을 먼저 넣었어요.</span>`:''}</li>`+skipHtml};const s=w.sentences[i];const v=s.vocab||[];return `
-     <li class="card${done[i]?' done':''}${hiddenEn.has(i)?' en-off':''}" id="c${i}">
+     <li class="card${done[i]?' done':''}${hiddenEn.has(i)?' en-off':''}${kpgOn()&&kpgCard===i?' kpg-cur':''}" id="c${i}">
        <span class="num" data-ri="${i}">${numLabel(w,i)}${todaySet.has(i)?`<i class="tdot${done[i]?' got':''}" title="${done[i]?'오늘 외울 문장 · 외움 완료':'오늘 외울 문장'}"></i>`:''}</span>
        ${(view&&view[0]==='d'&&listIdx[0]==='__H')?(r=>r==='rev'?'<span class="ctag rev">🔁 어제 복습</span>':r==='skip'?'<span class="ctag skip">✓ 이미 외움</span>':'<span class="ctag today">📖 오늘</span>')(roleOf(i)):''}${(T=>T?`<div class="enw">${ttlHtml(T,i)}<div class="en" data-i="${i}">${wordsHtml(s.en,i)}</div></div>`:`<div class="en" data-i="${i}">${wordsHtml(s.en,i)}</div>`)(ttlOf(w,i))}
        <div class="ko${s.ko?'':' empty'}">${(T=>T&&T.ko?`<b class="ttl-k">${esc(T.ko)}</b> · `:'')(ttlOf(w,i))}${s.ko?esc(s.ko):'해석 없음'}</div>
@@ -972,23 +1003,36 @@ ${readOnly?`<p class="ro">로그인 없이 보는 중입니다. 암기 기록은
      <span id="regenConfirm" class="confirm" hidden>모두의 해석·단어 설명이 새로 바뀝니다. 계속할까요? <button id="regenYes" class="danger">다시 만들기</button> <button id="regenNo">취소</button></span>
      <button id="delAsk">이 주차 삭제</button>
      <span id="delConfirm" class="confirm" hidden>이 주차를 모두의 학습장에서 지웁니다. <button id="delYes" class="danger">삭제 확인</button> <button id="delNo">취소</button></span>
-   </div></details>`:''}
-   ${bkOpen?'':bkCardSheetHtml(w)}`;
+   </div></details>`:''}`;
 }
 /* 한글 보고 영어로 말하기: 교재 한글 면처럼 해석을 이어진 글로 보여 주고, 문장을 누르면 그 문장 카드가 아래에서 올라옴 (문장이 많아도 화면이 길어지지 않게)
    카드는 목록에 숨겨 두고 창 안으로 옮겨 쓰므로 듣기·말하기·써보기·영어 보기·단어가 카드와 똑같이 동작 */
+/* 문장 카드 페이지: 한글 전체 글에서 문장을 누르면 창이 아니라 그 문장 카드만 있는 한 장짜리 화면으로 바뀜
+   (창은 키보드가 올라오면 좁아져 위가 가려졌음 — 페이지는 화면 전체를 쓰고, 쓰기·키보드는 예전 카드 목록과 똑같이 동작)
+   위 고정 줄: ‹ 전체 글 · 문장 n / 전체 · 이전 ‹ › 다음. 휴대폰 '뒤로'도 전체 글로 돌아감 */
+let kpgCard=null,kpgW=null,kpgY=0,kpgLast=null,kpgFresh=0;   /* kpgLast: 전체 글로 돌아왔을 때 방금 본 문장을 살짝 표시 */
+const kpgOn=()=>kpgCard!=null&&kpgW===curId;   /* 앱 화면·교재 화면 모두 */
+function kpgBarHtml(w){const ids=bkSentIdx(w),n=ids.indexOf(kpgCard),p=ids[n-1],q=ids[n+1];
+  return `<div class="kpg-bar" id="kpgBar"><button type="button" class="kpg-back" data-kpgx="1" aria-label="${bkOpen?'교재로':'전체 글로'}">${bkOpen?'‹ 교재':'‹ 전체 글'}</button>
+    <div class="kpg-t"><b>문장 ${n+1}</b> <small>/ ${ids.length}</small></div>
+    <button type="button" class="kpg-nav" ${p==null?'disabled':`data-kpg="${p}"`} aria-label="이전 문장">‹</button><button type="button" class="kpg-nav" ${q==null?'disabled':`data-kpg="${q}"`} aria-label="다음 문장">›</button></div>`}
+function kpgOpen(i,fromList){try{stop()}catch(_){}kpgFresh=1;if(fromList){kpgY=window.scrollY;try{history.pushState({kpg:1},'')}catch(_){}}
+  if(kpgCard!=null)bkVocClose(kpgCard);kpgCard=i;kpgW=curId;bkVocClose(i);render();window.scrollTo(0,0)}
+function kpgExit(viaBtn){if(kpgCard==null)return;try{stop()}catch(_){}const i=kpgCard;bkVocClose(i);kpgCard=null;kpgLast=i;render();const y=kpgY;window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y));
+  if(viaBtn){try{if(history.state&&history.state.kpg)history.back()}catch(_){}}}
+addEventListener('popstate',()=>{if(kpgCard!=null)kpgExit(false)});
 function kpHtml(w,done,todaySet){const first=w.sentences.findIndex(x=>!x.isTitle),T=first>=0?ttlOf(w,first):null;
-  const sp=i=>{const s=w.sentences[i];return `<span class="kp-s${done[i]?' done':''}${todaySet.has(i)?' today':''}${bkCard===i?' on':''}" role="button" tabindex="0" data-bkcard="${i}"><sup class="kp-n">${numLabel(w,i)}</sup>${s.ko?esc(s.ko):'<i class="kp-none">해석 준비 중</i>'}</span>`};
-  return `<section class="kp" id="kpBox"><div class="kp-h"><b>한글 보고 영어로 말하기</b><span>문장을 누르면 카드가 떠요</span></div>
-    ${T&&T.ko?`<h3 class="kp-ttl" role="button" tabindex="0" data-bkcard="${first}">${esc(T.ko)}</h3>`:''}
-    ${parasOf(w).map(g=>`<p class="kp-p">${g.map(sp).join(' ')}</p>`).join('')}</section>`}
+  const sp=i=>{const s=w.sentences[i];return `<span class="kpsg-s${done[i]?' kpsg-done':''}${todaySet.has(i)?' kpsg-today':''}${(kpgCard!=null?kpgCard:kpgLast)===i?' kpsg-sel':''}" role="button" tabindex="0" data-bkcard="${i}"><sup class="kpsg-n">${numLabel(w,i)}</sup>${s.ko?esc(s.ko):'<i class="kpsg-none">해석 준비 중</i>'}</span>`};
+  return `<section class="kpsg" id="kpBox"><div class="kpsg-h"><b>한글 보고 영어로 말하기</b><span>문장을 누르면 카드가 떠요</span></div>
+    ${T&&T.ko?`<h3 class="kpsg-ttl" role="button" tabindex="0" data-bkcard="${first}">${esc(T.ko)}</h3>`:''}
+    ${parasOf(w).map(g=>`<p class="kpsg-p">${g.map(sp).join(' ')}</p>`).join('')}</section>`}
 /* 화면 붙잡기: 지정한 요소가 화면에서 보이는 위치를 ms 동안 그대로 유지 (키보드가 내려가거나 내용이 바뀌어도) */
 /* 창(문장 카드 창·교재 창) 안의 요소는 뒤 화면을 스크롤해도 움직이지 않으므로 붙잡지 않음 — 예전엔 뒤 화면이 끝까지 밀렸다가 되돌아오며 들썩였음 */
-function holdAnchor(el,ms){if(!el||(el.closest&&el.closest('.bk-sheet')))return null;const y0=el.getBoundingClientRect().top,end=Date.now()+(ms||800);
-  const fix=()=>{if(!el.isConnected)return;const d=el.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy(0,d)};
+function holdAnchor(el,ms){if(!el||(el.closest&&el.closest('.bk-sheet,.kpg-on')))return null;const y0=el.getBoundingClientRect().top,t0=Date.now(),end=t0+(ms||800);
+  const fix=()=>{if(!el.isConnected||(window.__handsAt||0)>t0)return;const d=el.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy(0,d)};
   const vv=window.visualViewport,on=()=>fix();if(vv){vv.addEventListener('resize',on);vv.addEventListener('scroll',on)}window.addEventListener('resize',on);
   const loop=()=>{fix();if(Date.now()<end)requestAnimationFrame(loop);else{if(vv){vv.removeEventListener('resize',on);vv.removeEventListener('scroll',on)}window.removeEventListener('resize',on)}};requestAnimationFrame(loop);return fix}
-function stay(i,fn,after){const id=typeof i==='string'?i:'c'+i;const c=$(id);const top=c?c.getBoundingClientRect().top:null;const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();fn();const fix=()=>{const n=$(id);if(n&&top!=null&&!n.closest('.bk-sheet')){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d)}};fix();requestAnimationFrame(fix);setTimeout(()=>{fix();if(after)after()},350);setTimeout(fix,700)}
+function stay(i,fn,after){const id=typeof i==='string'?i:'c'+i;const c=$(id);const top=c?c.getBoundingClientRect().top:null,t0=Date.now();const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();fn();const fix=()=>{const n=$(id);if(n&&top!=null&&(window.__handsAt||0)<=t0&&!n.closest('.bk-sheet,.kpg-on')){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d)}};fix();requestAnimationFrame(fix);setTimeout(()=>{fix();if(after)after()},350);setTimeout(fix,700)}
 function full(){if(curProg==='gtv'&&!canGtv())ensureProg();renderBrand();renderWeeks();render();if(typeof prefetchDetails==='function')prefetchDetails();
   try{const w=weeks.find(x=>x.id===curId);if(w&&db&&!readOnly&&canWrite&&!rsTried[w.id]&&fragmented(w)){rsTried[w.id]=1;setTimeout(()=>resplitWeek(w),300)}}catch(_){}}
 const missing0=w=>w.sentences.some(x=>!x.ko);
@@ -1006,12 +1050,12 @@ const qzAnsBusy=new Set();
 function qzEnsure(x,key,i){if(!x||x.qzA||!sample||qzAnsBusy.has(key+'#'+i))return;qzAnsBusy.add(key+'#'+i);
   sample.json(`영어 학습 퀴즈의 모범 답을 만든다.\n앞의 설명 주제: ${x.q}\n퀴즈: ${qzText(x.a)}\n퀴즈가 요구하는 뜻을 가장 자연스럽고 흔한 영어 한 문장으로. JSON만: {"answer":"..."}`,{bg:true,limit:40000})
    .then(j=>{const s=String(j&&j.answer||'').trim();if(s){x.qzA=s;try{saveProg()}catch(_){}}}).catch(()=>{}).finally(()=>qzAnsBusy.delete(key+'#'+i))}
-function qzText(a){const m=String(a||'').match(/확인\s*퀴즈\s*[:：]\s*([^\n]+)/);return m?m[1].trim():''}
+function qzText(a){const m=String(a||'').match(/(?:확인\s*퀴즈|Quiz)\s*[:：]\s*([^\n]+)/i);return m?m[1].trim():''}
 /* 첨삭 버튼: 기다리는 중에는 '첨삭 중… N초', 12초가 지나면 다시 누를 수 있게 풀어 둠 (휴대폰 연결이 멈춰도 갇히지 않게) */
 const BUSY_RETRY=12000;
 const busyBtn=(b,label)=>{if(!b)return {dis:'',txt:label};const sec=Math.round((Date.now()-b)/1000);return Date.now()-b<BUSY_RETRY?{dis:' disabled',txt:`첨삭 중… ${sec}초`}:{dis:'',txt:`첨삭 중… ${sec}초 · 다시 누르기`}};
 setInterval(()=>{document.querySelectorAll('[data-busy0]').forEach(el=>{const b=+el.dataset.busy0,r=busyBtn(b,'');el.textContent=r.txt;el.disabled=!!r.dis})},1000);
-function qzHtml(x,key,i){const q=qzText(x.a);if(!q)return '';if(!x.qzA)setTimeout(()=>qzEnsure(x,key,i),0);const z=x.qz,b=(z&&z.ans)?0:qzBusy[key+'#'+i],bb=busyBtn(b,'첨삭 받기');
+function qzHtml(x,key,i,shown){const q=qzText(shown||x.a);if(!q)return '';if(!x.qzA)setTimeout(()=>qzEnsure(x,key,i),0);const z=x.qz,b=(z&&z.ans)?0:qzBusy[key+'#'+i],bb=busyBtn(b,'첨삭 받기');
   return `<div class="qz"><div class="qz-h">✏️ 확인 퀴즈 풀기</div>
     <input class="qz-in" id="qz-${i}" data-qk="${esc(key)}" data-i="${i}" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="여기에 영어로 써 보세요" value="${esc(z&&z.u||'')}">
     <div class="seq-act">${micBtn('qz-'+i)}<button type="button" class="primary qz-go" data-qk="${esc(key)}" data-i="${i}"${bb.dis}${b?` data-busy0="${b}"`:''}>${bb.txt}</button>${z?`<button type="button" class="ghost qz-re" data-qk="${esc(key)}" data-i="${i}">↺ 다시 하기</button>`:''}</div>
@@ -1073,13 +1117,52 @@ JSON만 답한다: {"ok":true,"fixed":"...","better":"...","tip":"...","answer":
 },true);
 const qaKey=k=>{const p=String(k).split('~');return p.length>1?p[0]+'|'+p[1]:curId+'|'+k};
 const qaSplit=k=>{const p=String(k).split('~');return p.length>1?{wid:p[0],k:p[1]}:{wid:curId,k}};
+/* 질문 기록의 언어 — 영어 메뉴에서 받은 답은 영어로 저장됨. 지금 화면 언어와 다르면 그 언어로 옮겨 보여 주고,
+   한 번 옮긴 글은 기록에 함께 저장(x.tr)해서 다음부터는 바로 보임 */
+function qaLang(x){if(x.lang)return x.lang;const a=String(x.a||''),h=(a.match(/[가-힣]/g)||[]).length,l=(a.match(/[A-Za-z]/g)||[]).length;return h<l*0.05?'en':'ko'}
+const qaTrBusy={},qaTrErr={};
+function qaShown(x,key,i){const want=uiEnOn()?'en':'ko';if(qaLang(x)===want)return{a:x.a,note:''};
+  const t=x.tr&&x.tr[want];if(t)return{a:t,note:''};const id=key+'#'+i+'>'+want,ko=want==='ko';
+  if(qaTrErr[id])return{a:x.a,note:`<p class="load qa-trn">${ko?'한국어로 바꾸지 못했어요.':'Could not translate it.'} <button type="button" class="vmore qa-trre" data-qk="${esc(key)}" data-i="${i}">${ko?'다시 바꾸기':'Try again'}</button></p>`};
+  if(!qaTrBusy[id]&&sample&&!readOnly)setTimeout(()=>qaTrans(x,key,i,want),0);
+  return{a:x.a,note:`<p class="load qa-trn">${ko?'한국어로 바꾸는 중…':'Translating into English…'} <span class="det-t" data-t0="${qaTrBusy[id]||Date.now()}">0초</span></p>`}}
+function qaBody(x,key,i){const s=qaShown(x,key,i);return `<div class="qa-body" data-qb="${esc(key+'#'+i)}"><div class="qa-a">${esc(s.a)}</div>${s.note}${qzHtml(x,key,i,s.a)}</div>`}
+function qaTrans(x,key,i,want){const id=key+'#'+i+'>'+want;if(qaTrBusy[id]||!sample)return;qaTrBusy[id]=Date.now();delete qaTrErr[id];
+  const prompt=want==='ko'?`아래는 한국 성인 영어 학습자의 질문에 영어로 쓴 답이다. 같은 내용을 한국어 설명으로 자연스럽게 옮긴다.
+규칙:
+- 설명 문장은 한국어로 쓴다. 영어 단어·표현·예문은 영어 그대로 둔다.
+- 영어 예문 줄에는 바로 뒤에 괄호로 한국어 해석을 붙인다. 예: It is important for all three of us to cross the finish line together. (우리 셋이 함께 결승선을 통과하는 것이 중요하다.)
+- 'Quiz:'로 시작하는 줄은 '확인 퀴즈: '로 시작하는 한국어 문장으로 바꾼다.
+- 줄 나눔과 순서는 원문 그대로. 옮긴 답만 쓰고 다른 말은 붙이지 않는다.
+
+[질문] ${x.q}
+[영어 답]
+${x.a}`:`Below is a Korean explanation answering an adult English learner's question. Rewrite the same content in clear, simple English (CEFR B1), like a learner's English-English dictionary.
+Rules:
+- Keep English words, phrases and example sentences as they are. Drop the Korean translations in brackets.
+- If a line starts with '확인 퀴즈:', start it with 'Quiz: ' and write the quiz in English.
+- Keep the same line breaks and order. Output only the rewritten answer, nothing else.
+
+[Question] ${x.q}
+[Korean answer]
+${x.a}`;
+  sample(prompt,{cache:false,limit:90000})   /* 기록을 펼친 사람이 기다리는 일이라 바로 (뒤로 미루지 않음) */
+   .then(r=>{const s=qzSplit(String(r&&r.text||'').trim()).a;if(s.length<20)throw 0;x.tr=Object.assign({},x.tr||{},{[want]:s});try{saveProg()}catch(_){}})
+   .catch(()=>{qaTrErr[id]=1})
+   .finally(()=>{delete qaTrBusy[id];qaTrPatch(key,i)})}
+/* 옮긴 글이 오면 그 기록의 답 부분만 바꿔 끼움 — 그 안에서 쓰는 중이면 다 쓴 뒤에 */
+function qaTrPatch(key,i){document.querySelectorAll('.qa-body').forEach(el=>{if(el.dataset.qb!==key+'#'+i)return;
+  if(el.contains(document.activeElement)){el.addEventListener('focusout',()=>setTimeout(()=>qaTrPatch(key,i),60),{once:true});return}
+  const x=((prog.qa&&prog.qa[key])||[])[i];if(x)el.outerHTML=qaBody(x,key,i)})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.qa-trre');if(!b)return;e.preventDefault();e.stopPropagation();   /* vmore 모양을 빌려 써서, 단어 '자세히' 버튼 처리로 넘어가지 않게 */
+  const key=b.dataset.qk,i=+b.dataset.i;Object.keys(qaTrErr).forEach(id=>{if(id.startsWith(key+'#'+i+'>'))delete qaTrErr[id]});qaTrPatch(key,i)},true);
 function qaHtml(k,title,ph){
   const key=qaKey(k), all=(prog.qa&&prog.qa[key])||[], live=qaLive[key];
   /* 질문 기록은 접어 두고, 방금 받은 답만 펼쳐 보여 줌 (기록이 계속 늘어나 화면이 길어지는 것 방지) */
   const just=qaJust[key]&&all.length?[all[all.length-1]]:[], old=just.length?all.slice(0,-1):all;
   /* 질문 하나하나 펼치기·접기·삭제 (방금 받은 답은 펼친 채로) */
   const one=x=>{const i=all.indexOf(x),ik=key+'#'+i,isJ=just.includes(x),o=ik in qaItem?qaItem[ik]:isJ;
-    return `<div class="qa-item"><div class="qa-q"><span>Q. ${esc(x.q)}</span><button type="button" class="vmore qa-it" data-qk="${esc(key)}" data-i="${i}" data-o="${o?1:0}">${o?'접기 ▴':'펼치기 ▾'}</button><button type="button" class="qa-del" data-qk="${esc(key)}" data-i="${i}" aria-label="이 질문 삭제">삭제</button></div>${o?`<div class="qa-a">${esc(x.a)}</div>${qzHtml(x,key,i)}`:''}</div>`};
+    return `<div class="qa-item"><div class="qa-q"><span>Q. ${esc(x.q)}</span><button type="button" class="vmore qa-it" data-qk="${esc(key)}" data-i="${i}" data-o="${o?1:0}">${o?'접기 ▴':'펼치기 ▾'}</button><button type="button" class="qa-del" data-qk="${esc(key)}" data-i="${i}" aria-label="이 질문 삭제">삭제</button></div>${o?qaBody(x,key,i):''}</div>`};
   const op=qaOpen.has(key);
   const tg=old.length?`<button type="button" class="vmore qa-tg" data-qk="${esc(key)}">${op?'기록 접기 ▴':`${just.length?'이전 ':''}질문 기록 ${old.length} ▾`}</button>`:'';
   const items=(old.length&&op?`<div class="qa-old">${old.map(one).join('')}</div>`:'')+just.map(one).join('')
@@ -1150,7 +1233,7 @@ Measure out two cups of flour. (밀가루 두 컵을 계량해 덜어 두세요.
       qaLive[key].a='';qaLive[key].t0=Date.now();{const el=$('qaLive-'+k);if(el)el.innerHTML=`한 번 더 물어보는 중… <span class="det-t" data-t0="${Date.now()}">0초</span>`}
       ({text}=await sample(prompt,{cache:false,onText,limit:45000}))}
     if((!/[A-Za-z]{3,}/.test(text)||text.length<60)&&Date.now()-t0<25000){const r2=await sample(prompt+'\n\n[주의] 직전 답에 영어 예문이 없거나 너무 짧았다. 규칙대로 다시 답한다.',{cache:false,onText,limit:30000}).catch(()=>null);if(r2&&r2.text)text=r2.text}
-    const sp=qzSplit(text);prog.qa=prog.qa||{};const arr=(prog.qa[key]||[]).concat([sp.ans?{q,a:sp.a,qzA:sp.ans}:{q,a:sp.a}]).slice(-8);prog.qa[key]=arr;qaJust[key]=1;saveProg();
+    const sp=qzSplit(text);prog.qa=prog.qa||{};const arr=(prog.qa[key]||[]).concat([sp.ans?{q,a:sp.a,qzA:sp.ans,lang:qaLang({a:sp.a})}:{q,a:sp.a,lang:qaLang({a:sp.a})}]).slice(-8);prog.qa[key]=arr;qaJust[key]=1;saveProg();
   }catch(err){
     const msg=err&&err.code==='not_granted'?'AI 키가 설정되지 않아 답할 수 없습니다. 관리자에게 알려 주세요.':err&&err.code==='rate_limited'?'요청이 많습니다. 1분 뒤 다시 질문해 주세요.':err&&err.code==='network'?'답이 늦어 멈췄어요. [질문]을 다시 눌러 주세요. (질문은 그대로 남겨 뒀어요)':'답을 만들지 못했습니다. 다시 질문해 주세요. ('+String(err&&err.message||'').slice(0,60)+')';
     qaDraft[key]=q;detErr['qa'+key]=msg;
@@ -1179,7 +1262,7 @@ ${prev.length?'[이전 대화]\n'+prev.map(x=>'Q: '+x.q+'\nA: '+x.a).join('\n'):
   try{
     const onText=({text})=>{qaLive[key].a=text;const el=$('qaLive-'+k);if(el)el.textContent=text};
     const {text}=await sample(prompt,{cache:false,onText,limit:60000});
-    delete qaLive[key];prog.qa=prog.qa||{};prog.qa[key]=((prog.qa[key]||[]).concat([{q,a:text}])).slice(-20);qaJust[key]=1;saveProg();
+    delete qaLive[key];prog.qa=prog.qa||{};prog.qa[key]=((prog.qa[key]||[]).concat([{q,a:text,lang:qaLang({a:text})}])).slice(-20);qaJust[key]=1;saveProg();
   }catch(err){
     qaDraft[key]=q;detErr['qa'+key]=err&&err.code==='rate_limited'?'요청이 많습니다. 1분 뒤 다시 질문해 주세요.':err&&err.code==='network'?'답이 늦어 멈췄어요. [질문]을 다시 눌러 주세요.':'답을 만들지 못했습니다. 다시 질문해 주세요.';
   }
@@ -1453,8 +1536,8 @@ function dlgMark(n,mode,noScroll){document.querySelectorAll('.dlg-l').forEach(li
   if(st){st.classList.toggle('live',n>=0);const k=x?(x.who==='a'?D.a:D.b):'';st.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('mytn',mode==='mine'&&b.dataset.role===k));
     const showEn=mode==='reveal'||(dlgStep===1?dlgShowEn:dlgStep===3?k!==dlgRole:true);
     if(sub)sub.innerHTML=x?(mode==='mine'?`<span class="s-ko">🎤 ${esc(x.ko)}</span><span class="s-ko">영어로 말해 보세요</span>`:`<span class="s-en">${showEn?esc(x.en):'🔊 …'}</span><span class="s-ko">${esc(x.ko)}</span>`):`<span class="s-ko">${dlgStep===1?'▶ 대화 듣기를 누르면 두 사람이 이야기를 시작해요':'…'}</span>`;
-    if(n>=0&&!noScroll){const r=st.getBoundingClientRect();if(r.top<50||r.top>innerHeight*.4)scrollBy({top:r.top-60,behavior:'smooth'})}return}
-  const li=document.querySelector(`.dlg-l[data-n="${n}"]`);if(li){const r=li.getBoundingClientRect(),dk=document.querySelector('.dock'),bot=dk?dk.getBoundingClientRect().top:innerHeight;if(r.bottom>bot-10||r.top<60)scrollBy({top:r.top-(bot/2),behavior:'smooth'})}}
+    if(n>=0&&!noScroll&&!handsRecent()){const r=st.getBoundingClientRect();if(r.top<50||r.top>innerHeight*.4)scrollBy({top:r.top-60,behavior:'smooth'})}return}
+  const li=document.querySelector(`.dlg-l[data-n="${n}"]`);if(li&&!noScroll&&!handsRecent()){const r=li.getBoundingClientRect(),dk=document.querySelector('.dock'),bot=dk?dk.getBoundingClientRect().top:innerHeight;if(r.bottom>bot-10||r.top<60)scrollBy({top:r.top-(bot/2),behavior:'smooth'})}}
 async function dlgRun(w){const my={};dlgPlay=my;dlgPatch();const rate=+$('rate').value||1;
   try{for(let n=0;n<w.dlg.lines.length;n++){if(dlgPlay!==my)return;const x=w.dlg.lines[n],k=x.who==='a'?w.dlg.a:w.dlg.b;
     dlgMark(n);
@@ -2082,9 +2165,9 @@ async function speak(text,rate,url){
   await ttsSpeak(text,rate);
 }
 const wait=s=>new Promise(r=>setTimeout(r,s*1000));
-function hl(i,noScroll){document.querySelectorAll('.card').forEach(c=>c.classList.remove('playing'));if(i!=null){const c=$('c'+i);if(c){c.classList.add('playing');const r=c.getBoundingClientRect();if(!noScroll&&(r.top<70||r.bottom>innerHeight-110))c.scrollIntoView({block:'center',behavior:'smooth'})}};kpHl(i,noScroll)}
-function kpHl(i,noScroll){document.querySelectorAll('.kp-s.play').forEach(x=>x.classList.remove('play'));if(i==null)return;const k=document.querySelector(`#kpBox .kp-s[data-bkcard="${i}"]`);if(!k)return;k.classList.add('play');
-  if(noScroll||bkCard!=null||document.querySelector('.bk-sheet'))return;const r=k.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;if(r.top<70||r.bottom>H*.8)window.scrollTo({top:window.scrollY+r.top-H*.32,behavior:'smooth'})}
+function hl(i,noScroll){document.querySelectorAll('.card').forEach(c=>c.classList.remove('playing'));if(i!=null){const c=$('c'+i);if(c){c.classList.add('playing');const r=c.getBoundingClientRect();if(!noScroll&&!handsRecent()&&!document.documentElement.classList.contains('kpg')&&(r.top<70||r.bottom>innerHeight-110))c.scrollIntoView({block:'center',behavior:'smooth'})}};kpHl(i,noScroll)}
+function kpHl(i,noScroll){document.querySelectorAll('.kpsg-s.kpsg-play').forEach(x=>x.classList.remove('kpsg-play'));if(i==null)return;const k=document.querySelector(`#kpBox .kpsg-s[data-bkcard="${i}"]`);if(!k)return;k.classList.add('kpsg-play');
+  if(noScroll||handsRecent()||bkCard!=null||document.querySelector('.bk-sheet'))return;const r=k.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;if(r.top<70||r.bottom>H*.8)window.scrollTo({top:window.scrollY+r.top-H*.32,behavior:'smooth'})}
 /* 듣기 버튼 3초 누르기 → 그 문장 무한 반복 (다시 누르거나 정지하면 멈춤) */
 let loopIdx=null, pressTimer=null, suppressClick=false;
 function setLoopUI(i,on){const b=document.querySelector(`#c${i} .play`);if(!b)return;b.classList.toggle('looping',on);b.textContent=on?'🔁 반복 중 · 탭하면 멈춤':'▶ 듣기'}
@@ -2199,12 +2282,13 @@ const BK_DAYS=[['M','Mon.','Monday'],['T','Tue.','Tuesday'],['W','Wed.','Wednesd
 const bkDayIdx=B=>{const d=String(B.day||'Mon').toLowerCase().slice(0,2);const i=['mo','tu','we','th','fr','sa'].indexOf(d);return i<0?0:i};
 const bkFoot=(n,B,left)=>!n?'':`<footer class="bk-foot ${left?'l':'r'}">${left?`<b>${String(n).padStart(3,'0')}</b><span>입이 트이는 영어</span>`:`<span>${esc(BK_DAYS[bkDayIdx(B)][2])} ${B.lesson}</span><b>${String(n).padStart(3,'0')}</b>`}</footer>`;
 function bkResHtml(key,ans){const r=bkRes[key];if(!r)return '';if(r.busy)return '<div class="bk-res">첨삭 중…</div>';if(r.fb)return `<div class="bk-res fb">${r.fb}</div>`;
-  return `<div class="bk-res ${r.ok?'ok':''}"><b>${r.ok?'🎉 맞았어요':r.score+'점 · 정답과 비교'}</b>${r.ok?'':r.diff}<div class="bk-ans">정답 · <button type="button" class="bk-say" data-bks="${esc(ans)}">${esc(ans)} 🔊</button></div></div>`}
+  return `<div class="bk-res ${r.ok?'ok':''}"><b>${r.ok?'🎉 맞았어요':r.score+'점'}</b><div class="bk-ans">정답 · <button type="button" class="bk-say" data-bks="${esc(ans)}">${esc(ans)} 🔊</button></div></div>`}
 /* 교재의 빈 줄 = 바로 쓰는 칸. 🎤로 말하면 자동 채점 */
-function bkLine(key,ans,ph,ai){return `<div class="bk-ln"><textarea id="bk-${key}" rows="1" data-bkv="${key}" placeholder="${esc(ph||'')}">${esc(bkVal[key]||'')}</textarea>${bkBtns(key,ans,ai)}</div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
+const bkClr=key=>`<button type="button" class="bk-clr" data-bkclr="${key}" aria-label="모두 지우기" title="모두 지우기">✕</button>`;   /* 쓴 글 모두 지우기 (글이 있을 때만 칸 안 오른쪽에) */
+function bkLine(key,ans,ph,ai){return `<div class="bk-ln"><span class="bk-tw${bkVal[key]?' has-txt':''}"><textarea id="bk-${key}" rows="1" data-bkv="${key}" placeholder="${esc(ph||'')}">${esc(bkVal[key]||'')}</textarea>${bkClr(key)}</span>${bkBtns(key,ans,ai)}</div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
 const bkBtns=(key,ans,ai)=>`<button type="button" class="bk-ic mic" data-ico="1" data-mic="bk-${key}" aria-label="말하기">${BKI.mic}</button>${ai?`<button type="button" class="bk-ic go txt" data-bkq="${key.slice(1)}" aria-label="첨삭">첨삭</button>`:`<button type="button" class="bk-ic go" data-bkc="${key}" data-ans="${esc(ans)}" aria-label="채점">${BKI.ok}</button>`}`;
 /* 패턴 빈칸: 문장 속 빈칸 자리가 바로 쓰는 칸 (줄을 따로 늘리지 않음) */
-function bkInline(key,ans,pre,post){return `<div class="bk-fill">${pre?`<span class="bk-ft">${esc(pre)}</span>`:''}<span class="bk-inw"><textarea id="bk-${key}" class="bk-inl" rows="1" data-bkv="${key}" placeholder="빈칸" aria-label="빈칸에 들어갈 말">${esc(bkVal[key]||'')}</textarea>${post&&/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft p">${esc(post.trim())}</span>`:''}</span>${post&&!/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft">${esc(post)}</span>`:''}<span class="bk-btns">${bkBtns(key,ans)}</span></div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
+function bkInline(key,ans,pre,post){return `<div class="bk-fill">${pre?`<span class="bk-ft">${esc(pre)}</span>`:''}<span class="bk-inw"><span class="bk-tw${bkVal[key]?' has-txt':''}"><textarea id="bk-${key}" class="bk-inl" rows="1" data-bkv="${key}" placeholder="빈칸" aria-label="빈칸에 들어갈 말">${esc(bkVal[key]||'')}</textarea>${bkClr(key)}</span>${post&&/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft p">${esc(post.trim())}</span>`:''}</span>${post&&!/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft">${esc(post)}</span>`:''}<span class="bk-btns">${bkBtns(key,ans)}</span></div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
 function bookBarHtml(w){const B=BOOK[w.id];if(!B)return bkCanUp()?`<button type="button" class="bk-open up" data-bkup="1">📷 교재 사진 올리기 <small>교재 그대로 보기 만들기</small></button>${bkUpHtml(w)}`:'';if(!bkOpen&&bkUp)return bookBarHtml0(w,B)+bkUpHtml(w);return bookBarHtml0(w,B)}
 function bookBarHtml0(w,B){
   return `<button type="button" class="bk-open${bkOpen?' on':''}" data-bkopen="1">${bkOpen?'← 앱 화면으로':`📘 교재 그대로 보기 <small>${B.type==='gtv'?esc(BK_DAYS[bkDayIdx(B)][2])+' '+esc(B.lesson):B.lesson+'과'} · p.${String(B.pages[0]).padStart(3,'0')}–${String(B.pages[B.pages.length-1]).padStart(3,'0')}</small>`}</button>`}
@@ -2256,7 +2340,7 @@ function gtvPaneHtml(w,B){const pg=B.pages||[],parts=(B.parts||[]).filter(p=>p&&
     return `<article class="bk-page gt" id="bkp${i+1}">${gtvHead('Listening <b>PRACTICE</b>')}${i===0?`<h2 class="gt-t2">${esc(B.en)}</h2>`:''}
     <div class="gt-part"><span><b>PART</b> ${String(i+1).padStart(2,'0')}</span><button type="button" class="bk-ic go" data-bkall="${a}-${z}" aria-label="PART ${i+1} 듣기">${BKI.play}</button></div>
     <p class="gt-en">${gtvEn(p,b0)}</p>
-    <p class="gt-ko">${p.ko.map((k,j)=>{const ci=ids[b0+j];return ci==null?esc(k):`<span class="bk-ks${bkCard===ci?' on':''}" role="button" tabindex="0" data-bkcard="${ci}">${esc(k)}</span>`}).join(' ')}</p>
+    <p class="gt-ko">${p.ko.map((k,j)=>{const ci=ids[b0+j];return ci==null?esc(k):`<span class="bk-ks${(bkCard===ci||kpgLast===ci)?' on':''}" role="button" tabindex="0" data-bkcard="${ci}">${esc(k)}</span>`}).join(' ')}</p>
     <small class="bk-tipln">영어 문장을 누르면 듣기 · 한글 문장을 누르면 문장 카드</small>
     <div class="gt-kp"><div class="gt-kph"><b>KEY</b> PHRASES</div><ol>${(p.keys||[]).map(x=>`<li>${kw(x)}</li>`).join('')}</ol></div>${gtvFoot(pg[i+1],B)}</article>`};
   return `<section class="bk-book gtv">
@@ -2346,7 +2430,7 @@ let bkCard=null;
 const bkKoSplit=t=>String(t).split(/(?<=[.!?])\s+(?=\S)/).filter(Boolean);
 const bkSentIdx=w=>w.sentences.map((s,i)=>s.isTitle?-1:i).filter(i=>i>=0);
 function bkKoHtml(w,B){const ids=bkSentIdx(w);let k=0;
-  return B.koText.map((p,pi)=>`<p class="bk-kp">${bkKoSplit(p).map((s,j)=>{const i=ids[k];k+=Math.max(1,+(((B.koMap||[])[pi]||[])[j])||1);return i==null?esc(s):`<span class="bk-ks${bkCard===i?' on':''}" role="button" tabindex="0" data-bkcard="${i}">${esc(s)}</span>`}).join(' ')}</p>`).join('')}
+  return B.koText.map((p,pi)=>`<p class="bk-kp">${bkKoSplit(p).map((s,j)=>{const i=ids[k];k+=Math.max(1,+(((B.koMap||[])[pi]||[])[j])||1);return i==null?esc(s):`<span class="bk-ks${(bkCard===i||kpgLast===i)?' on':''}" role="button" tabindex="0" data-bkcard="${i}">${esc(s)}</span>`}).join(' ')}</p>`).join('')}
 function bkCardSheetHtml(w){if(bkCard==null)return '';const ids=bkSentIdx(w),n=ids.indexOf(bkCard);if(n<0)return '';
   const nav=(d,lbl,arw)=>{const x=ids[n+d];return `<button type="button" class="bk-cnav" ${x==null?'disabled':`data-bkcard="${x}"`} aria-label="${lbl}">${arw}</button>`};
   return `<div class="bk-shade" data-bkcx="1"></div><div class="bk-sheet bk-csheet" role="dialog" aria-label="문장 ${n+1} 카드">
@@ -2363,7 +2447,7 @@ function bkAllBtn(key,on){document.querySelectorAll(`[data-bkall="${key}"]`).for
   else if(!on&&b.classList.contains('playing')){b.innerHTML=b._h||b.innerHTML;b.classList.remove('playing');b.setAttribute('aria-label','듣기')}})}
 function bkAllStop(){const k=bkAll.key;bkAll.tok=0;bkAll.key='';try{stop()}catch(_){}document.querySelectorAll('.bk-s.on').forEach(x=>x.classList.remove('on'));if(k)bkAllBtn(k,false)}
 /* 읽는 문장이 화면 위(고정 목차 아래)나 아래쪽 1/4로 나가면 부드럽게 따라감 — 화면 안에 있으면 움직이지 않음 */
-function bkFollow(el){try{const nav=document.querySelector('.bk-nav'),top=(nav?nav.getBoundingClientRect().bottom:0)+16,r=el.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;
+function bkFollow(el){try{if(handsRecent())return;const nav=document.querySelector('.bk-nav'),top=(nav?nav.getBoundingClientRect().bottom:0)+16,r=el.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;
   if(r.top<top||r.bottom>H*.78)window.scrollTo({top:window.scrollY+r.top-Math.max(top,H*.3),behavior:'smooth'})}catch(_){}}
 const BK_SIDE_MQ={matches:false};   /* 아이패드 가로 나란히 보기는 끔 — 가로도 세로처럼 카드를 좌우 가득 (다시 켜려면 미디어 조건으로 되돌림) */
 const bkSide=()=>BK_SIDE_MQ.matches&&bkOpen&&bkCard!=null&&!bkDet&&!bkUp;   /* 아이패드 가로: 문장 카드를 교재 옆에 두고 교재는 계속 스크롤 */
@@ -2396,14 +2480,20 @@ const bkSideDom=()=>BK_SIDE_MQ.matches&&!!document.querySelector('#main .bk-shee
   if(sel&&before!==after){const el=document.querySelector(sel);if(el){const d=el.getBoundingClientRect().top-top0;if(Math.abs(d)>2){window.scrollBy(0,d);if(bkLockY!=null&&after)bkLockY=window.scrollY}}}
   return x}}
 const bkSheetOn=()=>bkLockY!=null&&(bkCard!=null||(bkOpen&&bkDet)||bkUp)&&!bkSide();
-/* 앱 화면(교재 아님)의 한글 글: 문장을 누르면 카드 창, ✕·바깥·‹ › 로 닫기·넘기기 — 교재 화면과 같은 창을 씀 */
+/* 창 머리 높이를 재 두고(--bkhh) 문장 카드의 버튼 줄(듣기·말하기·써보기, 쓰는 중엔 지우기·채점)을 그 바로 아래에 붙여 둠
+   — 키보드가 올라와 창이 좁아지고 쓰는 칸 쪽으로 넘어가도 버튼이 위로 잘려 안 보이던 문제 */
+const bkHeadRO=window.ResizeObserver?new ResizeObserver(()=>bkHeadVar()):null;
+function bkHeadVar(){const sh=document.querySelector('#main .bk-sheet'),h=sh&&sh.querySelector('.bk-sh-h');if(!sh||!h)return;const v=h.offsetHeight+'px';if(sh.style.getPropertyValue('--bkhh')!==v)sh.style.setProperty('--bkhh',v)}
+{const _r4=render;render=function(){const x=_r4.apply(this,arguments);if(document.getElementById('main__real'))return x;   /* 카드 하나만 다시 그리는 중(임시 화면)에는 건너뜀 */
+  try{bkHeadVar();const h=document.querySelector('#main .bk-sheet .bk-sh-h');if(bkHeadRO&&h){bkHeadRO.disconnect();bkHeadRO.observe(h)}}catch(_){}return x}}
+/* 앱 화면(교재 아님): 한글 글의 문장을 누르면 그 문장 카드 페이지로, 위 줄의 ‹ 전체 글 · ‹ › 로 돌아가기·넘기기 */
 let bkCardW=null;
-document.addEventListener('click',e=>{if(bkOpen)return;const t=e.target.closest&&e.target.closest('[data-bkcard],[data-bkcx]');if(!t||!t.closest('#main'))return;
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bkcard],[data-kpg],[data-kpgx]');if(!t||!t.closest('#main'))return;   /* 교재 화면의 한글 문장도 페이지로 */
   e.preventDefault();e.stopImmediatePropagation();
-  if(t.dataset.bkcard!=null){if(t.disabled)return;if(bkLockY==null)bkLockY=window.scrollY;if(bkCard!=null)bkVocClose(bkCard);bkCard=+t.dataset.bkcard;bkCardW=curId;bkDet=null;bkVocClose(bkCard);render();return}
-  bkVocClose(bkCard);bkCard=null;render()},true);
-/* 다른 주차로 가면 떠 있던 문장 카드 창은 닫음 */
-{const _r3=render;render=function(){if(bkCard!=null&&bkCardW!=null&&bkCardW!==curId)bkCard=null;return _r3.apply(this,arguments)}}
+  if(t.dataset.kpgx){kpgExit(true);return}
+  const i=+(t.dataset.kpg!=null?t.dataset.kpg:t.dataset.bkcard);if(i>=0)kpgOpen(i,t.dataset.kpg==null)},true);
+/* 다른 주차로 가면 떠 있던 문장 카드 창·페이지는 닫음 */
+{const _r3=render;render=function(){if(bkCard!=null&&bkCardW!=null&&bkCardW!==curId)bkCard=null;if(kpgCard!=null&&kpgW!==curId)kpgCard=null;return _r3.apply(this,arguments)}}
 let bkSnapT=0;addEventListener('scroll',()=>{if(bkLockedY!=null||!bkSheetOn()||Math.abs(window.scrollY-bkLockY)<=2)return;clearTimeout(bkSnapT);bkSnapT=setTimeout(()=>{if(bkSheetOn()&&Math.abs(window.scrollY-bkLockY)>2)window.scrollTo(0,bkLockY)},180)},{passive:true});
 /* 창이 떠 있을 때 뒤 화면이 손가락에 끌려 움직이지 않게(아이패드·아이폰): 창 바깥을 끌거나, 창 안이 더 움직일 곳이 없을 때의 끌기만 막음.
    애플 펜슬 손글씨(stylus)와 창 안 스크롤·쓰기 칸 스크롤은 그대로 */
@@ -2417,7 +2507,7 @@ let bkSnapT=0;addEventListener('scroll',()=>{if(bkLockedY!=null||!bkSheetOn()||M
        const atTop=el.scrollTop<=0,atBot=el.scrollTop+el.clientHeight>=el.scrollHeight-1;if((dy>0&&!atTop)||(dy<0&&!atBot))return}
      if(el===sh)break}
    e.preventDefault()},{passive:false})}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bkCard!=null){bkCard=null;render()}else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.bkcard!=null){e.target.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&kpgCard!=null){kpgExit(true);return}if(e.key==='Escape'&&bkCard!=null){bkCard=null;render()}else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.bkcard!=null){e.target.click()}});
 /* ---------- 📷 교재 사진 올리기: 교재 6쪽 사진 → AI가 쪽마다 글을 그대로 옮김 → 이 주차의 '교재 그대로 보기'로 저장 (모두 함께 봄) ---------- */
 function bkFix(d){const B=Object.assign({},d||{}),A=x=>Array.isArray(x)?x:[];
   if(B.type==='gtv'){const ps=A(B.parts).filter(p=>p&&A(p.en).length),seen={};B.parts=ps;B.enText=ps.map(p=>A(p.en));B.koText=ps.map(p=>A(p.ko).join(' '));B.keys=[...ps.flatMap(p=>A(p.keys)),...A(B.preview)].filter(x=>Array.isArray(x)&&x[0]&&!seen[bkNorm(x[0])]&&(seen[bkNorm(x[0])]=1));B.day=B.day||'Fri.'}
@@ -2492,7 +2582,8 @@ function bkUpClick(t,w,e){
   vv.addEventListener('resize',set);vv.addEventListener('scroll',set);addEventListener('resize',set);document.addEventListener('focusout',()=>[150,450,900].forEach(ms=>setTimeout(set,ms)));set()})();   /* 키보드가 내려간 뒤 창 높이가 작게 남지 않게 여러 번 다시 잼 */
 function bkShowField(t){const sh=t&&t.closest&&t.closest('.bk-sheet');if(!sh)return;
   const a=t.getBoundingClientRect(),b=sh.getBoundingClientRect(),vv=window.visualViewport,vb=vv?vv.height+vv.offsetTop:innerHeight,head=(sh.querySelector('.bk-sh-h')||{}).offsetHeight||0;
-  const top=b.top+head,bot=Math.min(b.bottom,vb),want=top+(bot-top)*.42;if(a.top<top+8||a.bottom>bot-8)sh.scrollTop+=a.top+a.height/2-want}
+  const cd=t.closest('.card'),ac=cd&&cd.querySelector(':scope>.acts'),ah=ac&&!ac.contains(t)&&getComputedStyle(ac).position==='sticky'?ac.offsetHeight:0;   /* 창 머리 아래 붙어 있는 버튼 줄 밑으로 */
+  const top=b.top+head+ah,bot=Math.min(b.bottom,vb),want=top+(bot-top)*.42;if(a.top<top+8||a.bottom>bot-8)sh.scrollTop+=a.top+a.height/2-want}
 /* 아이패드 펜(애플 펜슬 손글씨 입력): 글자가 들어올 때마다 칸을 옮기면 쓰는 도중 화면이 펜 아래에서 올라감
    → 화면 키보드가 실제로 올라와 칸을 가릴 때만 맞추고, 펜으로 누른 직후에는 움직이지 않음 */
 let penAt=0;document.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penAt=Date.now()},true);
@@ -2501,7 +2592,19 @@ document.addEventListener('focusin',e=>{const t=e.target;if(!t||!/^(TEXTAREA|INP
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='TEXTAREA'&&t.closest&&t.closest('.bk-sheet')&&kbUp()&&!penNow())bkShowField(t)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.bk-sheet .acts .write');if(!b)return;setTimeout(()=>{const ta=document.querySelector('#bkCardSlot textarea');if(ta)bkShowField(ta)},120)});
 function bkPatch(){render()}
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.bkv){bkVal[t.dataset.bkv]=t.value;t.style.height='auto';t.style.height=t.scrollHeight+'px'}});
+/* 교재 쓰는 칸: 글자만큼만 커짐 — 패턴 빈칸은 폭·높이 모두(지원 안 하는 브라우저는 글자 폭을 재서), 줄 칸은 높이만 */
+const BK_FS=!!(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'));let bkCv=null;
+function bkFit(t){if(!t)return;if(t.classList.contains('bk-inl')){if(BK_FS)return;const cs=getComputedStyle(t),f=t.closest('.bk-fill');bkCv=bkCv||document.createElement('canvas');const c=bkCv.getContext('2d');c.font=cs.font;
+    const w=Math.ceil(c.measureText(t.value||t.placeholder||'').width)+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+6,max=f?f.clientWidth-16:9999;t.style.width=Math.max(parseFloat(cs.fontSize)*5.5,Math.min(max,w))+'px'}
+  t.style.height='auto';t.style.height=(t.scrollHeight+(parseFloat(getComputedStyle(t).borderBottomWidth)||0))+'px'}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.bkv){bkVal[t.dataset.bkv]=t.value;const tw=t.closest('.bk-tw');if(tw)tw.classList.toggle('has-txt',!!t.value);bkFit(t)}});
+/* ✕ 모두 지우기: 쓴 글·채점 결과를 지우고 바로 다시 쓰게 칸에 커서 */
+['pointerdown','mousedown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('[data-bkclr]'))e.preventDefault()},true));   /* 누를 때 쓰는 칸에서 커서가 빠지지 않게(키보드 유지) */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bkclr]');if(!b)return;e.preventDefault();e.stopPropagation();const key=b.dataset.bkclr,t=$('bk-'+key);
+  bkVal[key]='';delete bkRes[key];const r=$('bkr-'+key);if(r)r.innerHTML='';if(t){t.value='';t.style.height='';if(!BK_FS||!t.classList.contains('bk-inl'))t.style.width='';bkFit(t);const tw=t.closest('.bk-tw');if(tw)tw.classList.remove('has-txt');try{t.focus({preventScroll:true})}catch(_){t.focus()}}},true);
+{const _r6=render;render=function(){const L=document.querySelector('#main.kpg-on #list'),st=L?L.scrollTop:0;const x=_r6.apply(this,arguments);   /* 문장 카드 페이지: 다시 그려도 보던 위치 그대로 */
+  if(!document.getElementById('main__real')){const L2=document.querySelector('#main.kpg-on #list');if(L2){if(kpgFresh)L2.scrollTop=0;else if(st)L2.scrollTop=st}kpgFresh=0}return x}}
+{const _r5=render;render=function(){const x=_r5.apply(this,arguments);if(!BK_FS&&!document.getElementById('main__real'))try{document.querySelectorAll('#main .bk-inl').forEach(bkFit)}catch(_){}return x}}
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bkup],[data-bkupx],[data-bkupgo],[data-bkuprm],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
   const w=weeks.find(x=>x.id===curId);if(w&&bkUpClick(t,w,e))return;const B=w&&BOOK[w.id];if(!B)return;e.preventDefault();
   if(t.dataset.bkopen){bkOpen=!bkOpen;bkDet=null;bkCard=null;render();if(bkOpen){useCount('book');bkPrewarm(w,B)}window.scrollTo({top:0});return}
@@ -2634,8 +2737,8 @@ document.addEventListener('click',async e=>{
       /* 키보드에 가려 결과가 안 보이는 문제: 채점하면 키보드를 내리고, 결과가 화면 아래(또는 아래 재생 막대 뒤)에 숨어 있으면 보이는 만큼만 살짝 올림 */
       /* 채점: 키보드를 내리되, 쓴 글 칸이 화면의 같은 자리에 그대로 있게 붙잡아 둠(키보드가 내려가며 화면이 튀지 않게).
          결과가 아래 재생 막대 뒤에 완전히 숨었을 때만, 결과 첫 줄이 보이는 만큼만 살짝 올림 */
-      {const ta=$('wr-'+i);if(ta&&document.activeElement===ta)ta.blur();
-        setTimeout(()=>{const c=$('c'+i),rb=c&&c.querySelector('.wr-res');if(!rb)return;const dk=document.querySelector('.dock'),dt=dk?dk.getBoundingClientRect().top:innerHeight,r=rb.getBoundingClientRect();
+      {const ta=$('wr-'+i);if(ta&&document.activeElement===ta)ta.blur();const g0=Date.now();
+        setTimeout(()=>{const c=$('c'+i),rb=c&&c.querySelector('.wr-res');if(!rb||(window.__handsAt||0)>g0)return;const dk=document.querySelector('.dock'),dt=dk?dk.getBoundingClientRect().top:innerHeight,r=rb.getBoundingClientRect();
           if(r.top>dt-40)window.scrollBy({top:r.top-(dt-90),behavior:'smooth'})},950)}
       /* 100%면 '완벽해요'를 잠깐 보여 준 뒤 써보기를 자동으로 접음 (외움 체크는 이미 됨) */
       if(!r.perfect){perfRun=0;if(r.almost){const c=$('c'+i),bx=c&&c.querySelector('.wr-res');if(bx)cheer(bx,'close')}}
@@ -3536,8 +3639,8 @@ var bkPendA=null;
 function bkAnchor(){for(const e of document.querySelectorAll('#main .bk-page')){const r=e.getBoundingClientRect();if(r.bottom>60)return{id:e.id,off:Math.round(r.top)}}return{y:Math.round(scrollY)}}
 function topAnchor(){const els=[...document.querySelectorAll('#main li.card,#main details.tool')];
   for(const e of els){const r=e.getBoundingClientRect();if(r.bottom>60)return{id:e.id,off:Math.round(r.top)}}return{y:Math.round(scrollY)}}
-function scrollToAnchor(a){if(!a)return;try{history.scrollRestoration='manual'}catch(_){}
-  const go=()=>{const e=a.id&&$(a.id);if(e)window.scrollBy(0,e.getBoundingClientRect().top-a.off);else if(a.y!=null)window.scrollTo(0,a.y)};
+function scrollToAnchor(a){if(!a)return;try{history.scrollRestoration='manual'}catch(_){}const t0=Date.now();
+  const go=()=>{if((window.__handsAt||0)>t0)return;const e=a.id&&$(a.id);if(e)window.scrollBy(0,e.getBoundingClientRect().top-a.off);else if(a.y!=null)window.scrollTo(0,a.y)};
   go();requestAnimationFrame(go);setTimeout(go,250);setTimeout(go,800)}
 function keepScroll(fn){let a=topAnchor();const lc=window.__lastCard,el=lc&&Date.now()-lc.at<120000&&$(lc.id);
   if(el){const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)a={id:lc.id,off:Math.round(r.top)}}   /* 지금 쓰던 카드를 기준으로 제자리 */
