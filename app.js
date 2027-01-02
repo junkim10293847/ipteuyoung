@@ -11,14 +11,14 @@
     for(let t=0;;t++){
       /* 구글 서버가 가끔 멈춘 듯 응답이 없을 때가 있어 20초(AI는 120초, 첨삭은 50초) 넘으면 끊음.
          답을 끝까지 다 받을 때까지 시간을 재야 함 — 휴대폰에서 응답 도중 연결이 멈추면 '첨삭 중…'이 끝나지 않던 문제 */
-      const lim=lim0||(/^ai/.test(fn)?120000:20000);
+      const lim=lim0||(/^ai/.test(fn)?120000:fn==='saveWeek'?60000:20000);   /* 저장은 주차 파일을 백업하고 다시 쓰느라 오래 걸릴 때가 있어 60초 */
       const ac=typeof AbortController!=='undefined'?new AbortController():null;let tm,dead;
       const guard=new Promise((_,rej)=>{tm=setTimeout(()=>{dead=1;try{ac&&ac.abort()}catch(_){}rej({code:'network',message:'timeout'})},lim)});
       try{
         const r=await Promise.race([fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),redirect:'follow',signal:ac?ac.signal:undefined}),guard]);
         try{j=await Promise.race([r.json(),guard])}catch(e){if(dead)throw e;throw{code:'upstream_error',message:'bad_response '+r.status}}
         clearTimeout(tm);break}
-      catch(e){clearTimeout(tm);if(e&&e.code==='upstream_error')throw e;if(t>=1||/^ai/.test(fn))throw{code:'network',message:String(e&&e.message||e)};await new Promise(z=>setTimeout(z,1200))}
+      catch(e){clearTimeout(tm);if(e&&e.code==='upstream_error')throw e;if(t>=1||/^ai/.test(fn)||(fn==='saveWeek'&&dead))throw{code:'network',message:String(e&&e.message||e)};await new Promise(z=>setTimeout(z,1200))}
     }
     if(j&&j.err)throw{code:errCode(j.err),message:j.err};
     return j?j.res:null;
@@ -2600,7 +2600,7 @@ async function bkUpRun(w,resume){const U=bkUp;U.busy=1;U.err='';U.wid=w.id;U.tot
 /* 창을 닫고 공부하는 중이면, 쓰기 칸에서 손을 뗀 뒤에 저장 (저장하면 화면을 다시 그려서 쓰던 칸이 닫히지 않게) */
 async function bkIdle(){for(let n=0;n<600;n++){const a=document.activeElement;if(!(bkUp&&bkUp.shut&&a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.closest('#main')))return;await new Promise(ok=>a.addEventListener('blur',()=>setTimeout(ok,300),{once:true}))}}
 async function bkUpSave(w,B){const U=bkUp||{};B=Object.assign({},B);delete B.__src;const save=JSON.parse(JSON.stringify(B));await bkIdle();
-  try{await db.doc('weeks/'+w.id).update({book:save})}catch(e){U.err='저장하지 못했어요. 다시 눌러 주세요.';bkUpEnd('fail');return}
+  try{await db.doc('weeks/'+w.id).update({book:save})}catch(e){U.err='교재는 다 읽었는데 저장하지 못했어요. '+saveErrText(e);bkUpEnd('fail');return}
   const cur=weeks.find(x=>x.id===w.id)||w;cur.book=save;w.book=save;BOOK[w.id]=bkFix(save);BOOK[w.id].__src=save;delete bkWarm[w.id];U.done=1;U.hold=null;useCount('bookup');
   if(bkHold&&bkHold.B&&(bkHold.B.en||'')===(B.en||'')){bkHold=null;bkIdb.del('hold')}
   if(U.errs&&U.errs.length)toast(`${U.total}장 중 ${U.errs.length}장은 읽지 못했어요 — 빠진 쪽은 다시 올리면 채워져요`);bkUpEnd('done')}
@@ -2885,6 +2885,14 @@ $('all').onclick=async()=>{
   if(my===token)hl(null);allLoop=false;
 };
 
+/* 저장이 안 될 때 서버가 알려 준 이유를 사람 말로 — 이유를 알아야 고칠 수 있음 */
+function saveErrText(e){const m=String(e&&(e.message||e.code)||e||'');
+  return /quota|storage|용량/i.test(m)?'구글 드라이브 저장 공간이 가득 찼어요. 드라이브 휴지통을 비우면 다시 저장돼요.'
+    :/lock/i.test(m)?'다른 저장이 끝나기를 기다리다 시간이 지났어요. 잠시 후 다시 눌러 주세요.'
+    :/timeout/i.test(m)?'서버가 1분 안에 답하지 않았어요. 잠시 후 다시 눌러 주세요.'
+    :/not_found/.test(m)?'서버에 이 주차가 없어요. 화면을 새로 고친 뒤 다시 해 주세요.'
+    :/setup_needed|read_failed/.test(m)?'서버의 자료 폴더를 찾지 못했어요. 관리자 확인이 필요해요.'
+    :`서버가 저장을 받지 않았어요${m?' ('+m.slice(0,80)+')':''}. 잠시 후 다시 눌러 주세요.`}
 /* ---------- add week ---------- */
 function openAdd(){
   const p=$('addPanel');p.hidden=false;
@@ -2954,9 +2962,15 @@ Reply with only JSON in this shape: {"items":[{"ko":"...","vocab":[{"t":"...","m
 
 문장 목록:
 ${JSON.stringify(sentences.map(s=>s.en))}`;
-  onStatus('해석과 단어·숙어를 정리하는 중… (30초~1분)');
-  const r=await sample.json(prompt,{modelTier:'default'});
-  const items=Array.isArray(r?.items)?r.items:[];
+  /* 한 번에 다 보내면 답이 길어 중간에 잘려(JSON이 깨져) 정리가 통째로 실패할 때가 있음 → 6문장씩 나눠 2개씩 함께 보내고, 깨지면 그 묶음만 한 번 더 */
+  const all=sentences.map(s=>s.en),N=6,parts=[];for(let i=0;i<all.length;i+=N)parts.push(all.slice(i,i+N));
+  const head=prompt.slice(0,prompt.lastIndexOf('문장 목록:'))+'문장 목록:\n',out=new Array(parts.length);let done=0,lastErr=null;
+  onStatus(`해석과 단어·숙어를 정리하는 중… (30초~1분)`);
+  const one=async k=>{for(let a=0;a<2;a++){try{const r=await sample.json(head+JSON.stringify(parts[k]),{modelTier:'default'});const it=Array.isArray(r?.items)?r.items:[];if(it.length>=parts[k].length||a===1){out[k]=it;break}}catch(e){lastErr=e;if(a===1||(e&&e.code!=='invalid_json'))break}}
+    done++;if(parts.length>1)onStatus(`해석과 단어·숙어를 정리하는 중… (${done}/${parts.length})`)};
+  const q=parts.map((_,k)=>k);await Promise.all([0,1].map(async()=>{while(q.length)await one(q.shift())}));
+  if(out.every(x=>!x)&&lastErr)throw lastErr;
+  const items=[];parts.forEach((p,k)=>{for(let i=0;i<p.length;i++)items.push((out[k]||[])[i]||{})});
   return sentences.map((s,i)=>({...s,ko:String(items[i]?.ko||''),vocab:Array.isArray(items[i]?.vocab)?items[i].vocab.filter(v=>v&&v.t).map(v=>({t:String(v.t),m:String(v.m||'')})):[]}));
 }
 const errCopy=c=>({not_granted:'AI 기능이 꺼져 있어 해석·단어 자동 정리를 건너뛰었습니다. 관리자가 나중에 정리할 수 있습니다.',rate_limited:'요청이 많아 잠시 후 다시 시도해 주세요.',invalid_json:'정리 결과를 읽지 못했습니다. 다시 시도해 주세요.',unavailable:'자동 정리를 쓸 수 없는 환경입니다.'}[c]||'자동 정리에 실패했습니다. 나중에 \'해석·단어 자동 정리\'로 다시 시도할 수 있습니다.');
@@ -2986,7 +3000,7 @@ $('fSave').onclick=async()=>{
     full();
     if(note){$('wStatus').textContent='저장했습니다.'+note;$('wStatus').className='status err'}
     else requestAudio({id:wid,title},$('wStatus'));
-  }catch(e){st.textContent=e.code==='quota_exceeded'?'저장 공간이 가득 찼습니다. 오래된 주차를 삭제해 주세요.':'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';st.className='status err'}
+  }catch(e){st.textContent=e.code==='quota_exceeded'?'저장 공간이 가득 찼습니다. 오래된 주차를 삭제해 주세요.':'저장하지 못했습니다. '+saveErrText(e);st.className='status err'}
   finally{btn.disabled=false}
 };
 
