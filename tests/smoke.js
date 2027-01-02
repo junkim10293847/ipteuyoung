@@ -13,14 +13,15 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
   const ctx=await b.newContext({viewport:{width:412,height:860},hasTouch:true,isMobile:true});
   const pg=await ctx.newPage();
   const errs=[];pg.on('pageerror',e=>errs.push(e.message));
-  let aiCalls=0;
+  let aiCalls=0,visMode='',saves=[];
   await pg.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,body:''}));
   await pg.route(/\.mp3(\?|$)/,r=>r.fulfill({status:404,body:''}));
   await pg.route(/script\.google/,async r=>{let body={};try{body=JSON.parse(r.request().postData()||'{}')}catch(_){}
     const fn=body.fn,p=String((body.args||[])[0]||'');let res=true;
     if(fn==='getWeeks')res=weeks;else if(fn==='features')res={ai:true,tts:true};else if(fn==='getProgress')res={exists:false};
     else if(fn==='aiText'){aiCalls++;res='첫 줄 핵심 답입니다.\nI decided to go. (나는 가기로 했다.)\nShe started running. (그녀는 달리기 시작했다.)\n확인 퀴즈: \'나는 쉬기로 했어요\'를 영어로 말해 보세요.'}
-    else if(fn==='aiVision'){aiCalls++;await new Promise(z=>setTimeout(z,300));res={pages:[{no:7,kind:'passage',en:'',enText:[['Test sentence one.','Test sentence two.']],keys:[['test','시험']]}]}}
+    else if(fn==='aiVision'){aiCalls++;await new Promise(z=>setTimeout(z,300));res=visMode==='07'?{pages:[{no:37,kind:'cover',lesson:'07',en:'Breaking My Video Habit',ko:'영상 습관 끊어 내기'},{no:39,kind:'passage',en:'Breaking My Video Habit',enText:[['I am a woman in my 40s.','I work part-time as an English tutor.'],['I decided something had to change.']],keys:[['work part-time','시간제로 일하다']]}]}:{pages:[{no:7,kind:'passage',en:'',enText:[['Test sentence one.','Test sentence two.']],keys:[['test','시험']]}]}}
+    else if(fn==='saveWeek'){const d=(body.args||[])[1]||{};saves.push({id:p,merge:!!(body.args||[])[2],title:d.title||'',book:d.book===null?'null':d.book?String(d.book.lesson||''):'',n:(d.sentences||[]).length})}
     else if(fn==='aiJson'){aiCalls++;
       if(/"ok"/.test(p)&&/학습자/.test(p))res={ok:true,fixed:'Checked sentence.',better:'',tip:'좋아요'};
       else if(/난이도별로 3개/.test(p))res={};   /* 일부러 실패: AI가 실패해도 화면이 무한 반복에 빠지지 않는지 확인 */
@@ -94,13 +95,30 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
     const r={shut,saved:!!BOOK[id],toast:(document.getElementById('toast')||{}).textContent||''};delete BOOK[id];delete w.book;curId=keep;full();return r});
   ok('교재 사진 읽기: 창을 닫아도 끝까지 읽고 저장',!!bg.skip||(bg.shut&&bg.saved&&/만들었어요/.test(bg.toast)),JSON.stringify(bg));
 
-  // 6-3. 다른 과 교재: 덮어쓰지 않고 확인 → '이 교재로 새 주차 만들기'가 제목·지문을 채움 (v320)
-  const nw=await ev(async()=>{const w=weeks.filter(x=>x.prog!=='gtv').slice(-1)[0];if(!w)return{skip:1};const keep=curId;curId=w.id;full();
-    bkUp={files:[],busy:0,step:0,total:0,err:'',done:0,wid:w.id,shut:0,hold:{lesson:'07',en:'Breaking My Video Habit',enText:[['I am a woman in my 40s.','I work part-time.']],pages:[37]}};render();
-    const chk=!!document.querySelector('.bk-upchk')&&!!document.querySelector('[data-bkupnew]');document.querySelector('[data-bkupnew]').click();await new Promise(r=>setTimeout(r,200));
-    const r={chk,open:!$('addPanel').hidden,title:$('fTitle').value,text:$('fText').value.slice(0,30),kept:!BOOK[w.id]||BOOK[w.id].en!=='Breaking My Video Habit'};
-    $('fCancel').click();$('fTitle').value='';$('fText').value='';$('fDate').value='';bkHold=null;bkIdb.del('hold');curId=keep;full();return r});
-  ok('다른 과 교재는 확인 후 새 주차 만들기로 제목·지문을 채움',!!nw.skip||(nw.chk&&nw.open&&nw.title==='Breaking My Video Habit'&&/^I am a woman/.test(nw.text)&&nw.kept),JSON.stringify(nw));
+  // 6-3. 다른 과 교재 사진: 확인 없이 다음 주차를 저절로 만듦(지문·해석·교재 보기) — 보던 주차 교재는 그대로 (v322)
+  visMode='07';saves.length=0;
+  const nw=await ev(async()=>{const w=weeks.filter(x=>x.prog!=='gtv'&&!x.book).slice(-1)[0];if(!w)return{skip:1};const keep=curId;curId=w.id;full();await new Promise(r=>setTimeout(r,300));
+    const T=bkTarget(null,'ipt'),b0=(BOOK[w.id]||{}).en||'',px='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
+    bkUp={files:[0,1].map(()=>({url:'data:image/jpeg;base64,'+px,b64:px})),busy:0,step:0,total:0,err:'',done:0,wid:w.id,shut:0};render();document.querySelector('[data-bkupgo]').click();
+    for(let n=0;n<100&&!(bkAuto&&/done|fail/.test(bkAuto.stage));n++)await new Promise(r=>setTimeout(r,150));
+    const A=bkAuto||{},nwk=allWeeks.find(x=>x.id===T.wid)||{},sheet=(document.querySelector('.bk-upbody')||{}).textContent||'';
+    const r={src:w.id,stage:A.stage,err:A.err||'',wid:A.tgt&&A.tgt.wid,exp:T.wid,fresh:!weeks.some(x=>x.id===T.wid&&x!==nwk),title:nwk.title,n:(nwk.sentences||[]).length,book:(BOOK[T.wid]||{}).lesson,kept:((BOOK[w.id]||{}).en||'')===b0&&!w.book,sheet:/주차를 만들었어요/.test(sheet)};
+    const x=document.querySelector('.bk-upsheet .bk-x');if(x)x.click();curId=keep;full();return r});
+  ok('다른 과 교재 사진은 다음 주차를 저절로 만들고 보던 주차는 그대로',!!nw.skip||(nw.stage==='done'&&nw.wid===nw.exp&&nw.title==='Breaking My Video Habit'&&nw.n>=3&&nw.book==='07'&&nw.kept&&nw.sheet&&saves.some(s=>s.id===nw.exp&&!s.merge&&s.book==='07')&&!saves.some(s=>s.id===nw.src)),JSON.stringify(nw)+' '+JSON.stringify(saves));
+
+  // 6-4. 다른 과 교재가 잘못 들어간 주차: 모두에게 그 주차 원래 교재를 보여 주고, 그 주차를 올린 사람 기기에서 제 주차로 옮김 (v322)
+  saves.length=0;
+  const mv=await ev(async()=>{const ids=weeks.filter(x=>x.prog!=='gtv').map(x=>x.id).sort().reverse();let src='',own=null;
+    for(const id of ids.slice(0,8)){own=await fetch('data/book/'+id+'.json').then(r=>r.ok?r.json():null).catch(()=>null);if(own){src=id;break}}
+    if(!src){src=ids[ids.length-1];own=null}const by=(weeks.find(x=>x.id===src)||{}).addedByName||'';
+    const B07={lesson:'07',en:'Breaking My Video Habit',enText:[['I am a woman in my 40s.','I work part-time as an English tutor.'],['I decided something had to change.']],pages:[37,38,39,40,41,42]};
+    await db.doc('weeks/'+src).update({book:B07,addedByName:nick});   /* 서버에서 받은 주차에 다른 과 교재가 들어 있는 것처럼 */
+    delete BOOK[src];delete bkTry[src];bkLoad(src);for(let n=0;n<20&&own&&!BOOK[src];n++)await new Promise(r=>setTimeout(r,100));
+    const shown=(BOOK[src]||{}).en||'';bkMoveCheck();for(let n=0;n<100&&!(bkAuto&&bkAuto.srcId===src&&/done|fail/.test(bkAuto.stage));n++)await new Promise(r=>setTimeout(r,150));
+    const A=bkAuto||{},w1=allWeeks.find(x=>x.id===src),r={src,own:own?own.en:'',shown,stage:A.stage,err:A.err||'',kind:A.kind,cleared:!(w1&&w1.book),back:((BOOK[src]||{}).en||'')===(own?own.en:''),again:(bkMoveCheck(),!!(bkAuto&&!/done|fail/.test(bkAuto.stage)))};
+    await db.doc('weeks/'+src).update({addedByName:by});return r});
+  ok('잘못 들어간 다른 과 교재: 원래 교재를 보여 주고 제 주차로 옮김',!!mv.skip||((!mv.own||(mv.shown===mv.own&&mv.back))&&mv.stage==='done'&&mv.cleared&&!mv.again&&saves.some(s=>s.id===mv.src&&s.merge&&s.book==='null')),JSON.stringify(mv)+' '+JSON.stringify(saves));
+  visMode='';
 
   // 7. 가만히 둘 때 AI 요청이 끝없이 나가지 않음
   const a0=aiCalls;await pg.waitForTimeout(12000);const da=aiCalls-a0;
