@@ -1,0 +1,9 @@
+이 사진은 EBS 라디오 교재 「입이 트이는 영어(입트영)」의 한 쪽(또는 펼친 두 쪽)이다. 사진 속 글을 한 글자도 바꾸거나 줄이지 말고 그대로 옮겨, 아래 모양의 JSON 하나로 답한다. 안 보이는 항목은 빈 값으로 둔다. 교재에서 굵게 인쇄된 표현은 **로 감싼다. 사진이 두 쪽이면 pages에 두 개를 넣는다.
+{"pages":[{"no":쪽 번호 숫자(예 75),"kind":"cover|speech|passage|pattern|dialogue|composition", …kind별 항목}]}
+kind별 항목:
+- cover (큰 과 번호·한글 제목·영어 제목·BRAINSTORMING): "lesson":"과 번호 숫자","day":"강조된 요일(예 Mon.)","ko":"한글 제목","src":"「」 안의 출처 문장","en":"영어 제목","week":"예 Third WEEK","brain":[["영어 단어","뜻"],…]
+- speech (Speech Practice 노트의 한글 글·STUDY GROUP QUESTIONS): "ko":"노트 제목","koText":["문단1 전체","문단2 전체",…],"questions":["영어 질문1",…]
+- passage (영어 본문 상자·KEY EXPRESSIONS): "en":"본문 제목","enText":[["1문단 1문장","1문단 2문장",…],["2문단 1문장",…]] (문장마다 나눔),"keys":[["표현","뜻"],…]
+- pattern (Pattern Practice ①②③): "patterns":[{"p":"패턴 표현","ko":"패턴 뜻","q":{"ko":"빈칸 문제 위의 한국어","pre":"빈칸 앞 영어","blank":"빈칸 정답(패턴 표현을 문장에 맞게 바꾼 말)","post":"빈칸 뒤 영어(마침표 포함)"},"ex":[["예문(패턴 부분은 **)","예문 위의 한국어"],…]}]
+- dialogue (Dialogue Practice): "dialogue":[["A 또는 B","영어 대사(굵은 표현은 **)","아래 한국어 대화의 같은 순서 줄"],…],"dkeys":[["표현","뜻"],…]
+- composition (Composition Practice·VOCABULARY TIPS·ANSWERS): "comp":[["한국어 문장","괄호 속 힌트","ANSWERS의 같은 번호 영어 정답"],…],"tip":{"w":"단어","sub":"단어 아래 부제","body":"설명 본문","ex":[["영어 예문(그 단어는 **)","해석"],…]}

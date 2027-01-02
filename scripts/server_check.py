@@ -1,37 +1,37 @@
-"""서버 상태 보기: 사진 읽기(aiVision) 기능이 배포됐는지, 최근 주차에 교재가 저장됐는지 확인 (읽기만 함)"""
-import sys, os
+"""(임시 · 시험) 실제 서버의 교재 사진 읽기(aiVision)를 시험 사진으로 직접 불러 보기 — 걸린 시간과 답, 최근 주차 교재 저장 여부"""
+import sys, os, json, time, base64, threading, urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 from gen_details import api_url, call
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 url = api_url()
+img = base64.b64encode(open(os.path.join(ROOT, 'diag/vision_test.jpg'), 'rb').read()).decode()
+prompt = open(os.path.join(ROOT, 'diag/bk_prompt.txt'), encoding='utf-8').read()
 
-# ---- AI 답 속도 점검 (앱의 '질문하기'와 같은 길이의 실제 질문으로) ----
-import time
-def timed(fn, *a):
-    t = time.time()
+def raw(fn, *args, timeout=400):
+    body = json.dumps({'fn': fn, 'args': list(args)}).encode()
+    req = urllib.request.Request(url, data=body, headers={'Content-Type': 'text/plain;charset=utf-8'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+def one(tag):
+    t0 = time.time()
     try:
-        r = call(url, fn, *a, timeout=170)
-        return round(time.time() - t, 1), 'OK', str(r)[:60].replace('\n', ' ')
+        j = raw('aiVision', prompt, [{'mime': 'image/jpeg', 'data': img}])
+        dt = time.time() - t0
+        if isinstance(j, dict) and j.get('err'):
+            print(f'{tag}: {dt:.1f}초 · 서버 오류 {j.get("err")}', flush=True)
+        else:
+            res = j.get('res') if isinstance(j, dict) and 'res' in j else j
+            pages = res.get('pages') if isinstance(res, dict) else None
+            print(f'{tag}: {dt:.1f}초 · 성공 · 쪽 {len(pages or [])} · ' + json.dumps(res, ensure_ascii=False)[:300], flush=True)
     except Exception as e:
-        return round(time.time() - t, 1), '실패', str(e)[:100]
-qa = open(os.path.join(os.path.dirname(__file__), 'qa_prompt_sample.txt'), encoding='utf-8').read()
-print('AI 속도 점검 시작', time.strftime('%H:%M:%S UTC', time.gmtime()))
-for k in range(3):
-    print(' 질문하기(aiText, %d자) %d번째:' % (len(qa), k + 1), *timed('aiText', qa))
-for k in range(2):
-    print(' 짧은 첨삭(aiJson) %d번째:' % (k + 1), *timed('aiJson', '학습자 답 "I am happy" 를 고쳐라. JSON만: {"ok":true,"fixed":"..."}'))
-print(' 아주 짧은 질문(aiText):', *timed('aiText', 'Reply with just OK'))
-try:
-    call(url, 'aiVision', 'ping', [])
-    print('사진 읽기: 응답 이상(빈 사진에 답함)')
-except Exception as e:
-    m = str(e)
-    print('사진 읽기:', '❌ 서버에 아직 없음 (Apps Script 새 배포 필요)' if 'unknown_fn' in m else '✅ 있음' if 'no_image' in m else '확인 불가 — ' + m)
-try:
-    print('기능 목록:', call(url, 'features'))
-except Exception as e:
-    print('기능 목록 확인 불가:', e)
+        print(f'{tag}: {time.time() - t0:.1f}초 · 예외 {e}', flush=True)
+
+print('시험 사진 크기(base64):', len(img), flush=True)
+one('한 장')
+th = [threading.Thread(target=one, args=(f'동시 {i + 1}',)) for i in range(2)]
+[t.start() for t in th]; [t.join() for t in th]
 ws = call(url, 'getWeeks') or {}
-for wid in sorted(ws)[-8:]:
-    w = ws[wid] or {}
-    b = w.get('book')
-    print(wid, w.get('prog') or 'ipt', '|', (w.get('title') or '')[:50], '| 교재:', ('있음 ' + str(b.get('lesson')) + '과 ' + str(b.get('en', ''))[:40]) if isinstance(b, dict) else '없음', '| 수정:', w.get('updated'), w.get('addedByName'))
+for wid in sorted(ws)[-6:]:
+    w = ws[wid] or {}; b = w.get('book')
+    print(wid, w.get('prog') or 'ipt', '|', (w.get('title') or '')[:40], '| 교재:', ('있음 ' + str(b.get('lesson')) + '과 ' + str(b.get('en', ''))[:40]) if isinstance(b, dict) else '없음')
