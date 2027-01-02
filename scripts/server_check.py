@@ -1,37 +1,35 @@
-"""(임시 · 시험) 실제 서버의 교재 사진 읽기(aiVision)를 시험 사진으로 직접 불러 보기 — 걸린 시간과 답, 최근 주차 교재 저장 여부"""
-import sys, os, json, time, base64, threading, urllib.request
+"""(임시 · 읽기와 AI만) 새 주차 저장 전 단계인 '해석·단어 정리' AI가 얼마나 걸리는지 — 자료는 저장하지 않음"""
+import sys, os, json, time, urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 from gen_details import api_url, call
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 url = api_url()
-img = base64.b64encode(open(os.path.join(ROOT, 'diag/vision_test.jpg'), 'rb').read()).decode()
-prompt = open(os.path.join(ROOT, 'diag/bk_prompt.txt'), encoding='utf-8').read()
-
-def raw(fn, *args, timeout=400):
+def raw(fn, *args, timeout=330):
     body = json.dumps({'fn': fn, 'args': list(args)}).encode()
     req = urllib.request.Request(url, data=body, headers={'Content-Type': 'text/plain;charset=utf-8'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode('utf-8'))
-
-def one(tag):
     t0 = time.time()
     try:
-        j = raw('aiVision', prompt, [{'mime': 'image/jpeg', 'data': img}])
-        dt = time.time() - t0
-        if isinstance(j, dict) and j.get('err'):
-            print(f'{tag}: {dt:.1f}초 · 서버 오류 {j.get("err")}', flush=True)
-        else:
-            res = j.get('res') if isinstance(j, dict) and 'res' in j else j
-            pages = res.get('pages') if isinstance(res, dict) else None
-            print(f'{tag}: {dt:.1f}초 · 성공 · 쪽 {len(pages or [])} · ' + json.dumps(res, ensure_ascii=False)[:300], flush=True)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            j = json.loads(r.read().decode('utf-8'))
+        return j, time.time() - t0
     except Exception as e:
-        print(f'{tag}: {time.time() - t0:.1f}초 · 예외 {e}', flush=True)
-
-print('시험 사진 크기(base64):', len(img), flush=True)
-one('한 장')
-th = [threading.Thread(target=one, args=(f'동시 {i + 1}',)) for i in range(2)]
-[t.start() for t in th]; [t.join() for t in th]
-ws = call(url, 'getWeeks') or {}
-for wid in sorted(ws)[-6:]:
-    w = ws[wid] or {}; b = w.get('book')
-    print(wid, w.get('prog') or 'ipt', '|', (w.get('title') or '')[:40], '| 교재:', ('있음 ' + str(b.get('lesson')) + '과 ' + str(b.get('en', ''))[:40]) if isinstance(b, dict) else '없음')
+        return {'err': 'client ' + str(e)}, time.time() - t0
+t0 = time.time(); ws = call(url, 'getWeeks') or {}
+print(f'주차 읽기: {time.time() - t0:.1f}초 · {len(ws)}주차 · 약 {len(json.dumps(ws, ensure_ascii=False)) // 1024}KB', flush=True)
+sents = ["Breaking My Video Habit", "I am a woman in my 40s, and I work part-time as an English tutor.", "I have a daughter in middle school.",
+         "For a long time, I have been struggling with how to stop watching so many online videos.", "I realized that I reached for my phone and watched videos out of habit whenever I had some free time.",
+         "I also noticed that it was having an effect on my daughter, too.", "I decided something had to change.", "So, starting today, I've made a few rules for myself.",
+         "First, I'll only watch online videos while doing the dishes.", "Second, I'll only watch them while working out.", "Third, I won't watch any videos after 9 p.m.",
+         "And finally, to spend less time on my phone, I'll read one book in English each month.", "Technology has made our lives much easier.",
+         "But, at the same time, it's a little sad that everyone seems to have gotten used to constantly checking their phones.",
+         "I think it's more important than ever to set our own rules and find a healthy way to live with technology."]
+p = open(os.path.join(ROOT, 'diag/enrich_prompt.txt'), encoding='utf-8').read().replace('${JSON.stringify(sentences.map(s=>s.en))}', json.dumps(sents, ensure_ascii=False))
+print('정리 프롬프트', len(p), '자 ·', len(sents), '문장', flush=True)
+for k in range(2):
+    j, dt = raw('aiJson', p)
+    if isinstance(j, dict) and j.get('err'):
+        print(f'해석·단어 정리 {k+1}: {dt:.1f}초 · 오류 {j["err"][:160]}', flush=True)
+    else:
+        res = j.get('res') if isinstance(j, dict) else j
+        items = (res or {}).get('items') if isinstance(res, dict) else None
+        print(f'해석·단어 정리 {k+1}: {dt:.1f}초 · 성공 · items {len(items or [])}/{len(sents)} · 첫 해석: {((items or [{}])[1] or {}).get("ko", "")[:60]}', flush=True)
