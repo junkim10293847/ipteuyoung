@@ -2289,7 +2289,7 @@ function bkLine(key,ans,ph,ai){return `<div class="bk-ln"><span class="bk-tw${bk
 const bkBtns=(key,ans,ai)=>`<button type="button" class="bk-ic mic" data-ico="1" data-mic="bk-${key}" aria-label="말하기">${BKI.mic}</button>${ai?`<button type="button" class="bk-ic go txt" data-bkq="${key.slice(1)}" aria-label="첨삭">첨삭</button>`:`<button type="button" class="bk-ic go" data-bkc="${key}" data-ans="${esc(ans)}" aria-label="채점">${BKI.ok}</button>`}`;
 /* 패턴 빈칸: 문장 속 빈칸 자리가 바로 쓰는 칸 (줄을 따로 늘리지 않음) */
 function bkInline(key,ans,pre,post){return `<div class="bk-fill">${pre?`<span class="bk-ft">${esc(pre)}</span>`:''}<span class="bk-inw"><span class="bk-tw${bkVal[key]?' has-txt':''}"><textarea id="bk-${key}" class="bk-inl" rows="1" data-bkv="${key}" placeholder="빈칸" aria-label="빈칸에 들어갈 말">${esc(bkVal[key]||'')}</textarea>${bkClr(key)}</span>${post&&/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft p">${esc(post.trim())}</span>`:''}</span>${post&&!/^[.,!?…]+$/.test(post.trim())?`<span class="bk-ft">${esc(post)}</span>`:''}<span class="bk-btns">${bkBtns(key,ans)}</span></div><div class="bk-r" id="bkr-${key}">${bkResHtml(key,ans)}</div>`}
-function bookBarHtml(w){const B=BOOK[w.id];if(!B)return bkCanUp()?`<button type="button" class="bk-open up" data-bkup="1">📷 교재 사진 올리기 <small>교재 그대로 보기 만들기</small></button>${bkUpHtml(w)}`:'';if(!bkOpen&&bkUp)return bookBarHtml0(w,B)+bkUpHtml(w);return bookBarHtml0(w,B)}
+function bookBarHtml(w){const B=BOOK[w.id];if(!B)return bkCanUp()?`<button type="button" class="bk-open up" data-bkup="1">📷 교재 사진 올리기 <small>교재 그대로 보기 만들기</small></button>${bkUpMini(w)}${bkUpHtml(w)}`:'';if(!bkOpen&&bkUpOpen())return bookBarHtml0(w,B)+bkUpMini(w)+bkUpHtml(w);return bookBarHtml0(w,B)+bkUpMini(w)}
 function bookBarHtml0(w,B){
   return `<button type="button" class="bk-open${bkOpen?' on':''}" data-bkopen="1">${bkOpen?'← 앱 화면으로':`📘 교재 그대로 보기 <small>${B.type==='gtv'?esc(BK_DAYS[bkDayIdx(B)][2])+' '+esc(B.lesson):B.lesson+'과'} · p.${String(B.pages[0]).padStart(3,'0')}–${String(B.pages[B.pages.length-1]).padStart(3,'0')}</small>`}</button>`}
 function bookPaneHtml(w){const B=BOOK[w.id];if(!B||!bkOpen)return '';if(B.type==='gtv')return gtvPaneHtml(w,B);const pg=B.pages,P=i=>pg[i]?String(pg[i]).padStart(3,'0'):['표지','스피치','본문','패턴','대화','영작'][i];
@@ -2450,7 +2450,7 @@ function bkAllStop(){const k=bkAll.key;bkAll.tok=0;bkAll.key='';try{stop()}catch
 function bkFollow(el){try{if(handsRecent())return;const nav=document.querySelector('.bk-nav'),top=(nav?nav.getBoundingClientRect().bottom:0)+16,r=el.getBoundingClientRect(),H=(window.visualViewport||{}).height||innerHeight;
   if(r.top<top||r.bottom>H*.78)window.scrollTo({top:window.scrollY+r.top-Math.max(top,H*.3),behavior:'smooth'})}catch(_){}}
 const BK_SIDE_MQ={matches:false};   /* 아이패드 가로 나란히 보기는 끔 — 가로도 세로처럼 카드를 좌우 가득 (다시 켜려면 미디어 조건으로 되돌림) */
-const bkSide=()=>BK_SIDE_MQ.matches&&bkOpen&&bkCard!=null&&!bkDet&&!bkUp;   /* 아이패드 가로: 문장 카드를 교재 옆에 두고 교재는 계속 스크롤 */
+const bkSide=()=>BK_SIDE_MQ.matches&&bkOpen&&bkCard!=null&&!bkDet&&!bkUpOpen();   /* 아이패드 가로: 문장 카드를 교재 옆에 두고 교재는 계속 스크롤 */
 let bkLockY=null;
 /* 아이패드·아이폰: 창이 떠 있는 동안 뒤 화면(body)을 제자리에 '고정'
    — 키보드로 쓸 때 사파리가 커서를 보이게 하려고 화면을 밀고, 앱이 되돌리며 서로 싸우던(화면이 위아래로 들썩이던) 문제를 없앰 */
@@ -2460,14 +2460,14 @@ function bkBodyLock(on,y){const b=document.body,R=document.documentElement;if(!b
   if(on&&bkLockedY==null){bkLockedY=y||0;b.style.position='fixed';b.style.top=(-bkLockedY)+'px';b.style.left='0';b.style.right='0';b.style.width='100%';R.classList.add('bk-locked')}
   else if(!on&&bkLockedY!=null){const yy=bkLockedY;bkLockedY=null;b.style.position=b.style.top=b.style.left=b.style.right=b.style.width='';R.classList.remove('bk-locked');window.scrollTo(0,yy)}}
 let bkWasSide=false;
-{const _r=render;render=function(){const sheet=bkCard!=null||(bkOpen&&!!bkDet)||!!bkUp;if((sheet&&(bkLockY==null||bkSide()))||bkWasSide)bkLockY=window.scrollY;bkWasSide=sheet&&bkSide();const y=bkLockY;
+{const _r=render;render=function(){const sheet=bkCard!=null||(bkOpen&&!!bkDet)||bkUpOpen();if((sheet&&(bkLockY==null||bkSide()))||bkWasSide)bkLockY=window.scrollY;bkWasSide=sheet&&bkSide();const y=bkLockY;
   /* 창이 이미 떠 있는 채로 화면을 다시 그릴 때: 올라오는 효과를 다시 틀지 않고, 창 안 스크롤 위치도 그대로(아이패드에서 창이 들썩이던 원인) */
   const old=document.querySelector('.bk-sheet'),oldKey=old&&old.getAttribute('aria-label'),oldTop=old?old.scrollTop:0;
   const x=_r.apply(this,arguments);try{bkCardMount()}catch(_){}
   const nw=document.querySelector('.bk-sheet');if(old&&nw){nw.classList.add('still');const sh=document.querySelector('.bk-shade');if(sh)sh.classList.add('still');if(nw.getAttribute('aria-label')===oldKey)nw.scrollTop=oldTop}
   if(bkPendA&&bkOpen){const a=bkPendA,el=a.id?document.getElementById(a.id):null;if(el||!a.id){bkPendA=null;setTimeout(()=>scrollToAnchor(a),0)}}
   if(IS_IOS){const lockNow=sheet&&!bkSide();if(lockNow){bkBodyLock(true,y);return x}if(bkLockedY!=null){bkBodyLock(false);if(!sheet)bkLockY=null;return x}}
-  if(y!=null&&(bkOpen||bkUp||sheet===false||bkCard!=null)){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
+  if(y!=null&&(bkOpen||bkUpOpen()||sheet===false||bkCard!=null)){window.scrollTo(0,y);if(!sheet)bkLockY=null}else bkLockY=null;return x}}
 /* 아이패드 가로: 문장 카드가 교재 옆에 붙거나 떨어질 때 교재 폭이 바뀌어도, 누른 문장(또는 보던 쪽)이 화면의 같은 자리에 그대로 있게 */
 let bkLastSideCard=null;
 const bkSideDom=()=>BK_SIDE_MQ.matches&&!!document.querySelector('#main .bk-sheet.bk-csheet');   /* 화면에 실제로 나란히 보기가 그려져 있는지 */
@@ -2479,7 +2479,7 @@ const bkSideDom=()=>BK_SIDE_MQ.matches&&!!document.querySelector('#main .bk-shee
   const x=_r2.apply(this,arguments);const after=bkSideDom();if(after)bkLastSideCard=bkCard;else if(before)bkLastSideCard=null;
   if(sel&&before!==after){const el=document.querySelector(sel);if(el){const d=el.getBoundingClientRect().top-top0;if(Math.abs(d)>2){window.scrollBy(0,d);if(bkLockY!=null&&after)bkLockY=window.scrollY}}}
   return x}}
-const bkSheetOn=()=>bkLockY!=null&&(bkCard!=null||(bkOpen&&bkDet)||bkUp)&&!bkSide();
+const bkSheetOn=()=>bkLockY!=null&&(bkCard!=null||(bkOpen&&bkDet)||bkUpOpen())&&!bkSide();
 /* 창 머리 높이를 재 두고(--bkhh) 문장 카드의 버튼 줄(듣기·말하기·써보기, 쓰는 중엔 지우기·채점)을 그 바로 아래에 붙여 둠
    — 키보드가 올라와 창이 좁아지고 쓰는 칸 쪽으로 넘어가도 버튼이 위로 잘려 안 보이던 문제 */
 const bkHeadRO=window.ResizeObserver?new ResizeObserver(()=>bkHeadVar()):null;
@@ -2520,7 +2520,28 @@ function bkFix(d){const B=Object.assign({},d||{}),A=x=>Array.isArray(x)?x:[];
   B.pages=A(B.pages).concat([0,0,0,0,0,0]).slice(0,6);B.lesson=B.lesson||'';B.ko=B.ko||'';B.en=B.en||'';B.src=B.src||'';B.day=B.day||'Mon.';
   if(!A(B.brainG).length){const n=B.brain.length,a=Math.round(n*.3);B.brainG=n>=6?[a,n-2*a,a]:[n]}return B}
 const bkCanUp=()=>!readOnly&&canWrite&&!!sample;
-let bkUp=null;   // {files:[{url,b64}], busy, step, total, err, done}
+let bkUp=null;   // {files:[{url,b64}], busy, step, total, err, done, wid(주차), shut(창 닫고 뒤에서 읽는 중), res(쪽별 결과), errs, hold(주차와 달라 보여 확인 기다리는 교재)}
+function bkUpOpen(){return !!bkUp&&!bkUp.shut}   /* 교재 사진 창이 떠 있는지 — 창을 닫고 뒤에서 읽는 중이면 false */
+/* 교재 읽기는 창을 닫아도 계속: 창을 닫으면 교재 바에 '읽는 중 n/6'만 보이고 다 되면 알림.
+   앱을 닫았다 다시 열어도 이 기기에 남겨 둔 사진과 이미 읽은 쪽으로 이어서 읽음 (하루 안) */
+const bkIdb=(()=>{let p=null;const open=()=>p||(p=new Promise((ok,no)=>{try{const r=indexedDB.open('ipt-book',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}));
+  const tx=(m,f)=>open().then(d=>new Promise((ok,no)=>{const x=d.transaction('kv',m),q=f(x.objectStore('kv'));x.oncomplete=()=>ok(q&&q.result);x.onerror=()=>no(x.error)}));
+  return{get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>{}),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>{})}})();
+let bkHold=null;   // 주차와 달라 넣지 않고 둔 교재 {B, at} — 다른 주차의 올리기 창에서 다시 읽지 않고 바로 넣을 수 있음
+bkIdb.get('hold').then(h=>{if(h&&h.B&&Date.now()-h.at<3*864e5)bkHold=h});
+const bkHoldName=()=>bkHold?`${bkHold.B.lesson?bkHold.B.lesson+'과 ':''}${bkHold.B.en||bkHold.B.ko||'교재'}`:'';
+/* 읽은 교재 제목이 이 주차 제목과 전혀 다르면 true (예: 07과 교재를 01과 주차에 올린 경우) */
+function bkTitleOff(B,w){const n=s=>String(s||'').toLowerCase().replace(/[^a-z0-9가-힣]+/g,' ').trim(),a=n(B.en),b=n(w.title);if(!a||!b||a.includes(b)||b.includes(a))return false;
+  const A=new Set(a.split(' ').filter(x=>x.length>2)),W=b.split(' ').filter(x=>x.length>2);if(!A.size||!W.length)return false;return W.filter(x=>A.has(x)).length/Math.max(A.size,W.length)<0.5}
+/* 창을 닫은 채 끝나면 화면 전체를 다시 그림 — 쓰는 중이면 다 쓴 뒤에 */
+function bkRerender(){const a=document.activeElement;if(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.closest('#main')){a.addEventListener('blur',()=>setTimeout(bkRerender,60),{once:true});return}render()}
+/* 읽은 쪽 수가 바뀔 때: 창이 떠 있으면 창을, 닫혀 있으면 교재 바의 작은 표시만 바꿈 (공부 중인 화면은 다시 그리지 않음) */
+function bkUpPaint(){const U=bkUp;if(!U)return;if(!U.shut){render();return}document.querySelectorAll('.bk-upmini b').forEach(b=>b.textContent=`${Math.min(U.step,U.total)}/${U.total}`)}
+/* 교재 바 아래 작은 표시: 뒤에서 읽는 중 · 확인 필요 · 실패 — 누르면 창을 다시 엶 */
+function bkUpMini(w){const U=bkUp;if(!U||!U.shut||U.wid!==w.id)return '';
+  if(U.busy)return `<button type="button" class="bk-upmini" data-bkupshow="1"><i aria-hidden="true"></i>📷 교재 읽는 중 <b>${Math.min(U.step,U.total)}/${U.total}</b><small>창을 닫아도 계속돼요</small></button>`;
+  if(U.hold)return `<button type="button" class="bk-upmini warn" data-bkupshow="1">⚠️ 읽은 교재가 이 주차와 달라 보여요<small>눌러서 확인</small></button>`;
+  if(U.err)return `<button type="button" class="bk-upmini warn" data-bkupshow="1">⚠️ 교재를 읽지 못했어요<small>눌러서 다시</small></button>`;return ''}
 const BK_KINDS=['cover','speech','passage','pattern','dialogue','composition'];
 const BK_PROMPT=`이 사진은 EBS 라디오 교재 「입이 트이는 영어(입트영)」의 한 쪽(또는 펼친 두 쪽)이다. 사진 속 글을 한 글자도 바꾸거나 줄이지 말고 그대로 옮겨, 아래 모양의 JSON 하나로 답한다. 안 보이는 항목은 빈 값으로 둔다. 교재에서 굵게 인쇄된 표현은 **로 감싼다. 사진이 두 쪽이면 pages에 두 개를 넣는다.
 {"pages":[{"no":쪽 번호 숫자(예 75),"kind":"cover|speech|passage|pattern|dialogue|composition", …kind별 항목}]}
@@ -2531,16 +2552,18 @@ kind별 항목:
 - pattern (Pattern Practice ①②③): "patterns":[{"p":"패턴 표현","ko":"패턴 뜻","q":{"ko":"빈칸 문제 위의 한국어","pre":"빈칸 앞 영어","blank":"빈칸 정답(패턴 표현을 문장에 맞게 바꾼 말)","post":"빈칸 뒤 영어(마침표 포함)"},"ex":[["예문(패턴 부분은 **)","예문 위의 한국어"],…]}]
 - dialogue (Dialogue Practice): "dialogue":[["A 또는 B","영어 대사(굵은 표현은 **)","아래 한국어 대화의 같은 순서 줄"],…],"dkeys":[["표현","뜻"],…]
 - composition (Composition Practice·VOCABULARY TIPS·ANSWERS): "comp":[["한국어 문장","괄호 속 힌트","ANSWERS의 같은 번호 영어 정답"],…],"tip":{"w":"단어","sub":"단어 아래 부제","body":"설명 본문","ex":[["영어 예문(그 단어는 **)","해석"],…]}`;
-function bkUpHtml(w){if(!bkUp)return '';const U=bkUp,f=U.files;
-  const body=U.busy?`<div class="bk-upprog"><b>교재를 읽는 중… ${U.step}/${U.total}</b><div class="bk-upbar"><i style="width:${Math.round(100*U.step/Math.max(1,U.total))}%"></i></div><small>쪽마다 10~30초 걸려요. 창을 닫지 말고 기다려 주세요.</small></div>`
+function bkUpHtml(w){if(!bkUpOpen()||(bkUp.wid&&bkUp.wid!==w.id))return '';const U=bkUp,f=U.files,H=U.hold;
+  const body=U.busy?`<div class="bk-upprog"><b>교재를 읽는 중… ${U.step}/${U.total}</b><div class="bk-upbar"><i style="width:${Math.round(100*U.step/Math.max(1,U.total))}%"></i></div><small>쪽마다 10~30초 걸려요. 창을 닫아도 계속 읽고, 다 되면 알려 드려요.</small></div><button type="button" class="bk-upno" data-bkupx="1">창 닫고 계속 공부하기</button>`
+   :H?`<div class="bk-upchk"><b>⚠️ 읽은 교재가 이 주차와 달라 보여요</b><p>읽은 교재 <b>${esc((H.lesson?H.lesson+'과 ':'')+(H.en||H.ko||''))}</b><br>이 주차 <b>${esc(w.title||w.id)}</b></p></div><button type="button" class="bk-upgo" data-bkupforce="1">그래도 이 주차에 넣기</button><button type="button" class="bk-upno" data-bkupdrop="1">넣지 않고 두기</button><small class="bk-upnote">넣지 않고 두면, 맞는 주차를 만든 뒤 그 주차의 교재 올리기 창에서 다시 읽지 않고 바로 넣을 수 있어요.</small>`
    :U.done?`<div class="bk-upok">✅ 교재 보기를 만들었어요</div><button type="button" class="bk-upgo" data-bkupx="open">📘 교재 그대로 보기 열기</button>`
    :`<p class="bk-uptxt">교재 한 과의 <b>6쪽(브레인스토밍 ~ 영작·정답)</b>을 찍어 올려 주세요. 순서는 상관없고, 두 쪽을 펼쳐 한 장에 찍어도 됩니다. 위에서 평평하게, 글자가 잘리지 않게 찍으면 가장 정확해요.</p>
      <div class="bk-upgrid">${f.map((x,i)=>`<div class="bk-upth"><img src="${x.url}" alt="사진 ${i+1}"><button type="button" data-bkuprm="${i}" aria-label="사진 빼기">✕</button></div>`).join('')}
        <label class="bk-upadd">＋<span>사진 고르기</span><input type="file" id="bkUpIn" accept="image/*" multiple hidden></label></div>
      ${U.err?`<p class="bk-uperr">${esc(U.err)}</p>`:''}
+     ${bkHold&&!f.length?`<button type="button" class="bk-upgo alt" data-bkuphold="1">📘 방금 읽은 ${esc(bkHoldName())} 넣기</button>`:''}
      <button type="button" class="bk-upgo" data-bkupgo="1" ${f.length?'':'disabled'}>교재 만들기${f.length?` (${f.length}장)`:''}</button>
      ${BOOK[w.id]?'<small class="bk-upnote">새로 만들면 지금 교재 보기를 바꿉니다.</small>':''}`;
-  return `<div class="bk-shade" ${U.busy?'':'data-bkupx="1"'}></div><div class="bk-sheet bk-upsheet" role="dialog" aria-label="교재 사진 올리기"><div class="bk-sh-h"><div class="bk-sh-t"><b>📷 교재 사진 올리기</b><span>${esc(w.title||w.id)}</span></div>${U.busy?'':'<button type="button" class="bk-x" data-bkupx="1" aria-label="닫기">✕</button>'}</div><div class="bk-upbody">${body}</div></div>`}
+  return `<div class="bk-shade" data-bkupx="1"></div><div class="bk-sheet bk-upsheet" role="dialog" aria-label="교재 사진 올리기"><div class="bk-sh-h"><div class="bk-sh-t"><b>📷 교재 사진 올리기</b><span>${esc(w.title||w.id)}</span></div><button type="button" class="bk-x" data-bkupx="1" aria-label="닫기">✕</button></div><div class="bk-upbody">${body}</div></div>`}
 /* 사진을 긴 쪽 1800px JPEG로 줄여 보냄 (글자는 또렷, 크기는 장당 0.3~0.7MB) */
 function bkShrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/jpeg',.86);ok({url:d,b64:d.split(',')[1]})};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('이미지를 열 수 없어요'))};im.src=u})}
@@ -2558,20 +2581,47 @@ function bkMerge(res){const B={pages:[0,0,0,0,0,0]};const put=(k,v)=>{if(v==null
   const k0=B.pages.findIndex(n=>n>0);if(k0>=0)B.pages=B.pages.map((n,i)=>n||B.pages[k0]-k0+i);
   B.comp=(B.comp||[]).map(c=>[c[0],c[1]||'',String(c[2]||'').replace(/\*\*/g,''),c[2]||'']);
   return bkFix(B)}
-async function bkUpRun(w){const U=bkUp;U.busy=1;U.err='';U.step=0;U.total=U.files.length;render();const out=[],errs=[];let i=0;
-  const one=async x=>{try{out.push(await sample.vision(BK_PROMPT,[{mime:'image/jpeg',data:x.b64}],{limit:170000}))}catch(e){errs.push(e)}finally{U.step++;render()}};
-  const q=[...U.files];await Promise.all([0,1].map(async()=>{while(q.length)await one(q.shift())}));
-  const B=bkMerge(out);U.busy=0;
-  if(!B.enText.length&&!B.koText.length&&!B.patterns.length&&!B.dialogue.length){const e=errs[0]||{};
-    U.err=/unknown_fn/.test(e.message||e.code||'')?'서버에 사진 읽기 기능이 아직 없어요. 관리자가 Apps Script를 새 버전으로 배포하면 됩니다.':e.code==='rate_limited'?'오늘 AI 사용량이 많아요. 잠시 후 다시 해 주세요.':'교재 글을 읽지 못했어요. 사진을 더 밝고 평평하게 찍어 다시 올려 주세요.';render();return}
-  if(errs.length)toast(`${U.total}장 중 ${errs.length}장은 읽지 못했어요 — 빠진 쪽은 다시 올리면 채워져요`);
-  const old=BOOK[w.id];if(old&&old.__src===undefined&&!w.book){} // 저장소 파일로 된 교재는 업로드본이 우선
-  delete B.__src;const save=JSON.parse(JSON.stringify(B));
-  try{await db.doc('weeks/'+w.id).update({book:save})}catch(e){U.err='저장하지 못했어요. 다시 눌러 주세요.';render();return}
-  const cur=weeks.find(x=>x.id===w.id)||w;cur.book=save;w.book=save;BOOK[w.id]=bkFix(save);BOOK[w.id].__src=save;delete bkWarm[w.id];U.done=1;useCount('bookup');render()}
+async function bkUpRun(w,resume){const U=bkUp;U.busy=1;U.err='';U.wid=w.id;U.total=U.files.length;U.res=U.res||{};U.errs=[];U.hold=null;U.step=Object.keys(U.res).length;bkUpPaint();
+  if(!resume){bkIdb.set('job',{wid:w.id,at:Date.now(),files:U.files.map(f=>f.b64)});bkIdb.set('jobres',{wid:w.id,res:{}})}
+  const q=U.files.map((x,i)=>i).filter(i=>!(i in U.res));
+  const one=async i=>{try{U.res[i]=await sample.vision(BK_PROMPT,[{mime:'image/jpeg',data:U.files[i].b64}],{limit:170000});
+      bkIdb.set('jobres',{wid:w.id,res:U.res})}catch(e){U.errs.push(e)}finally{U.step++;bkUpPaint()}};
+  await Promise.all([0,1].map(async()=>{while(q.length)await one(q.shift())}));
+  const B=bkMerge(Object.keys(U.res).sort((a,b)=>a-b).map(k=>U.res[k]));U.busy=0;
+  if(!B.enText.length&&!B.koText.length&&!B.patterns.length&&!B.dialogue.length){const e=U.errs[0]||{};bkIdb.del('job');bkIdb.del('jobres');
+    U.err=/unknown_fn/.test(e.message||e.code||'')?'서버에 사진 읽기 기능이 아직 없어요. 관리자가 Apps Script를 새 버전으로 배포하면 됩니다.':e.code==='rate_limited'?'오늘 AI 사용량이 많아요. 잠시 후 다시 해 주세요.':'교재 글을 읽지 못했어요. 사진을 더 밝고 평평하게 찍어 다시 올려 주세요.';bkUpEnd('fail');return}
+  bkIdb.del('job');bkIdb.del('jobres');
+  if(bkTitleOff(B,w)){U.hold=B;bkHold={B,at:Date.now()};bkIdb.set('hold',bkHold);bkUpEnd('check');return}   /* 다른 과 교재를 이 주차에 덮어쓰지 않게 — 넣기 전에 확인 */
+  await bkUpSave(w,B)}
+/* 창을 닫고 공부하는 중이면, 쓰기 칸에서 손을 뗀 뒤에 저장 (저장하면 화면을 다시 그려서 쓰던 칸이 닫히지 않게) */
+async function bkIdle(){for(let n=0;n<600;n++){const a=document.activeElement;if(!(bkUp&&bkUp.shut&&a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.closest('#main')))return;await new Promise(ok=>a.addEventListener('blur',()=>setTimeout(ok,300),{once:true}))}}
+async function bkUpSave(w,B){const U=bkUp||{};B=Object.assign({},B);delete B.__src;const save=JSON.parse(JSON.stringify(B));await bkIdle();
+  try{await db.doc('weeks/'+w.id).update({book:save})}catch(e){U.err='저장하지 못했어요. 다시 눌러 주세요.';bkUpEnd('fail');return}
+  const cur=weeks.find(x=>x.id===w.id)||w;cur.book=save;w.book=save;BOOK[w.id]=bkFix(save);BOOK[w.id].__src=save;delete bkWarm[w.id];U.done=1;U.hold=null;useCount('bookup');
+  if(bkHold&&bkHold.B&&(bkHold.B.en||'')===(B.en||'')){bkHold=null;bkIdb.del('hold')}
+  if(U.errs&&U.errs.length)toast(`${U.total}장 중 ${U.errs.length}장은 읽지 못했어요 — 빠진 쪽은 다시 올리면 채워져요`);bkUpEnd('done')}
+/* 끝났을 때: 창이 떠 있으면 창에 결과, 창을 닫았으면 알림과 교재 바 표시 */
+function bkUpEnd(kind){const U=bkUp;if(!U)return;if(!U.shut){render();return}const w=weeks.find(x=>x.id===U.wid)||{};
+  if(kind==='done'){bkUp=null;setTimeout(()=>toast(`✅ '${w.title||''}' 교재 보기를 만들었어요`),U.errs&&U.errs.length?3200:0)}
+  else toast(kind==='check'?'⚠️ 읽은 교재가 이 주차와 달라 보여요 — 교재 바의 표시를 눌러 확인해 주세요':'⚠️ '+U.err);
+  bkRerender()}
+/* 앱을 닫았다 다시 열었을 때 못 끝낸 교재 읽기를 이어서 (하루 안) */
+async function bkJobResume(){if(bkUp||!bkCanUp())return;const j=await bkIdb.get('job');if(!j||!Array.isArray(j.files)||!j.files.length)return;const jr=await bkIdb.get('jobres');
+  if(Date.now()-(j.at||0)>864e5){bkIdb.del('job');return}const w=weeks.find(x=>x.id===j.wid);if(!w)return;
+  bkUp={files:j.files.map(b=>({url:'data:image/jpeg;base64,'+b,b64:b})),busy:0,step:0,total:j.files.length,err:'',done:0,wid:j.wid,shut:1,res:(jr&&jr.wid===j.wid&&jr.res)||{}};
+  toast(`📷 '${w.title}' 교재 읽기를 이어서 해요`);bkUpRun(w,true)}
+{let n=0;const T=setInterval(()=>{if(++n>40||bkUp){clearInterval(T);return}if(loaded&&weeks.length&&bkCanUp()&&db){clearInterval(T);bkJobResume()}},3000)}
 function bkUpClick(t,w,e){
-  if(t.dataset.bkup){e.preventDefault();bkUp={files:[],busy:0,step:0,total:0,err:'',done:0};if(bkLockY==null)bkLockY=window.scrollY;bkDet=null;bkCard=null;render();return true}
-  if(t.dataset.bkupx){e.preventDefault();if(bkUp&&bkUp.busy)return true;const go=t.dataset.bkupx==='open';bkUp=null;if(go){bkOpen=true;render();window.scrollTo({top:0});const B=BOOK[w.id];if(B)bkPrewarm(w,B)}else render();return true}
+  if(t.dataset.bkup||t.dataset.bkupshow){e.preventDefault();
+    if(bkUp&&bkUp.shut&&bkUp.busy&&bkUp.wid!==w.id){toast('다른 주차 교재를 읽는 중이에요 — 다 되면 다시 해 주세요');return true}
+    if(bkUp&&bkUp.shut&&bkUp.wid===w.id&&(bkUp.busy||bkUp.hold||bkUp.err))bkUp.shut=0;   /* 뒤에서 읽던(또는 확인을 기다리던) 창을 다시 엶 */
+    else if(t.dataset.bkupshow)return true;
+    else bkUp={files:[],busy:0,step:0,total:0,err:'',done:0};
+    if(bkLockY==null)bkLockY=window.scrollY;bkDet=null;bkCard=null;render();return true}
+  if(t.dataset.bkupforce){e.preventDefault();if(bkUp&&bkUp.hold){const B=bkUp.hold;bkUp.hold=null;bkUpSave(w,B)}return true}
+  if(t.dataset.bkupdrop){e.preventDefault();bkUp=null;toast('넣지 않고 두었어요 — 맞는 주차의 교재 올리기 창에서 바로 넣을 수 있어요');render();return true}
+  if(t.dataset.bkuphold){e.preventDefault();if(bkHold&&bkHold.B){bkUp=Object.assign(bkUp||{files:[]},{wid:w.id,busy:0,err:'',done:0,shut:0,errs:[]});bkUpSave(w,bkHold.B)}return true}
+  if(t.dataset.bkupx){e.preventDefault();if(bkUp&&bkUp.busy){bkUp.shut=1;render();toast('창을 닫아도 계속 읽어요 · 다 되면 알려 드릴게요');return true}if(bkUp&&bkUp.hold&&bkUp.wid){bkUp.shut=1;render();return true}const go=t.dataset.bkupx==='open';bkUp=null;if(go){bkOpen=true;render();window.scrollTo({top:0});const B=BOOK[w.id];if(B)bkPrewarm(w,B)}else render();return true}
   if(t.dataset.bkuprm!=null){e.preventDefault();bkUp.files.splice(+t.dataset.bkuprm,1);render();return true}
   if(t.dataset.bkupgo){e.preventDefault();if(bkUp&&!bkUp.busy&&bkUp.files.length)bkUpRun(w);return true}
   return false}
@@ -2605,7 +2655,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 {const _r6=render;render=function(){const L=document.querySelector('#main.kpg-on #list'),st=L?L.scrollTop:0;const x=_r6.apply(this,arguments);   /* 문장 카드 페이지: 다시 그려도 보던 위치 그대로 */
   if(!document.getElementById('main__real')){const L2=document.querySelector('#main.kpg-on #list');if(L2){if(kpgFresh)L2.scrollTop=0;else if(st)L2.scrollTop=st}kpgFresh=0}return x}}
 {const _r5=render;render=function(){const x=_r5.apply(this,arguments);if(!BK_FS&&!document.getElementById('main__real'))try{document.querySelectorAll('#main .bk-inl').forEach(bkFit)}catch(_){}return x}}
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bkup],[data-bkupx],[data-bkupgo],[data-bkuprm],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-bkopen],[data-bkgo],[data-bkw],[data-bkx],[data-bkcard],[data-bkcx],[data-bkup],[data-bkupx],[data-bkupgo],[data-bkuprm],[data-bkupshow],[data-bkupforce],[data-bkupdrop],[data-bkuphold],[data-bks],[data-bksent],[data-bkall],[data-bkko],[data-bkansw],[data-bkc],[data-bkplay],[data-bkq]');if(!t||!t.closest('#main'))return;
   const w=weeks.find(x=>x.id===curId);if(w&&bkUpClick(t,w,e))return;const B=w&&BOOK[w.id];if(!B)return;e.preventDefault();
   if(t.dataset.bkopen){bkOpen=!bkOpen;bkDet=null;bkCard=null;render();if(bkOpen){useCount('book');bkPrewarm(w,B)}window.scrollTo({top:0});return}
   if(t.dataset.bkgo!=null){const a=$('bkp'+t.dataset.bkgo);if(a)a.scrollIntoView({behavior:'smooth',block:'start'});return}

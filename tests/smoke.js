@@ -20,6 +20,7 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
     const fn=body.fn,p=String((body.args||[])[0]||'');let res=true;
     if(fn==='getWeeks')res=weeks;else if(fn==='features')res={ai:true,tts:true};else if(fn==='getProgress')res={exists:false};
     else if(fn==='aiText'){aiCalls++;res='첫 줄 핵심 답입니다.\nI decided to go. (나는 가기로 했다.)\nShe started running. (그녀는 달리기 시작했다.)\n확인 퀴즈: \'나는 쉬기로 했어요\'를 영어로 말해 보세요.'}
+    else if(fn==='aiVision'){aiCalls++;await new Promise(z=>setTimeout(z,300));res={pages:[{no:7,kind:'passage',en:'',enText:[['Test sentence one.','Test sentence two.']],keys:[['test','시험']]}]}}
     else if(fn==='aiJson'){aiCalls++;
       if(/"ok"/.test(p)&&/학습자/.test(p))res={ok:true,fixed:'Checked sentence.',better:'',tip:'좋아요'};
       else if(/난이도별로 3개/.test(p))res={};   /* 일부러 실패: AI가 실패해도 화면이 무한 반복에 빠지지 않는지 확인 */
@@ -81,6 +82,17 @@ const ok=(name,cond,info='')=>{results.push(`${cond?'✅':'❌'} ${name}${info?'
     for(let n=0;n<40;n++){await new Promise(r=>setTimeout(r,150));const a=d.querySelector('.qa-a');if(a&&/[가-힣]/.test(a.textContent))break}
     const a=d.querySelector('.qa-a'),r={ko:!!(a&&/[가-힣]/.test(a.textContent)),saved:!!(prog.qa[key][0].tr&&prog.qa[key][0].tr.ko),quiz:!!d.querySelector('.qz')};d.remove();delete prog.qa[key];delete qaJust[key];return r});
   ok('한글 화면: 영어로 받은 질문 기록을 한국어로 바꿔 보여 줌',tr.ko&&tr.saved&&tr.quiz,JSON.stringify(tr));
+
+  // 6-2. 교재 사진 읽기: 읽는 중에 창을 닫아도 끝까지 읽고 저장, 다 되면 알림 (v319)
+  const bg=await ev(async()=>{const id=weeks.filter(x=>x.prog!=='gtv').map(x=>x.id).sort()[0],w=weeks.find(x=>x.id===id);if(!w||BOOK[id]||w.book)return{skip:'교재 없는 주차 없음'};const keep=curId;curId=id;full();await new Promise(r=>setTimeout(r,400));
+    const b=document.querySelector('[data-bkup]');if(!b){curId=keep;full();return{skip:'올리기 버튼 없음'}}b.click();
+    const px='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
+    bkUp.files=[0,1,2].map(()=>({url:'data:image/jpeg;base64,'+px,b64:px}));render();document.querySelector('[data-bkupgo]').click();await new Promise(r=>setTimeout(r,120));
+    document.querySelector('.bk-upsheet .bk-x').click();await new Promise(r=>setTimeout(r,120));
+    const shut=!document.querySelector('.bk-upsheet')&&!!document.querySelector('.bk-upmini');
+    for(let n=0;n<60&&bkUp;n++)await new Promise(r=>setTimeout(r,150));
+    const r={shut,saved:!!BOOK[id],toast:(document.getElementById('toast')||{}).textContent||''};delete BOOK[id];delete w.book;curId=keep;full();return r});
+  ok('교재 사진 읽기: 창을 닫아도 끝까지 읽고 저장',!!bg.skip||(bg.shut&&bg.saved&&/만들었어요/.test(bg.toast)),JSON.stringify(bg));
 
   // 7. 가만히 둘 때 AI 요청이 끝없이 나가지 않음
   const a0=aiCalls;await pg.waitForTimeout(12000);const da=aiCalls-a0;
